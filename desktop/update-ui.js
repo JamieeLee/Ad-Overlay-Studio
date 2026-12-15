@@ -1,23 +1,28 @@
 (()=>{
  const native=window.studioDesktop;if(!native)return;
- const panel=el('desktopUpdate'),message=el('desktopUpdateMessage'),action=el('desktopUpdateAction'),check=el('desktopUpdateCheck'),progress=el('desktopUpdateProgress');
+ const panel=el('desktopUpdate'),message=el('desktopUpdateMessage'),action=el('desktopUpdateAction'),check=el('desktopUpdateCheck'),progress=el('desktopUpdateProgress'),percent=el('desktopUpdatePercent');
  panel.hidden=false;
  const channel=el('desktopChannel');
  let savedChannel='release',current={kind:'idle'},busy=false;
- native.version().then(v=>el('desktopVersion').textContent='v'+v).catch(()=>{});
+ native.version().then(v=>el('desktopVersion').textContent='Desktop v'+v).catch(()=>{});
  function paint(s){
   current=s;
+  panel.dataset.state=s.kind;
   if(s.channel){savedChannel=s.channel;channel.value=s.channel;}
   const blocked=['checking','downloading','ready','installing'].includes(s.kind);
   channel.disabled=busy||blocked;
-  message.textContent=s.message||'';
+  const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
+  message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?'Update downloaded · ready to install':s.kind==='installing'?'Closing Studio to install…':s.message||'';
+  percent.hidden=s.kind!=='downloading';
+  percent.textContent=amount+'%';
   action.hidden=!['available','ready','installing'].includes(s.kind);
   action.disabled=busy||s.kind==='installing';
   action.textContent=s.kind==='ready'?'Close & update':s.kind==='installing'?'Installing…':'Download update';
   check.disabled=busy||blocked;
   check.hidden=['available','downloading','ready','installing'].includes(s.kind);
   progress.hidden=!['downloading','ready','installing'].includes(s.kind);
-  progress.value=s.kind==='downloading'?Math.min(100,Math.max(0,Number(s.percent)||0)):100;
+  if(s.kind==='installing')progress.removeAttribute('value');
+  else progress.value=s.kind==='downloading'?amount:100;
  }
  async function install(){
   if(writing||loading){message.textContent='Save or load in progress. Click Close & update when it finishes.';return}

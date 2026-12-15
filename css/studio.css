@@ -87,5 +87,27 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0;accent-col
 header{margin-bottom:18px}header h1{margin-bottom:4px}
 header small{letter-spacing:.5px;font-weight:500}
 
-#desktopUpdateProgress{width:100%;height:8px;accent-color:#8ee7ca;margin:10px 0 4px;}
-#desktopUpdateProgress[hidden]{display:none;}
+/* Desktop-only compact update strip. */
+#desktopUpdate{padding:10px 14px;margin:0 0 12px;border-radius:12px;background:#191b28}
+#desktopUpdate .updateRow{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+#desktopUpdate .updateIdentity,#desktopUpdate .updateActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#desktopVersion{font:650 13px system-ui,sans-serif;color:#e4dcff;white-space:nowrap}
+#desktopChannel{margin:0;padding:6px 8px;width:auto;max-width:100%;font-size:13px;background:#222437;border-color:#484b62}
+#desktopUpdate .updateStatus{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;font-size:13px;color:#c0c0cf}
+#desktopUpdate[data-state="current"] .updateStatus,#desktopUpdate[data-state="ready"] .updateStatus{color:#85f1d6}
+#desktopUpdate[data-state="error"] .updateStatus{color:#ffc0c9}
+#desktopUpdatePercent{font-variant-numeric:tabular-nums;font-weight:650;color:#85f1d6;white-space:nowrap}
+#desktopUpdate .updateActions{margin-left:auto;justify-content:flex-end}
+#desktopUpdate .updateActions button{margin:0;padding:7px 11px;font-size:13px;white-space:nowrap}
+#desktopUpdate .updateActions a{font-size:12px;text-decoration:none;white-space:nowrap}
+#desktopUpdate .updateActions a:hover{text-decoration:underline}
+#desktopUpdateAction{background:#85f1d6;color:#101b22;border-color:#85f1d6}
+#desktopUpdateProgress{display:block;width:100%;height:7px;accent-color:#85f1d6;margin:10px 0 2px;border:0;border-radius:10px;overflow:hidden;background:#303246}
+#desktopUpdateProgress::-webkit-progress-bar{background:#303246;border-radius:10px}
+#desktopUpdateProgress::-webkit-progress-value{background:#85f1d6;border-radius:10px;transition:width .2s linear}
+#desktopUpdateProgress:indeterminate{background:linear-gradient(90deg,#303246 0%,#85f1d6 48%,#303246 100%);background-size:200% 100%;animation:updateSweep 1.2s linear infinite}
+#desktopUpdateProgress:indeterminate::-webkit-progress-bar{background:transparent}
+@keyframes updateSweep{from{background-position:200% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){#desktopUpdateProgress:indeterminate{animation:none}#desktopUpdateProgress::-webkit-progress-value{transition:none}}
+#desktopUpdate .srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:850px){#desktopUpdate .updateIdentity{flex:1 1 auto}#desktopUpdate .updateStatus{order:3;flex-basis:100%}#desktopUpdate .updateActions{margin-left:0}}
