@@ -2,7 +2,19 @@
 
 **Windows desktop 1.0 REL · HTML 1.1.0**
 
-Choose the [latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest): download the Windows installer or the portable HTML ZIP. Both editions have the same design and OBS functionality.
+A customizable Twitch ad marquee for OBS. Connect once, design your overlay, and let OBS handle the rest. Both editions have the same design and OBS functionality.
+
+## Download
+
+| Windows Desktop — 1.0 REL | Portable HTML — 1.1.0 |
+| :--- | :--- |
+| **Recommended** · Windows x64 installer | No installation required · Edge or Chrome |
+| Native file management and automatic updates | Extract the ZIP and open `Setup.html` |
+| **[⬇ Download Windows EXE](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/download/v1.1.0/Ad_Overlay_Studio_Setup_1.1.0.exe)** | **[⬇ Download HTML ZIP](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/download/v1.1.0/Ad_Overlay_Studio_v1.1.0.zip)** |
+
+[Latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest) · [Changelog](CHANGELOG.md) · [All releases / experimental PTR](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases)
+
+The stable release contains both editions. PTR is optional; only the newest complete PTR release is retained. Stable release history and all Git tags are preserved.
 
 ### Windows desktop edition
 
