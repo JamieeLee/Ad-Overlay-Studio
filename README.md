@@ -22,7 +22,7 @@ Install the Windows x64 EXE. Studio uses its own application profile; link your 
 
 The updater checks the selected channel at startup, but only downloads when you click **Download update**. Continue working while it downloads; click **Close & update** to install when ready. Stable installations default to Release; existing PTR users can switch the channel to Release and check for updates. The first public desktop release is displayed as **1.0 REL** and uses the internal package version 1.1.0 so it can update from the 1.1.0 PTR builds. Both editions are published together under GitHub tag v1.1.0. The installer is unsigned; Windows may display a security warning. GitHub HTTPS and updater hashes are used, not publisher identity.
 
-The `dev` branch publishes experimental PTR builds separately. Developer commands: `npm install`, `npm test`, `npm start`, `npm run dist` (Windows x64; Python 3 and Node 24).
+The `nightly` branch is for artifact-only experimentation. The `dev` branch publishes consolidated PTR builds only after approval; see [Development workflow](DEVELOPMENT.md). Developer commands: `npm install`, `npm test`, `npm start`, `npm run dist` (Windows x64; Python 3 and Node 24).
 
 **A customizable Twitch ad marquee for OBS. Designed by [Jamie Linux](https://www.twitch.tv/jamielinux).**
 
