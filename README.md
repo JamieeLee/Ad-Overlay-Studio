@@ -1,8 +1,19 @@
 # Twitch Ad Overlay for OBS
 
-Show a scrolling **ADS IN PROGRESS** message during Twitch ad breaks. The message moves from right to left, then disappears when the break ends. You can change the wording, font, colors, shadow, outline and glow.
+Show a scrolling **ADS IN PROGRESS** message during Twitch ad breaks. The message moves from right to left, then disappears when the break ends. Design your own ticker or start with one of 16 animated and static styles.
 
 Once paired, the overlay runs inside OBS. You can close your browser. No background app, browser dock or OBS WebSocket connection is needed for normal use.
+
+**Try v2.6 before pairing.** [Download the ZIP](https://github.com/JamieeLee/Twitch-Ad-Overlay/archive/refs/heads/main.zip), extract it and open **Setup.html** in Edge or Chrome. Click **Play all 16** to watch each style for six seconds. Press **Esc** to exit.
+
+## Upgrade an existing overlay
+
+1. Back up the `Twitch_Ad_Source.html` file OBS currently uses.
+2. Open the new **Setup.html**. Scroll to **Use your current OBS source** and select that file **before editing**. This loads your design and preserves the pairing ID.
+3. Choose a look, then click **Save current edits without test**. Replace the original file at the same path. If you use OneDrive, wait for it to sync.
+4. Refresh the Browser Source in OBS. Leave the **Scroll** filter off.
+
+Updating the setup page alone won’t change the source running in OBS. You can keep using your existing authorization while it remains valid.
 
 ## Quick start
 
@@ -16,7 +27,7 @@ Once paired, the overlay runs inside OBS. You can close your browser. No backgro
 ### 1. Download and preview
 
 1. On GitHub, select **Code → Download ZIP**. Extract the ZIP and open **Setup.html** in your browser.
-2. Pick a style or leave the default. Click **Browser preview 10s** to see the ticker move.
+2. Choose a preset under **Pick a look**. Click **Preview 10s** to see your message scroll.
 3. Close the preview with **Esc**. Keep the setup tab open.
 
 ### 2. Get your Twitch Client ID
@@ -30,7 +41,7 @@ Already have a public Twitch app? Reuse its Client ID and skip to step 3.
 
 ### 3. Add the source to OBS
 
-1. In **Setup.html**, paste the Client ID. Optionally enter your channel login to catch approval from the wrong account.
+1. At the bottom of **Setup.html**, expand **First time here? Pair a Twitch account** and paste the Client ID. Optionally enter your channel login to catch approval from the wrong account.
 2. Click **Request pairing code**, then **Save Twitch_Ad_Source.html**. Save it in a permanent folder. Leave the code visible in the setup tab.
 3. In OBS, open the scene where you want the ticker. Under **Sources**, select **+ → Browser**. Name it *Twitch Ad Overlay*.
 4. Check **Local file**, browse to **Twitch_Ad_Source.html**, and set the width and height to your base canvas size. For a 1080p canvas, use 1920 × 1080.
@@ -46,13 +57,46 @@ Already have a public Twitch app? Reuse its Client ID and skip to step 3.
 
 Close both browser tabs. OBS saves the login locally and attempts to refresh it automatically. To use the overlay in another scene, choose **Add Existing** and select the same source.
 
+## Design your ticker
+
+Select **Shuffle** to try another preset, or start with **Original** for plain white text. The sample scales to fit the editor. Use a scrolling preview to judge the actual text size.
+
+| Controls | What you can change |
+| --- | --- |
+| Finish & motion | Animated gradients, polished metal, rainbow and flame fills, light sweeps, CRT lines, comic dots, neon pulse, sparkles, embers and snow |
+| 3D depth, outline & glow | Extrusion depth, side color, two outline colors and glow radius |
+| Drop shadow | Color, opacity, blur and horizontal or vertical offset |
+| Font & spacing | Font, weight, italics, letter spacing and background dimming |
+
+**Target seconds per pass** sets the approximate time for one trip across the screen. The overlay fits whole passes into the break. A 90-second break with a 50-second target gets two 45-second passes.
+
+### Add a countdown or channel name
+
+Use the buttons below **Message** or type the placeholders directly.
+
+```text
+ADS IN PROGRESS • Back in {remaining} • Thanks for supporting {channel}
+```
+
+| Placeholder | Example | Meaning |
+| --- | --- | --- |
+| `{remaining}` | 00:42 | Time left until the expected end of the break |
+| `{duration}` | 01:30 | Total break length |
+| `{channel}` | yourchannel | Broadcaster login in OBS |
+
+The editor uses a sample channel name unless you fill in the optional channel field. Leave out the placeholders for a static message.
+
+### Share a theme
+
+Under **Pick a look → Share or load a theme**, choose **Export theme**. The JSON file includes your message and visual settings. Review the message before sharing. To use a theme, load your current source first, import the JSON, then save and refresh the source.
+
 ## Edit or test without going live
 
-Open **Setup.html → Already paired? Load and save your OBS source**. Select your current **Twitch_Ad_Source.html** before editing so your settings and pairing ID carry over.
+Open **Setup.html → Use your current OBS source**. Select your current **Twitch_Ad_Source.html** before editing so your settings and pairing ID carry over.
 
 | Goal | What to do |
 | --- | --- |
-| Preview the design | Click **Browser preview 10s** or **Browser preview 60s**. |
+| Preview the design | Click **Preview 10s** or **60s** in the editor. |
 | Save changes | Choose **Save current edits without test**. Replace the file OBS uses and refresh the Browser Source. |
 | Test in OBS without WebSocket | Choose **Save current edits + one 10s OBS test**. Replace the file and refresh it in OBS within 15 minutes. This saves the design and plays one test. |
 | Try temporary changes in OBS | Use **Test in OBS** below. Your saved design returns after the test. |
@@ -68,7 +112,7 @@ For instant tests, open **Tools → WebSocket Server Settings** on the OBS PC. E
 
 In **Setup.html → Optional · Test in OBS**, enter those details. Use **127.0.0.1** only when setup and OBS run on the same computer. From another PC, enter the OBS computer’s private IPv4 address. The usual port is **4455**.
 
-Click **Check connection**, then **Test in OBS · 10s**. Check the active scene. The test reaches all loaded copies of this overlay. Use a trusted local network and keep the password private. You can disable the server afterward if your other tools don’t use it.
+Click **Check connection**, then **Test in OBS · 10s**. Or select **Play all 16 in OBS** for a 96-second showcase. **Stop test** ends it early. Real ad breaks take priority. Check the active scene. The test reaches all loaded copies of this overlay. Use a trusted local network and keep the password private. You can disable the server afterward if your other tools don’t use it.
 
 </details>
 
