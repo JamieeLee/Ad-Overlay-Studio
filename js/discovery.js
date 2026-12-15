@@ -3,11 +3,11 @@
 let marqueeFolder=null, folderBesideStudio=false;
 const DEFAULT_MARQUEE='Twitch Ad Marquee.html';
 function siblingURL(name){return location.protocol==='file:'?new URL(encodeURIComponent(name),location.href).href:''}
-async function folderRecord(){try{const r=await projectRecord('readonly',undefined,'folder');if(r?.handle){marqueeFolder=r.handle;folderBesideStudio=!!r.beside}}catch{}}
+async function folderRecord(){try{const r=await projectRecord('readonly',undefined,'folder');if(r?.handle){marqueeFolder=r.handle;folderBesideStudio=!!r.beside}else if(window.desktopHandles){marqueeFolder=await window.desktopHandles.defaultFolder();folderBesideStudio=false}}catch{}}
 async function rememberFolder(handle,beside){marqueeFolder=handle;folderBesideStudio=beside;try{await projectRecord('readwrite',{handle,beside},'folder')}catch{}}
 function setKnownPath(path){el('dragPath').value=path||'';storeProjectPrefs();updateDrag()}
 async function folderContains(handle){if(!marqueeFolder||!handle)return false;try{const relative=await marqueeFolder.resolve(handle);return relative?.length===1}catch{return false}}
-async function inferLinkedPath(handle){if(folderBesideStudio&&await folderContains(handle))setKnownPath(siblingURL(handle.name))}
+async function inferLinkedPath(handle){if(handle?.desktopRef?.path){setKnownPath(handle.desktopRef.path);return}if(folderBesideStudio&&await folderContains(handle))setKnownPath(siblingURL(handle.name))}
 async function discoverMarquee(ask=false){
  if(!marqueeFolder)await folderRecord();if(!marqueeFolder)return false;
  try{
@@ -29,7 +29,7 @@ async function chooseMarqueeFolder(){
  if(dirtyProject()&&!confirm('Search another folder and discard unsaved edits?'))return;
  try{const options={id:'marquee-files',mode:'readwrite'};if(marqueeFolder)options.startIn=marqueeFolder;else if(linkedHandle||rememberedHandle)options.startIn=linkedHandle||rememberedHandle;
  const h=await showDirectoryPicker(options);
- const beside=location.protocol==='file:'&&confirm('Is this the folder containing the Setup.html you are running now? This lets Studio prepare the drag-and-drop path automatically.');
+ const beside=!window.desktopHandles&&location.protocol==='file:'&&confirm('Is this the folder containing the Setup.html you are running now? This lets Studio prepare the drag-and-drop path automatically.');
  await rememberFolder(h,beside);if(linkedHandle&&await folderContains(linkedHandle)){await inferLinkedPath(linkedHandle);projectStatus('Marquee folder remembered.');return}
  await discoverMarquee(true);
  }catch(e){if(e.name!=='AbortError')projectStatus('Folder access unavailable. '+e.message)}

@@ -1,5 +1,16 @@
 # Ad Overlay Studio
 
+> **Development branch:** Windows desktop edition (v1.1.0 candidate). The public v1.0 HTML release remains on `main`. The desktop build is unsigned and intended for testing only.
+
+### Desktop development
+
+Open the latest successful **Desktop development build** workflow on the `dev` branch and download its artifact. Extract the installer and run it. Studio uses its own application profile; link your existing marquee once on first launch to migrate from the browser edition without changing the source or Twitch pairing. OBS keeps its own authorization. Settings are retained across desktop updates. The native bridge only accesses HTML files and folders you select, plus its default Documents/Ad Overlay Studio folder.
+
+The installer checks the official GitHub releases at startup, but downloads only after you click Update & restart. For the updater to offer a version, a newer public release must include the matching Windows installer and `latest.yml` (and the blockmap where generated). No release is published by the dev workflow. The development installer is unsigned; GitHub HTTPS and updater hashes are used, not publisher identity. Configure signed installers and signed update manifests before a production desktop release, and validate upgrade/restart on Windows. Do not distribute the dev installer as stable.
+
+Developer commands: `npm install`, `npm test`, `npm start`, `npm run dist` (Windows x64; Python 3 and Node 24). Direct dependencies are pinned; the dev job includes its generated dependency lockfile for review.
+
+
 **A customizable Twitch ad marquee for OBS. Designed by [Jamie Linux](https://www.twitch.tv/jamielinux).**
 
 Show a scrolling message while Twitch ads play, then automatically return to a transparent overlay. Connect once, design your marquee, add it to OBS, and test it without interrupting your editor. No background application or browser dock is required during normal use.

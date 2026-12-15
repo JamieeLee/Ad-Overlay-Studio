@@ -1,0 +1,19 @@
+'use strict';
+const {contextBridge,ipcRenderer}=require('electron');
+const call=(name,...args)=>ipcRenderer.invoke('studio:'+name,...args);
+contextBridge.exposeInMainWorld('studioDesktop',Object.freeze({
+ version:()=>call('version'),
+ pick:(kind,start,name)=>call('pick',kind,start,name),
+ defaultFolder:()=>call('default-folder'),
+ read:id=>call('read',id),
+ write:(id,text)=>call('write',id,text),
+ child:(id,name,create)=>call('child',id,name,create),
+ list:id=>call('list',id),
+ same:(a,b)=>call('same',a,b),
+ relative:(a,b)=>call('relative',a,b),
+ updateCheck:()=>call('update-check'),
+ updateDownload:()=>call('update-download'),
+ updateInstall:()=>call('update-install'),
+ updateStatus:()=>call('update-status'),
+ onUpdate:fn=>{const h=(_e,v)=>fn(v);ipcRenderer.on('studio:update',h);return ()=>ipcRenderer.removeListener('studio:update',h)}
+}));

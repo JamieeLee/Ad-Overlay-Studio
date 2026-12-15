@@ -1,0 +1,45 @@
+name: Desktop development build
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-dev
+  cancel-in-progress: true
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify shared runtime and tests
+        shell: bash
+        run: |
+          python tools/build.py
+          git diff --exit-code -- js/source-bundle.js
+          npm test
+          for file in desktop/*.cjs desktop/*.js; do node --check "$file"; done
+      - name: Install pinned direct dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows x64 installer
+        run: npm run dist
+      - name: Upload development installer and updater metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-Desktop-Dev
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+            package-lock.json
+            desktop/icon.png
+          if-no-files-found: error

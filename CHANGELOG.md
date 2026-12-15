@@ -2,6 +2,13 @@
 
 All public release changes are recorded here. Earlier 2.x labels were development iterations; the modular Studio starts at v1.0.
 
+## 1.1.0 — Development
+
+- Add a standalone Windows desktop edition with a dedicated application window, custom icon and installer shortcuts.
+- Check GitHub for newer desktop versions on launch; download only when requested and restart after installation.
+- Native file selection remembers the actual marquee path and preserves existing pairing data.
+- Build and test on the development branch without publishing a release.
+
 ## 1.0 — 2026-12-15
 
 - Redesigned the editor into Connect, Design, Add to OBS, and Test in OBS workspaces.

@@ -1,7 +1,7 @@
 let imported=null, linkedHandle=null, linkedName="", baseline=null, savedHTML=null, needsUpgrade=false, writing=false, loading=false, autoTimer, rememberedHandle=null, projectReady=false, closing=false;
 const PROJECT_DB="jamie.overlay.project.v1", PROJECT_PREF="jamie.overlay.editor.v1";
 function projectDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PROJECT_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore("project");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-async function projectRecord(mode,value,key="linked"){const db=await projectDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction("project",mode),store=tx.objectStore("project"),req=mode==="readwrite"?store.put(value,key):store.get(key);tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error||req.error)})}finally{db.close()}}
+async function projectRecord(mode,value,key="linked"){const db=await projectDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction("project",mode),store=tx.objectStore("project"),req=mode==="readwrite"?store.put(window.desktopHandles?window.desktopHandles.pack(value):value,key):store.get(key);tx.oncomplete=()=>resolve(mode==="readonly"&&window.desktopHandles?window.desktopHandles.unpack(req.result):req.result);tx.onerror=tx.onabort=()=>reject(tx.error||req.error)})}finally{db.close()}}
 function projectPrefs(){try{return JSON.parse(localStorage.getItem(PROJECT_PREF)||"{}")||{}}catch{return {}}}
 function storeProjectPrefs(){try{localStorage.setItem(PROJECT_PREF,JSON.stringify({auto:el("autoSave").checked,path:val("dragPath")}))}catch{}}
 function sameDesign(){return baseline!==null&&JSON.stringify(config())===JSON.stringify(baseline)}
