@@ -11,6 +11,6 @@ function switchWorkspace(name){
  window.scrollTo({top:0,behavior:"instant"});
 }
 for(const btn of document.querySelectorAll("[data-workspace]"))btn.onclick=()=>switchWorkspace(btn.dataset.workspace);
-projectReady=true;projectStatus();
+baseline=config();projectReady=true;projectStatus();
 let lastWorkspace="design";try{lastWorkspace=localStorage.getItem("jamie.overlay.workspace")||"design"}catch{}
 switchWorkspace("connect");restoreProject().then(()=>{if(imported&&activeWorkspace==="connect"&&["design","source","test"].includes(lastWorkspace))switchWorkspace(lastWorkspace)});

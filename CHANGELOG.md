@@ -2,6 +2,16 @@
 
 All public release changes are recorded here. Earlier 2.x labels were development iterations; the modular Studio starts at v1.0.
 
+## 1.0.1 — 2026-12-15
+
+- Create, design, save, install and test a marquee without connecting Twitch.
+- Automatically generate and link the first marquee; no existing HTML required.
+- Consolidate existing-file migration into one import button, with automatic file recovery and conditional path correction.
+- Connect Twitch later to the same saved source, preserving its filename and design.
+- Keep unpaired sources transparent between tests, without requesting Twitch authorization or opening EventSub connections.
+- Add regression coverage for first-time setup, import, offline saving, and connecting an existing unpaired source.
+- Clarify the quick-start guide. This is an HTML-only maintenance release; desktop development remains on the PTR branch.
+
 ## 1.0 — 2026-12-15
 
 - Redesigned the editor into Connect, Design, Add to OBS, and Test in OBS workspaces.
