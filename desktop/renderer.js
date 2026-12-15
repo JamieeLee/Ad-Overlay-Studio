@@ -1,6 +1,7 @@
 // Only loaded when running in the desktop shell. HTML edition keeps its browser APIs.
 (()=>{
  const native=window.studioDesktop;if(!native)return;
+ document.documentElement.classList.add('studio-desktop');
  const fail=e=>{const m=String(e?.message||e);if(/ENOENT|not found/i.test(m))throw new DOMException('File not found','NotFoundError');throw e};
  const wrap=d=>{
   if(!d)return null;

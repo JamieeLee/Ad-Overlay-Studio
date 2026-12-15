@@ -4,6 +4,8 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 
 ## 1.1.0 — Development
 
+- Polish the desktop interface with tactile raised buttons, press feedback, and adaptive wide-screen workspaces; preserve the normal windowed layout and standalone HTML styling.
+
 - Use Twitch Ad Marquee as the OBS display name; clean up filename-based local drops through WebSocket without modifying the saved file or existing custom source names.
 
 - Add a standalone Windows desktop edition with a dedicated application window, custom icon and installer shortcuts.
