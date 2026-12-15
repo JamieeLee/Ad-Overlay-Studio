@@ -126,3 +126,18 @@ header small{letter-spacing:.5px;font-weight:500}
 .paddingControls input[type=range]{padding:0;accent-color:#85f1d6}
 .paddingControls input:disabled{opacity:.5}
 @media(max-width:480px){#workspaceNav button{font-size:12px;padding:8px 4px}}
+
+/* In-app release notes, shared by browser and desktop editions. */
+header #studioVersionLink{font:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0;text-decoration:none;background:none;border:0}
+header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-decoration:underline;color:#d1fff4}
+#desktopUpdate .updateActions #desktopReleaseNotes{font-size:12px;margin:0;padding:0;background:none;border:0;box-shadow:none;color:#c4afff;text-decoration:none}
+#desktopUpdate #desktopReleaseNotes:hover{text-decoration:underline}
+#releaseNotesDialog{width:min(680px,92vw);max-width:none;max-height:85vh;padding:22px;overflow:auto}
+#releaseNotesDialog h2{margin:0}
+#releaseNotesDialog .eyebrow{margin:0 0 5px}
+#releaseNotesDialog #closeReleaseNotes{margin:0;padding:5px 12px}
+#releaseNotesContent>section{padding:0;background:none;border:0;border-radius:0}
+#releaseNotesContent h3{font-size:16px;margin:16px 0 8px;color:#85f1d6}
+#releaseNotesContent ul{padding-left:21px;font-size:14px;line-height:1.5;color:#d4d2e1}
+#releaseNotesContent li{margin:7px 0}
+#releaseNotesDialog .releaseNotesActions{justify-content:flex-end;border-top:1px solid #414359;padding-top:12px;margin-top:16px}

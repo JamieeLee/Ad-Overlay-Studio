@@ -4,6 +4,8 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 
 ## 1.1.0 — Development
 
+- Click the version number to open an offline What’s New dialog, with the installed version, changelog and a direct GitHub release link.
+
 - Collapse pending authorization instructions 30 seconds after opening Twitch approval; retain a recovery link and the actual Twitch authorization window.
 - Preserve channel display capitalization in editor, preview and OBS.
 - Integrate OBS testing into Design and reduce navigation to three workspaces.

@@ -5,12 +5,12 @@
 
 <main>
 <header><h1>Ad Overlay <em>Studio</em></h1>
-<small>Designed by <a href="https://www.twitch.tv/jamielinux" target="_blank" rel="noopener noreferrer">Jamie Linux</a> &nbsp; / &nbsp; <a href="https://streamlabs.com/JamieLinux/tip" target="_blank" rel="noopener noreferrer">Donations</a> &nbsp; / &nbsp; <a href="https://github.com/JamieeLee/Twitch-Ad-Overlay" target="_blank" rel="noopener noreferrer">v1.1.0</a></small></header>
+<small>Designed by <a href="https://www.twitch.tv/jamielinux" target="_blank" rel="noopener noreferrer">Jamie Linux</a> &nbsp; / &nbsp; <a href="https://streamlabs.com/JamieLinux/tip" target="_blank" rel="noopener noreferrer">Donations</a> &nbsp; / &nbsp; <button type="button" class="inlineLink" id="studioVersionLink" aria-haspopup="dialog" title="What's new">v1.1.0</button></small></header>
 <article id="desktopUpdate" hidden aria-label="Desktop updates">
 <div class="updateRow">
   <div class="updateIdentity"><strong id="desktopVersion">Desktop</strong><label class="updateChannelLabel"><span class="srOnly">Update channel</span><select id="desktopChannel" aria-label="Update channel"><option value="release">Release (stable)</option><option value="ptr">Development (PTR)</option></select></label></div>
   <div class="updateStatus"><span id="desktopUpdateMessage" role="status" aria-live="polite">Checking for updates…</span><span id="desktopUpdatePercent" hidden></span></div>
-  <div class="updateActions"><button type="button" id="desktopUpdateAction" hidden>Download update</button><button type="button" id="desktopUpdateCheck" class="alt">Check for updates</button><a href="https://github.com/JamieeLee/Twitch-Ad-Overlay/releases" target="_blank" rel="noopener noreferrer">Release notes ↗</a></div>
+  <div class="updateActions"><button type="button" id="desktopUpdateAction" hidden>Download update</button><button type="button" id="desktopUpdateCheck" class="alt">Check for updates</button><button type="button" class="inlineLink" id="desktopReleaseNotes" aria-haspopup="dialog">Release notes</button></div>
 </div>
 <progress id="desktopUpdateProgress" max="100" value="0" aria-label="Update download progress" hidden></progress>
 </article>
@@ -20,6 +20,12 @@
 <div class="actions projectActions"><button id="saveProject">Create &amp; save marquee</button><button id="discardProject" class="alt" disabled>Discard edits</button><button id="finishProject" class="alt">Finish editing</button></div>
 </article>
 <nav id="workspaceNav" aria-label="Studio workspace"><button type="button" data-workspace="connect">1 · Connect</button><button type="button" data-workspace="design">2 · Design</button><button type="button" data-workspace="source">3 · Add to OBS</button></nav></div>
+<dialog id="releaseNotesDialog" aria-labelledby="releaseNotesTitle">
+<div class="bar"><div><p class="eyebrow">AD OVERLAY STUDIO</p><h2 id="releaseNotesTitle">What's new</h2></div><button type="button" class="alt" id="closeReleaseNotes" aria-label="Close release notes">✕</button></div>
+<p id="releaseNotesVersion" class="hint"></p>
+<div id="releaseNotesContent"></div>
+<div class="actions releaseNotesActions"><a id="releaseNotesGitHub" class="action" href="https://github.com/JamieeLee/Twitch-Ad-Overlay/releases" target="_blank" rel="noopener noreferrer">View release on GitHub ↗</a><button class="alt" type="button" id="doneReleaseNotes">Done</button></div>
+</dialog>
 <dialog id="finishDialog"><h2>Finish editing?</h2><p id="finishNote">Save your changes or discard them.</p><button id="finishSave">Save & finish</button><button id="finishDiscard" class="alt">Discard & finish</button><button id="finishCancel" class="alt">Keep editing</button></dialog>
 <div id="edit" data-panel="design" hidden>
 <div id="live">
@@ -113,4 +119,6 @@
 <script src="js/designer.js"></script>
 <script src="js/studio.js"></script>
 <script src="desktop/update-ui.js"></script>
+<script src="js/release-notes-data.js"></script>
+<script src="js/release-notes.js"></script>
 </html>

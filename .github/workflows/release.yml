@@ -52,7 +52,7 @@ jobs:
       - name: Build source bundle and run regression tests
         run: |
           python3 tools/build.py
-          git diff --exit-code -- js/source-bundle.js
+          git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
           npm test
       - name: Package public files
         run: python3 tools/package.py
