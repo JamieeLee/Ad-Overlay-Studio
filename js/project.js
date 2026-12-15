@@ -1,0 +1,132 @@
+let imported=null, linkedHandle=null, linkedName="", baseline=null, savedHTML=null, needsUpgrade=false, writing=false, loading=false, autoTimer, rememberedHandle=null, projectReady=false, closing=false;
+const PROJECT_DB="jamie.overlay.project.v1", PROJECT_PREF="jamie.overlay.editor.v1";
+function projectDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PROJECT_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore("project");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function projectRecord(mode,value,key="linked"){const db=await projectDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction("project",mode),store=tx.objectStore("project"),req=mode==="readwrite"?store.put(value,key):store.get(key);tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error||req.error)})}finally{db.close()}}
+function projectPrefs(){try{return JSON.parse(localStorage.getItem(PROJECT_PREF)||"{}")||{}}catch{return {}}}
+function storeProjectPrefs(){try{localStorage.setItem(PROJECT_PREF,JSON.stringify({auto:el("autoSave").checked,path:val("dragPath")}))}catch{}}
+function sameDesign(){return baseline!==null&&JSON.stringify(config())===JSON.stringify(baseline)}
+function dirtyProject(){return !!imported&&(!sameDesign()||needsUpgrade)}
+function projectStatus(note){
+ if(!projectReady)return;
+ el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":"No source linked";
+ el("saveProject").disabled=!imported||writing;
+ el("discardProject").disabled=!imported||!dirtyProject()||writing;
+ el("reconnectSource").hidden=!rememberedHandle||!!linkedHandle;
+ if(note)el("projectNote").textContent=note;
+ updateDrag();
+ updatePairingUI();
+}
+function projectChanged(){
+ if(!projectReady||loading)return;
+ projectStatus();clearTimeout(autoTimer);
+ if(imported&&linkedHandle&&dirtyProject()&&el("autoSave").checked&&!writing)autoTimer=setTimeout(()=>saveLinked(false,false,false),750);
+}
+function prepareSave(test){
+ if(!imported)return;
+ const target=el(test?"offline":"upgradeLink");
+ target.download=linkedName||"Twitch Ad Marquee.html";
+ const t=test?{...imported,once:{id:crypto.randomUUID(),expires:Date.now()+900000}}:imported;
+ if(target.href)URL.revokeObjectURL(target.href);
+ target.href=URL.createObjectURL(new Blob([render(t,config())],{type:"text/html"}));
+}
+function parseSource(html){
+ const t=JSON.parse(html.match(/^const ticket=(.+);$/m)[1]),c=JSON.parse(html.match(/^const CONFIG=(.+);$/m)[1]);
+ if(!/^[a-f0-9-]{36}$/i.test(t.id)||!/^\w+$/.test(t.client)||typeof t.device!=="string"||typeof c.message!=="string"||!Number.isFinite(c.seconds))throw Error("Not a generated source");
+ delete t.once;return {t,c};
+}
+function applyDesign(c){
+ for(const [id,v] of Object.entries({message:c.message,size:parseFloat(c.textSize),speed:c.seconds,color:c.textColor,weight:c.textWeight,dim:c.dimOpacity*100}))el(id).value=String(v);
+ selectLook("");loadCSS(c);loadEffects(c.fx);
+}
+async function readSource(file,handle=null){
+ if(file.size>200000)throw Error("Source is too large");
+ const html=await file.text(),{t,c}=parseSource(html);
+ loading=true;clearTimeout(autoTimer);
+ try{
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.0 -->");
+  el("upgradeLink").hidden=false;el("offline").hidden=false;
+  el("client").value=t.client;el("channel").value=t.channel||"";
+  applyDesign(c);baseline=config();prepareSave(false);
+  if(handle){rememberedHandle=handle;try{await projectRecord("readwrite",handle)}catch{el("projectNote").textContent="File linked for this session; browser could not remember it."}}
+  else{rememberedHandle=null;try{await projectRecord("readwrite",null)}catch{}}
+ }finally{loading=false}
+ pairingLoaded(t,file.name);
+ el("upgradeReport").textContent="Source loaded; pairing ID retained.";
+ projectStatus(handle?(needsUpgrade?"Linked existing source. Save once to upgrade its code without re-pairing.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
+}
+async function pickSource(){
+ if(writing||loading)return;
+ if(dirtyProject()&&!confirm("Switch files and discard unsaved edits?"))return;
+ if(!window.showOpenFilePicker){el("upgrade").click();return}
+ try{const options={id:"marquee-files",types:[{description:"Private overlay HTML",accept:{"text/html":[".html",".htm"]}}],multiple:false};if(marqueeFolder||linkedHandle||rememberedHandle)options.startIn=marqueeFolder||linkedHandle||rememberedHandle;const [handle]=await showOpenFilePicker(options);const prior=linkedHandle||rememberedHandle;let same=false;try{same=!!prior&&await handle.isSameEntry(prior)}catch{}await readSource(await handle.getFile(),handle);switchWorkspace("design");if(!same)setKnownPath("");await inferLinkedPath(handle)}catch(e){if(e.name!=="AbortError")projectStatus("Could not link this file. Use manual import or try Edge/Chrome. "+e.message)}
+}
+async function restoreProject(ask=false){
+ if(loading||writing)return;
+ try{
+  await folderRecord();const h=rememberedHandle||await projectRecord("readonly");if(!h){await discoverMarquee(ask);return}
+  rememberedHandle=h;
+  if(await h.queryPermission({mode:"read"})!=="granted"&&(!ask||await h.requestPermission({mode:"read"})!=="granted")){projectStatus("Your source is remembered. Click Reconnect file to grant access again.");return}
+  if(dirtyProject()&&!confirm("Reload the linked file and discard unsaved edits?"))return;
+  await readSource(await h.getFile(),h);await inferLinkedPath(h);
+ }catch(e){if(await discoverMarquee(ask))return;projectStatus("Could not reopen the linked file. Link it again if it moved. "+e.message)}
+}
+async function saveLinked(test=false,interactive=true,newPair=false){
+ if(writing||loading)return false;
+ const t=newPair?latest:imported;if(!t){projectStatus("Link or pair a source first.");return false}
+ if(newPair&&t.expires<=Date.now()){projectStatus("Pairing code expired. Request another code.");return false}
+ if(newPair&&imported&&!linkedHandle){projectStatus("Link your existing HTML before reauthorizing so it can be updated in place.");return false}
+ clearTimeout(autoTimer);writing=true;projectStatus();
+ let h=linkedHandle,stream,chosen=false,success=false;
+ try{
+  if(!h){
+   if(!interactive)return false;
+   if(!window.showSaveFilePicker){projectStatus("Use the manual download and replace the existing HTML.");return false}
+   const options={id:"marquee-files",suggestedName:linkedName||DEFAULT_MARQUEE,types:[{description:"Overlay HTML",accept:{"text/html":[".html"]}}]};if(marqueeFolder||rememberedHandle)options.startIn=marqueeFolder||rememberedHandle;
+   if(marqueeFolder&&folderBesideStudio){try{await marqueeFolder.getFileHandle(options.suggestedName);/* never silently overwrite an existing file */}catch(e){if(e.name==="NotFoundError")h=await marqueeFolder.getFileHandle(options.suggestedName,{create:true})}}
+   if(!h)h=await showSaveFilePicker(options);chosen=true;
+  }
+  const permission=await h.queryPermission({mode:"readwrite"});
+  if(permission!=="granted"&&(!interactive||await h.requestPermission({mode:"readwrite"})!=="granted")){projectStatus("Write access needed. Click Save changes to grant permission.");return false}
+  if(!chosen&&savedHTML!==null){const currentHTML=await (await h.getFile()).text();if(currentHTML!==savedHTML){
+   let currentTicket;try{currentTicket=parseSource(currentHTML).t}catch{}if(!currentTicket||currentTicket.id!==(imported||t).id)throw Error("Source on disk is no longer the linked pairing. Reconnect before saving.");
+   if(!interactive||!confirm("The source changed on disk (possibly synced from another PC). Overwrite it with these edits?")){projectStatus("Source changed on disk. Reconnect before saving or approve an overwrite.");return false}
+  }}
+  if(chosen){const existing=await (await h.getFile()).text();if(existing&&existing!==savedHTML){let other;try{other=parseSource(existing).t}catch{}if(!other||other.id!==(imported||t).id)throw Error("Choose the original source or a new empty file; refusing to overwrite another file or pairing.")}}
+  const design=config(),ticket=test?{...t,once:{id:crypto.randomUUID(),expires:Date.now()+900000}}:t;
+  const html=render(ticket,design);stream=await h.createWritable();await stream.write(html);await stream.close();stream=null;
+  imported=t;linkedHandle=h;rememberedHandle=h;linkedName=h.name;baseline=design;savedHTML=html;needsUpgrade=false;
+  if(chosen)setKnownPath("");await inferLinkedPath(h);
+  el("upgradeLink").hidden=false;el("offline").hidden=false;prepareSave(false);
+  let remembered=true;try{await projectRecord("readwrite",h)}catch{remembered=false}
+  projectStatus((test?"Saved with one-time test. Refresh OBS within 15 minutes.":"Saved in place. Wait for sync if needed, then refresh OBS.")+(remembered?"":" File access is not remembered by this browser."));
+  pairingLoaded(t,linkedName);
+  success=true;return true;
+ }catch(e){if(stream)try{await stream.abort()}catch{}if(e.name!=="AbortError")projectStatus("Not saved: "+e.message);return false}
+ finally{writing=false;projectStatus();if(success&&dirtyProject())projectChanged()}
+}
+function discardEdits(){if(!baseline)return;clearTimeout(autoTimer);loading=true;try{applyDesign(baseline);needsUpgrade=false}finally{loading=false}projectStatus("Edits discarded. The saved HTML was not changed.")}
+function finishEditor(){closing=true;el("finishDialog").close();projectStatus("Finished. You can close this tab; OBS keeps running.");window.close();closing=false}
+function dragURL(){
+ const raw=val("dragPath");if(!raw)return null;
+ try{let u;if(/^file:\/\//i.test(raw))u=new URL(raw);else if(/^[a-z]:[\\/]/i.test(raw))u=new URL("file:///"+raw.replaceAll("\\","/").split("/").map((x,i)=>i?encodeURIComponent(x):x).join("/"));else if(raw.startsWith("/"))u=new URL("file://"+raw.split("/").map(encodeURIComponent).join("/"));else return null;
+ if(u.protocol!=="file:"||u.search||u.hash||! /\.html?$/i.test(u.pathname))return null;return u.href;
+ }catch{return null}
+}
+function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Ad Overlay Studio");return u.href}
+function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Link or save your private marquee in Connect first.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect and save your marquee first.";el("pathHelp").open=!!imported&&!ok}
+el("dragSource").onclick=e=>e.preventDefault();
+el("dragSource").ondragstart=e=>{const u=dragURL();if(!u||!imported||!savedHTML){e.preventDefault();return}const named=obsDragURL(u);e.dataTransfer.setData("text/uri-list",named);e.dataTransfer.setData("text/plain",named);e.dataTransfer.effectAllowed="copy"};
+el("dragPath").oninput=()=>{storeProjectPrefs();updateDrag()};
+el("siblingPath").onclick=()=>{if(!linkedName){projectStatus("Save or link your source first.");return}if(location.protocol!=="file:")return;if(confirm("Is the private source actually saved beside Setup.html on this computer?"))setKnownPath(siblingURL(linkedName))};
+el("linkSource").onclick=pickSource;el("reconnectSource").onclick=()=>restoreProject(true);
+el("saveProject").onclick=()=>saveLinked();el("createLinked").onclick=()=>savePairingAndRefresh();
+el("discardProject").onclick=()=>{if(confirm("Discard unsaved changes?"))discardEdits()};
+el("autoSave").onchange=()=>{storeProjectPrefs();projectChanged()};
+el("finishProject").onclick=()=>{if(writing)return;if(dirtyProject())el("finishDialog").showModal();else finishEditor()};
+el("finishSave").onclick=async()=>{if(await saveLinked())finishEditor()};
+el("finishDiscard").onclick=()=>{discardEdits();finishEditor()};el("finishCancel").onclick=()=>el("finishDialog").close();
+function warnClose(e){if(!closing&&(dirtyProject()||writing)){e.preventDefault();e.returnValue=""}}
+window.addEventListener("beforeunload",warnClose);
+el("offline").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked(true)}else prepareSave(true)};
+el("upgradeLink").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked()}else prepareSave(false)};
+el("upgrade").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(dirtyProject()&&!confirm("Discard unsaved edits and import this file?"))return;await readSource(f);el("dragPath").value="";storeProjectPrefs();updateDrag()}catch{el("upgradeReport").textContent="Select your generated marquee HTML (including older Twitch_Ad_Source.html files), not Setup.html."}finally{e.target.value=""}};

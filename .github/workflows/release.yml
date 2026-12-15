@@ -1,0 +1,40 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: studio-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build source bundle and run regression tests
+        run: |
+          python3 tools/build.py
+          git diff --exit-code -- js/source-bundle.js
+          node tests/editor.cjs
+          node tests/runtime.cjs
+      - name: Package public files
+        run: python3 tools/package.py
+      - name: Publish release and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < VERSION)
+          tag="v$version"
+          zip="Ad_Overlay_Studio_$tag.zip"
+          awk -v v="$version" '/^## / {if (active) exit; if ($2==v) active=1; next} active' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          test -s "$RUNNER_TEMP/release-notes.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace a published build."
+            exit 1
+          fi
+          gh release create "$tag" "$zip" --target "$GITHUB_SHA" --title "Ad Overlay Studio $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
