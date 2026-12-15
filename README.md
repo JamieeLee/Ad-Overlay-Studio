@@ -80,7 +80,65 @@ Click **Check connection**, then **Test in OBS · 10s**. Check the active scene.
 | Text starts on the left or wipes halfway across | Right-click the source → **Filters → Effect Filters**. Disable **Scroll**. Remove any old custom marquee CSS. |
 | Pairing expired or access was revoked | Request a new code, save the new source over the old one, refresh OBS and approve again. |
 | Edits don’t appear | Check the exact file path in OBS. Your browser may have saved a second copy in Downloads. |
-| Remote test can’t connect | Try **Check connection** on the OBS PC with **127.0.0.1**. The one-time file test also works without WebSocket. |
+| Remote test can’t connect | See [Windows firewall for two PCs](#windows-firewall-for-two-pcs) or use the one-time file test without WebSocket. |
+
+### Windows firewall for two PCs
+
+If **Check connection** works on the streaming PC using `127.0.0.1` but times out from the gaming PC, check the connection below. You can do this without going live.
+
+**Create the inbound rule on the streaming PC running OBS.** The gaming PC initiates the connection, so its IPv4 address goes in the rule’s `RemoteAddress` field.
+
+| Where | Which address to enter |
+| --- | --- |
+| Gaming PC · Setup.html and PowerShell test | Streaming PC’s LAN IPv4 address |
+| Streaming PC · Windows Firewall rule | Gaming PC’s LAN IPv4 address |
+
+These commands use the default OBS WebSocket port. If you changed it in **Tools → WebSocket Server Settings**, replace `4455` throughout. Keep WebSocket authentication enabled.
+
+#### 1. Gaming PC — test the connection
+
+Open PowerShell and paste both lines. At the prompt, enter the streaming PC’s IPv4 address from **Show Connect Info**.
+
+```powershell
+$ObsPC = Read-Host "Streaming PC IPv4 address"
+Test-NetConnection -ComputerName $ObsPC -Port 4455
+```
+
+- **TcpTestSucceeded is True** — Skip the firewall rule. Check the IP, port, password and browser network permissions in Setup.html.
+- **TcpTestSucceeded is False** — Confirm the IP and port. Write down **SourceAddress**, the gaming PC’s address. If it’s missing, run `ipconfig` on the gaming PC and use the IPv4 address of its active network adapter.
+
+#### 2. Streaming PC — allow the gaming PC through Windows Firewall
+
+Open **PowerShell as Administrator** on the streaming PC. Check the active network profile.
+
+```powershell
+Get-NetConnectionProfile | Format-Table InterfaceAlias, NetworkCategory
+```
+
+The rule below applies only to a **Private** network. Use it on a trusted home network. If the active adapter is Public, this rule will stay inactive. You can use the one-time file test instead. Leave Windows Firewall enabled and do not forward this port on your router.
+
+Paste both lines and enter the **gaming PC’s** IPv4 address when prompted.
+
+```powershell
+$GamingPC = [ipaddress](Read-Host "Gaming PC IPv4 address")
+New-NetFirewallRule -Name "TwitchAdOverlay-OBS" -DisplayName "OBS WebSocket - Gaming PC" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 4455 -RemoteAddress $GamingPC.IPAddressToString -Profile Private
+```
+
+#### 3. Gaming PC — verify the fix
+
+In the same PowerShell window you used in step 1, run the test again.
+
+```powershell
+Test-NetConnection -ComputerName $ObsPC -Port 4455
+```
+
+Once **TcpTestSucceeded** is **True**, open **Setup.html** and click **Check connection**, then **Test in OBS · 10s**. Watch the preview on the streaming PC.
+
+If the gaming PC’s IP changes later, update the rule’s remote address. To remove the rule created above, run this on the streaming PC in Administrator PowerShell.
+
+```powershell
+Remove-NetFirewallRule -Name "TwitchAdOverlay-OBS"
+```
 
 ## Privacy
 
