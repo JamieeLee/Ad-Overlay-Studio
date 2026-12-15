@@ -43,7 +43,9 @@ Keep **Shutdown source when not visible** and **Refresh browser when scene becom
 
 When OBS displays the waiting-for-approval message, approve the code at [twitch.tv/activate](https://www.twitch.tv/activate) using the broadcaster account. Studio requests `channel:read:ads`. Wait for the connection message in OBS. A transparent source between ads is normal. Close Studio once connected.
 
-### 4. Test in OBS
+### Testing within Design
+
+Use the OBS test controls below the live preview without leaving Design. Endless tests use a renewable lease and stop automatically if Studio closes or loses its connection; real ads take priority. Live design changes are temporary until saved. Existing sources must be saved and refreshed in OBS once to receive the updated runtime. Placement, scroll direction and padding are saved in the marquee and theme.
 
 Use the WebSocket test controls to play a 10-second, 60-second, or full-pass test using your current editor settings. The preset showcase cycles through all 16 styles. Stop ends the test; real ads take priority. An optional local pop-out preview is a sanity check, not a substitute for OBS testing. Test while offline because the ticker is visible on stream.
 

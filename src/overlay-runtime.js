@@ -71,14 +71,14 @@ function liveTest(event,initial=false,recovering=false){
  const endsAt=d.endless?(recovering?Number(d.endsAt):now+15000):d.startedAt+d.duration*1000;
  if(endsAt<=now||!Number.isFinite(endsAt))return;
  clearTimeout(showcaseTimer);
- const previous=existing?JSON.stringify(liveRun.design):"";
+ const previous=existing?liveRun.fingerprint:"";
  const next=JSON.stringify(d.design);
  if(!existing){restoreDesign();if(!applyTestDesign(d.design))return}
  else if(previous!==next&&!applyTestDesign(d.design))return;
- liveRun={id:d.id,startedAt:d.startedAt,duration:d.duration,endless:d.endless===true,design:{...CONFIG},endsAt};
+ liveRun={id:d.id,startedAt:d.startedAt,duration:d.duration,endless:d.endless===true,design:{...CONFIG},fingerprint:next,endsAt};
  testing=true;testStartedAt=d.startedAt;
  if(!recovering)try{localStorage.setItem(KEY_TEST,JSON.stringify({live:true,...liveRun}))}catch{}
- if(!existing||previous!==next||ads.style.display!=="block"){
+ if(!existing||previous!==next||recovering||ads.style.display!=="block"){
   showAds((endsAt-now)/1000,{storedDurationSeconds:d.endless?CONFIG.seconds:d.duration,endsAt});
  }else{
   clearTimeout(hideTimer);
@@ -104,7 +104,7 @@ function showcase(event){
  play();
 }
 window.addEventListener("JamieLinuxOverlayTestV1_96",showcase);
-const original={...CONFIG,fx:effects(CONFIG.fx)};
+const original={...CONFIG,...placement(CONFIG),channelDisplay:typeof CONFIG.channelDisplay==="string"?CONFIG.channelDisplay:"",fx:effects(CONFIG.fx)};
 function restoreDesign(){testing=false;liveRun=null;Object.assign(CONFIG,original);applyConfig()}
 let testStartedAt=0;
 function clearTest(){try{localStorage.removeItem(KEY_TEST)}catch{}}
