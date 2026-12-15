@@ -4,6 +4,8 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 
 ## 1.1.0 — Development
 
+- Use Twitch Ad Marquee as the OBS display name; clean up filename-based local drops through WebSocket without modifying the saved file or existing custom source names.
+
 - Add a standalone Windows desktop edition with a dedicated application window, custom icon and installer shortcuts.
 - Check GitHub for newer desktop versions on launch; download only when requested and restart after installation.
 - Separate update download from installation, show a real download progress bar, and close Studio before a silent in-place update.
