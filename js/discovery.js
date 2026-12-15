@@ -19,10 +19,34 @@ async function discoverMarquee(ask=false){
   if(!candidates.length){let checked=0;for await(const h of marqueeFolder.values()){if(h.kind!=='file'||! /\.html?$/i.test(h.name)||++checked>100)continue;try{const f=await h.getFile();if(f.size<=200000){parseSource(await f.text());candidates.push(h)}}catch{}}}
   const remembered=preferred[0]===rememberedPairing()?.name?candidates.find(h=>h.name===preferred[0]):null;
   const match=remembered||(candidates.length===1?candidates[0]:null);
-  if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No marquee found in the approved folder. Link an existing HTML or pair a new account.');return false}
+  if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No existing marquee found. Connect Twitch to create one automatically.');return false}
   const prior=linkedHandle||rememberedHandle;let same=false;try{same=!!prior&&await match.isSameEntry(prior)}catch{}
   await readSource(await match.getFile(),match);if(!same)setKnownPath("");await inferLinkedPath(match);return true;
  }catch(e){projectStatus('Folder search unavailable. Link your existing HTML.');return false}
+}
+// Obtain browser permission while the pairing button's user gesture is still active.
+async function prepareFirstMarqueeFolder(){
+ if(window.desktopHandles){
+  if(!marqueeFolder)marqueeFolder=await window.desktopHandles.defaultFolder();
+  return !!marqueeFolder;
+ }
+ if(marqueeFolder){
+  if(await marqueeFolder.queryPermission({mode:'readwrite'})==='granted')return true;
+  return await marqueeFolder.requestPermission({mode:'readwrite'})==='granted';
+ }
+ if(!window.showDirectoryPicker)return false;
+ const h=await window.showDirectoryPicker({id:'marquee-files',mode:'readwrite'});
+ // File System Access does not expose an absolute path. Never infer one without confirmation.
+ const beside=location.protocol==='file:'&&confirm('Did you select the folder containing Setup.html? This enables automatic drag-and-drop.');
+ await rememberFolder(h,beside);
+ return await h.queryPermission({mode:'readwrite'})==='granted';
+}
+async function createFreshMarqueeHandle(){
+ if(!marqueeFolder||await marqueeFolder.queryPermission({mode:'readwrite'})!=='granted')return null;
+ // Refuse to replace an existing file, including an unrelated or older pairing.
+ try{await marqueeFolder.getFileHandle(DEFAULT_MARQUEE);throw Error('A marquee file already exists in this folder. Link it to keep its pairing, or choose another folder.');}
+ catch(e){if(e.name!=='NotFoundError')throw e;}
+ return marqueeFolder.getFileHandle(DEFAULT_MARQUEE,{create:true});
 }
 async function chooseMarqueeFolder(){
  if(!window.showDirectoryPicker){projectStatus('Folder access is not supported. Use Link existing HTML.');return}

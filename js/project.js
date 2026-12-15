@@ -8,7 +8,7 @@ function sameDesign(){return baseline!==null&&JSON.stringify(config())===JSON.st
 function dirtyProject(){return !!imported&&(!sameDesign()||needsUpgrade)}
 function projectStatus(note){
  if(!projectReady)return;
- el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":"No source linked";
+ el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":"Ready for first-time setup";
  el("saveProject").disabled=!imported||writing;
  el("discardProject").disabled=!imported||!dirtyProject()||writing;
  el("reconnectSource").hidden=!rememberedHandle||!!linkedHandle;
@@ -79,11 +79,14 @@ async function saveLinked(test=false,interactive=true,newPair=false){
  let h=linkedHandle,stream,chosen=false,success=false;
  try{
   if(!h){
-   if(!interactive)return false;
-   if(!window.showSaveFilePicker){projectStatus("Use the manual download and replace the existing HTML.");return false}
-   const options={id:"marquee-files",suggestedName:linkedName||DEFAULT_MARQUEE,types:[{description:"Overlay HTML",accept:{"text/html":[".html"]}}]};if(marqueeFolder||rememberedHandle)options.startIn=marqueeFolder||rememberedHandle;
-   if(marqueeFolder&&folderBesideStudio){try{await marqueeFolder.getFileHandle(options.suggestedName);/* never silently overwrite an existing file */}catch(e){if(e.name==="NotFoundError")h=await marqueeFolder.getFileHandle(options.suggestedName,{create:true})}}
-   if(!h)h=await showSaveFilePicker(options);chosen=true;
+   if(newPair&&!imported&&marqueeFolder)h=await createFreshMarqueeHandle();
+   if(!h){
+    if(!interactive)return false;
+    if(!window.showSaveFilePicker){projectStatus("Use the download fallback to create your marquee.");return false}
+    const options={id:"marquee-files",suggestedName:linkedName||DEFAULT_MARQUEE,types:[{description:"Overlay HTML",accept:{"text/html":[".html"]}}]};if(marqueeFolder||rememberedHandle)options.startIn=marqueeFolder||rememberedHandle;
+    h=await showSaveFilePicker(options);
+   }
+   chosen=true;
   }
   const permission=await h.queryPermission({mode:"readwrite"});
   if(permission!=="granted"&&(!interactive||await h.requestPermission({mode:"readwrite"})!=="granted")){projectStatus("Write access needed. Click Save changes to grant permission.");return false}
@@ -113,7 +116,7 @@ function dragURL(){
  }catch{return null}
 }
 function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Ad Overlay Studio");return u.href}
-function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Link or save your private marquee in Connect first.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect and save your marquee first.";el("pathHelp").open=!!imported&&!ok}
+function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Connect Twitch first. Studio will create your marquee.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect Twitch to automatically create your marquee first.";el("pathHelp").open=!!imported&&!ok}
 el("dragSource").onclick=e=>e.preventDefault();
 el("dragSource").ondragstart=e=>{const u=dragURL();if(!u||!imported||!savedHTML){e.preventDefault();return}const named=obsDragURL(u);e.dataTransfer.setData("text/uri-list",named);e.dataTransfer.setData("text/plain",named);e.dataTransfer.effectAllowed="copy"};
 el("dragPath").oninput=()=>{storeProjectPrefs();updateDrag()};

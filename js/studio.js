@@ -2,6 +2,7 @@ const prefs=projectPrefs();el("autoSave").checked=prefs.auto===true;el("dragPath
 let activeWorkspace="connect";
 function switchWorkspace(name){
  if(!["connect","design","source","test"].includes(name))return;
+ if(name==="source"&&!imported){name="connect";projectStatus("Connect Twitch first. Studio will generate your marquee; importing a file is only for existing users.")}
  activeWorkspace=name;
  for(const panel of document.querySelectorAll("[data-panel]"))panel.hidden=panel.dataset.panel!==name;
  for(const btn of document.querySelectorAll("[data-workspace]")){const selected=btn.dataset.workspace===name;btn.setAttribute("aria-pressed",String(selected));if(selected)btn.setAttribute("aria-current","step");else btn.removeAttribute("aria-current")}

@@ -41,28 +41,28 @@
 <label>Dim background (%)<input type="number" min="0" max="100" id="dim" value="0"></label>
 </div></details></section></div>
 </div>
-<div data-panel="connect" hidden><article><p class="eyebrow">EXISTING OVERLAY</p><h2>Open your marquee</h2><p>Already paired? Link the HTML that OBS uses. Your existing filename and Twitch pairing stay intact.</p><button id="linkSource">Link existing HTML</button><button id="chooseFolder" class="alt">Find marquee in folder</button><button id="reconnectSource" class="alt" hidden>Reconnect file</button><label class="checkline"><input type="checkbox" id="autoSave">Auto-save to linked file</label><p class="hint">Studio remembers the exact filename and approved folder. Choose the Studio folder once to automatically find the default marquee (or a renamed source) and prepare its drag path. Keep Setup.html at the same path.</p><details id="pathHelp"><summary>Source location (only if needed)</summary><button id="siblingPath" class="alt">Use file beside Setup.html</button><button class="alt" onclick="chooseMarqueeFolder()">Find in folder</button><label>Saved source path on this computer<input id="dragPath" placeholder="C:\Stream\Twitch Ad Marquee.html" autocomplete="off"></label></details><details><summary>Manual import / download fallback</summary>
-<p>Manual fallback if file linking is unavailable. Import the private source, then download changes and replace the existing file. Keep the OBS Scroll filter off.</p><input type="file" id="upgrade" accept=".html"><a hidden id="upgradeLink" download="Twitch Ad Marquee.html">Save current edits without test</a><a hidden id="offline" download="Twitch Ad Marquee.html" style="display:none!important" aria-hidden="true">Legacy test</a>
-
-<p id="upgradeReport"></p>
-</details>
-</article><article>
+<div data-panel="connect" hidden><article>
 <p class="eyebrow">TWITCH CONNECTION</p>
 <div id="pairingSaved" hidden><h2 id="pairingTitle">Existing Twitch pairing</h2><p id="pairingSummary" role="status"></p><p class="hint" id="pairingHint"></p><button class="alt" type="button" id="togglePairing">Create a new pairing</button></div>
-<div id="pairingForm"><h2>Create your private source</h2>
+<div id="pairingForm"><h2>Connect Twitch</h2><p>New here? Studio creates your marquee automatically after requesting a pairing code. In the HTML edition, select the folder containing Setup.html when asked. Desktop creates it in Documents / Ad Overlay Studio by default. No existing file is required.</p>
 <p>Use a public app from the <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">Twitch developer console</a>. Never enter a client secret.</p>
 <div class="grid"><label>Public Client ID<input id="client" autocomplete="off"></label><label>Channel to verify (optional)<input id="channel" placeholder="yourchannel"></label></div>
-<button id="create" onclick="createSource()">Request pairing code</button><button id="cancelPairing" class="alt" type="button" hidden>Cancel</button></div>
+<button id="create" onclick="createSource()">Connect Twitch &amp; create marquee</button><button id="cancelPairing" class="alt" type="button" hidden>Cancel</button></div>
 <div id="state" role="status"></div>
 <div id="steps" hidden>
-<h2>Save your private marquee</h2>
-<a id="save" class="action" download="Twitch Ad Marquee.html">Download Twitch Ad Marquee.html</a><button id="createLinked" type="button">Save & link marquee</button>
-<p>For an existing source, Studio saves the new pairing in place and attempts to refresh OBS. For first-time setup, open <button class="inlineLink" onclick="switchWorkspace('source')">Add to OBS →</button> to install it. Keep the private file to yourself. If you use Download rather than Save & link, link the downloaded HTML before using the drag control.</p>
+<h2>Marquee creation</h2>
+<a id="save" class="action" download="Twitch Ad Marquee.html">Download Twitch Ad Marquee.html</a><button id="createLinked" type="button">Create marquee / retry save</button>
+<p>Studio creates your new marquee or updates the existing one in place. Once saved, continue to <button class="inlineLink" onclick="switchWorkspace('source')">Add to OBS →</button>. Keep the generated file private.</p>
 <p id="refreshReport" role="status"></p><button id="pairRefresh" type="button" class="alt" onclick="refreshMarquee()" hidden>Refresh existing OBS source</button><h2>Approve the code</h2>
 <div id="code"></div>
 <a class="action" id="approve" rel="noopener noreferrer" target="_blank">Approve on Twitch ↗</a>
 <p>For an existing source, refresh it before approving. For a new source, add it once before approving. Wait for the connection message in OBS. No need to pair again when changing the design.</p>
 </div>
+</article><article><p class="eyebrow">EXISTING OVERLAY</p><h2>Existing users / migration</h2><p>Only use this if you already have a marquee. Your existing filename and Twitch pairing stay intact.</p><button id="linkSource">Link existing HTML</button><button id="chooseFolder" class="alt">Find marquee in folder</button><button id="reconnectSource" class="alt" hidden>Reconnect file</button><label class="checkline"><input type="checkbox" id="autoSave">Auto-save to linked file</label><p class="hint">Studio remembers the exact filename and approved folder. Choose the Studio folder once to automatically find the default marquee (or a renamed source) and prepare its drag path. Keep Setup.html at the same path.</p><details id="pathHelp"><summary>Source location (only if needed)</summary><button id="siblingPath" class="alt">Use file beside Setup.html</button><button class="alt" onclick="chooseMarqueeFolder()">Find in folder</button><label>Saved source path on this computer<input id="dragPath" placeholder="C:\Stream\Twitch Ad Marquee.html" autocomplete="off"></label></details><details><summary>Manual import / download fallback</summary>
+<p>Manual fallback if file linking is unavailable. Import the private source, then download changes and replace the existing file. Keep the OBS Scroll filter off.</p><input type="file" id="upgrade" accept=".html"><a hidden id="upgradeLink" download="Twitch Ad Marquee.html">Save current edits without test</a><a hidden id="offline" download="Twitch Ad Marquee.html" style="display:none!important" aria-hidden="true">Legacy test</a>
+
+<p id="upgradeReport"></p>
+</details>
 </article><article><p class="eyebrow">OBS CONNECTION</p><h2>Connect to OBS</h2><p>Set up WebSocket once to test your marquee directly in OBS. This connection is independent of Twitch pairing.</p><details id="obsConnection" open><summary>OBS WebSocket settings</summary>
 <p>On the streaming PC, open Tools → WebSocket Server Settings. Enable the server and authentication. Use its private IPv4 address from your gaming PC, or keep 127.0.0.1 on the streaming PC.</p>
 <div class="grid"><label>Streaming PC IP<input id="host" value="127.0.0.1"></label><label>Port<input id="port" type="number" value="4455"></label>
