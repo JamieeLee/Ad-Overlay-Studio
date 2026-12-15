@@ -8,6 +8,7 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 - Check GitHub for newer desktop versions on launch; download only when requested and restart after installation.
 - Native file selection remembers the actual marquee path and preserves existing pairing data.
 - First-time setup creates and links the private marquee automatically in both editions, with browser folder permission when required; existing-file linking is a migration option.
+- Consolidate existing-file migration into one import button, with automatic picker selection and path correction only when needed.
 - Build and test on the development branch without publishing a release.
 
 ## 1.0 — 2026-12-15

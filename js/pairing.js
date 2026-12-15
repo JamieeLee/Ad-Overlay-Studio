@@ -20,7 +20,7 @@ function updatePairingUI(){
  const channel=imported?.channel||(!imported&&old?.channel)||"";
  const account=channel?" · @"+channel:"";
  el("pairingTitle").textContent=imported?"Existing pairing saved"+account:"Existing overlay remembered"+account;
- el("pairingSummary").textContent=imported?"Your existing pairing information has been loaded. You do not need to request a new code just to change your design.":"Your previous overlay is remembered. Reopen or link the existing HTML above to continue without creating a new pairing.";
+ el("pairingSummary").textContent=imported?"Your existing pairing information has been loaded. You do not need to request a new code just to change your design.":"Your previous overlay is remembered. Use Import existing marquee below to restore it without creating a new pairing.";
  el("pairingHint").textContent="Twitch authorization is stored and verified in OBS. If your marquee is working there, leave the pairing alone. Only create a new pairing if OBS asks you to reconnect or you want a different account.";
 }
 el("togglePairing").onclick=()=>{showNewPairing=true;updatePairingUI()};

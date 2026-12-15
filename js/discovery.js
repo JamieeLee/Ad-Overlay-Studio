@@ -22,7 +22,7 @@ async function discoverMarquee(ask=false){
   if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No existing marquee found. Connect Twitch to create one automatically.');return false}
   const prior=linkedHandle||rememberedHandle;let same=false;try{same=!!prior&&await match.isSameEntry(prior)}catch{}
   await readSource(await match.getFile(),match);if(!same)setKnownPath("");await inferLinkedPath(match);return true;
- }catch(e){projectStatus('Folder search unavailable. Link your existing HTML.');return false}
+ }catch(e){projectStatus('Folder search unavailable. Use Import existing marquee.');return false}
 }
 // Obtain browser permission while the pairing button's user gesture is still active.
 async function prepareFirstMarqueeFolder(){
@@ -44,7 +44,7 @@ async function prepareFirstMarqueeFolder(){
 async function createFreshMarqueeHandle(){
  if(!marqueeFolder||await marqueeFolder.queryPermission({mode:'readwrite'})!=='granted')return null;
  // Refuse to replace an existing file, including an unrelated or older pairing.
- try{await marqueeFolder.getFileHandle(DEFAULT_MARQUEE);throw Error('A marquee file already exists in this folder. Link it to keep its pairing, or choose another folder.');}
+ try{await marqueeFolder.getFileHandle(DEFAULT_MARQUEE);throw Error('A marquee file already exists in this folder. Use Import existing marquee to keep its pairing, or choose another folder.');}
  catch(e){if(e.name!=='NotFoundError')throw e;}
  return marqueeFolder.getFileHandle(DEFAULT_MARQUEE,{create:true});
 }
@@ -58,4 +58,4 @@ async function chooseMarqueeFolder(){
  await discoverMarquee(true);
  }catch(e){if(e.name!=='AbortError')projectStatus('Folder access unavailable. '+e.message)}
 }
-el('chooseFolder').onclick=chooseMarqueeFolder;
+

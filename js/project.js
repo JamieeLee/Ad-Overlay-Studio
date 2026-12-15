@@ -11,7 +11,8 @@ function projectStatus(note){
  el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":"Ready for first-time setup";
  el("saveProject").disabled=!imported||writing;
  el("discardProject").disabled=!imported||!dirtyProject()||writing;
- el("reconnectSource").hidden=!rememberedHandle||!!linkedHandle;
+ el("upgradeLink").hidden=!imported||!!linkedHandle;
+ el("linkSource").disabled=writing||loading;
  if(note)el("projectNote").textContent=note;
  updateDrag();
  updatePairingUI();
@@ -54,18 +55,44 @@ async function readSource(file,handle=null){
  el("upgradeReport").textContent="Source loaded; pairing ID retained.";
  projectStatus(handle?(needsUpgrade?"Linked existing source. Save once to upgrade its code without re-pairing.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
 }
+let fallbackImport=false, importApproved=false;
+async function completeImport(file,handle=null){
+ const prior=linkedHandle||rememberedHandle;let same=false;
+ try{same=!!handle&&!!prior&&await handle.isSameEntry(prior)}catch{}
+ await readSource(file,handle);
+ if(!same)setKnownPath("");
+ if(handle)await inferLinkedPath(handle);
+ if(!dragURL()&&!window.desktopHandles&&location.protocol==="file:"&&confirm("Is the imported marquee saved in the same folder as Setup.html?")){
+  setKnownPath(siblingURL(linkedName));
+ }
+ if(dragURL())switchWorkspace("design");
+ else {switchWorkspace("connect");projectStatus("Marquee imported. Enter its location only if you need drag-and-drop.");}
+}
 async function pickSource(){
  if(writing||loading)return;
  if(dirtyProject()&&!confirm("Switch files and discard unsaved edits?"))return;
- if(!window.showOpenFilePicker){el("upgrade").click();return}
- try{const options={id:"marquee-files",types:[{description:"Private overlay HTML",accept:{"text/html":[".html",".htm"]}}],multiple:false};if(marqueeFolder||linkedHandle||rememberedHandle)options.startIn=marqueeFolder||linkedHandle||rememberedHandle;const [handle]=await showOpenFilePicker(options);const prior=linkedHandle||rememberedHandle;let same=false;try{same=!!prior&&await handle.isSameEntry(prior)}catch{}await readSource(await handle.getFile(),handle);switchWorkspace("design");if(!same)setKnownPath("");await inferLinkedPath(handle)}catch(e){if(e.name!=="AbortError")projectStatus("Could not link this file. Use manual import or try Edge/Chrome. "+e.message)}
+ if(!window.showOpenFilePicker||fallbackImport){importApproved=true;el("upgrade").click();return}
+ let handle;
+ try{
+  const options={id:"marquee-files",types:[{description:"Private overlay HTML",accept:{"text/html":[".html",".htm"]}}],multiple:false};
+  if(linkedHandle||rememberedHandle||marqueeFolder)options.startIn=linkedHandle||rememberedHandle||marqueeFolder;
+  [handle]=await window.showOpenFilePicker(options);
+ }catch(e){
+  if(e.name==="AbortError")return;
+  if(!window.desktopHandles&&["SecurityError","NotSupportedError","NotAllowedError"].includes(e.name)){
+   fallbackImport=true;projectStatus("File linking is unavailable. Click Import existing marquee again to use your browser's normal file picker.");return;
+  }
+  projectStatus("Could not open the file picker: "+e.message);return;
+ }
+ try{await completeImport(await handle.getFile(),handle)}
+ catch(e){projectStatus("Could not import this marquee: "+e.message)}
 }
 async function restoreProject(ask=false){
  if(loading||writing)return;
  try{
   await folderRecord();const h=rememberedHandle||await projectRecord("readonly");if(!h){await discoverMarquee(ask);return}
   rememberedHandle=h;
-  if(await h.queryPermission({mode:"read"})!=="granted"&&(!ask||await h.requestPermission({mode:"read"})!=="granted")){projectStatus("Your source is remembered. Click Reconnect file to grant access again.");return}
+  if(await h.queryPermission({mode:"read"})!=="granted"&&(!ask||await h.requestPermission({mode:"read"})!=="granted")){projectStatus("Your source is remembered. Click Import existing marquee and select the remembered file to grant access again.");return}
   if(dirtyProject()&&!confirm("Reload the linked file and discard unsaved edits?"))return;
   await readSource(await h.getFile(),h);await inferLinkedPath(h);
  }catch(e){if(await discoverMarquee(ask))return;projectStatus("Could not reopen the linked file. Link it again if it moved. "+e.message)}
@@ -116,12 +143,11 @@ function dragURL(){
  }catch{return null}
 }
 function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Ad Overlay Studio");return u.href}
-function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Connect Twitch first. Studio will create your marquee.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect Twitch to automatically create your marquee first.";el("pathHelp").open=!!imported&&!ok}
+function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Connect Twitch first. Studio will create your marquee.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect Twitch to automatically create your marquee first.";el("pathHelp").hidden=!imported||ok;el("pathHelp").open=!!imported&&!ok}
 el("dragSource").onclick=e=>e.preventDefault();
 el("dragSource").ondragstart=e=>{const u=dragURL();if(!u||!imported||!savedHTML){e.preventDefault();return}const named=obsDragURL(u);e.dataTransfer.setData("text/uri-list",named);e.dataTransfer.setData("text/plain",named);e.dataTransfer.effectAllowed="copy"};
 el("dragPath").oninput=()=>{storeProjectPrefs();updateDrag()};
-el("siblingPath").onclick=()=>{if(!linkedName){projectStatus("Save or link your source first.");return}if(location.protocol!=="file:")return;if(confirm("Is the private source actually saved beside Setup.html on this computer?"))setKnownPath(siblingURL(linkedName))};
-el("linkSource").onclick=pickSource;el("reconnectSource").onclick=()=>restoreProject(true);
+el("linkSource").onclick=pickSource;
 el("saveProject").onclick=()=>saveLinked();el("createLinked").onclick=()=>savePairingAndRefresh();
 el("discardProject").onclick=()=>{if(confirm("Discard unsaved changes?"))discardEdits()};
 el("autoSave").onchange=()=>{storeProjectPrefs();projectChanged()};
@@ -132,4 +158,4 @@ function warnClose(e){if(!closing&&(dirtyProject()||writing)){e.preventDefault()
 window.addEventListener("beforeunload",warnClose);
 el("offline").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked(true)}else prepareSave(true)};
 el("upgradeLink").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked()}else prepareSave(false)};
-el("upgrade").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(dirtyProject()&&!confirm("Discard unsaved edits and import this file?"))return;await readSource(f);el("dragPath").value="";storeProjectPrefs();updateDrag()}catch{el("upgradeReport").textContent="Select your generated marquee HTML (including older Twitch_Ad_Source.html files), not Setup.html."}finally{e.target.value=""}};
+el("upgrade").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(!importApproved&&dirtyProject()&&!confirm("Discard unsaved edits and import this file?"))return;await completeImport(f)}catch{el("upgradeReport").textContent="Select your generated marquee HTML (including older Twitch_Ad_Source.html files), not Setup.html."}finally{importApproved=false;e.target.value=""}};
