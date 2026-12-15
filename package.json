@@ -43,7 +43,6 @@
         "releaseType": "release"
       }
     ],
-    "updateManifest": false,
     "win": {
       "target": [
         {
