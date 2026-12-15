@@ -19,7 +19,7 @@ async function discoverMarquee(ask=false){
   if(!candidates.length){let checked=0;for await(const h of marqueeFolder.values()){if(h.kind!=='file'||! /\.html?$/i.test(h.name)||++checked>100)continue;try{const f=await h.getFile();if(f.size<=200000){parseSource(await f.text());candidates.push(h)}}catch{}}}
   const remembered=preferred[0]===rememberedPairing()?.name?candidates.find(h=>h.name===preferred[0]):null;
   const match=remembered||(candidates.length===1?candidates[0]:null);
-  if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No existing marquee found. Connect Twitch to create one automatically.');return false}
+  if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No existing marquee found. Create & save a marquee, or connect Twitch when ready.');return false}
   const prior=linkedHandle||rememberedHandle;let same=false;try{same=!!prior&&await match.isSameEntry(prior)}catch{}
   await readSource(await match.getFile(),match);if(!same)setKnownPath("");await inferLinkedPath(match);return true;
  }catch(e){projectStatus('Folder search unavailable. Use Import existing marquee.');return false}

@@ -5,12 +5,16 @@ async function projectRecord(mode,value,key="linked"){const db=await projectDB()
 function projectPrefs(){try{return JSON.parse(localStorage.getItem(PROJECT_PREF)||"{}")||{}}catch{return {}}}
 function storeProjectPrefs(){try{localStorage.setItem(PROJECT_PREF,JSON.stringify({auto:el("autoSave").checked,path:val("dragPath")}))}catch{}}
 function sameDesign(){return baseline!==null&&JSON.stringify(config())===JSON.stringify(baseline)}
-function dirtyProject(){return !!imported&&(!sameDesign()||needsUpgrade)}
+function dirtyProject(){return baseline!==null&&(!sameDesign()||needsUpgrade)}
+function newLocalTicket(){return {id:crypto.randomUUID(),client:"unpaired",channel:"",device:"",expires:0,interval:5,unpaired:true}}
 function projectStatus(note){
  if(!projectReady)return;
- el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":"Ready for first-time setup";
- el("saveProject").disabled=!imported||writing;
- el("discardProject").disabled=!imported||!dirtyProject()||writing;
+ el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
+ el("saveProject").disabled=writing||loading;
+ el("saveProject").textContent=imported?"Save changes":"Create & save marquee";
+ el("discardProject").disabled=!dirtyProject()||writing||loading;
+ el("createOffline").hidden=!!imported;
+ el("createOffline").disabled=writing||loading;
  el("upgradeLink").hidden=!imported||!!linkedHandle;
  el("linkSource").disabled=writing||loading;
  if(note)el("projectNote").textContent=note;
@@ -44,15 +48,15 @@ async function readSource(file,handle=null){
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{
-  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.0 -->");
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->");
   el("upgradeLink").hidden=false;el("offline").hidden=false;
-  el("client").value=t.client;el("channel").value=t.channel||"";
+  el("client").value=t.unpaired?"":t.client;el("channel").value=t.channel||"";
   applyDesign(c);baseline=config();prepareSave(false);
   if(handle){rememberedHandle=handle;try{await projectRecord("readwrite",handle)}catch{el("projectNote").textContent="File linked for this session; browser could not remember it."}}
   else{rememberedHandle=null;try{await projectRecord("readwrite",null)}catch{}}
  }finally{loading=false}
  pairingLoaded(t,file.name);
- el("upgradeReport").textContent="Source loaded; pairing ID retained.";
+ el("upgradeReport").textContent=t.unpaired?"Marquee loaded. Twitch is not connected yet.":"Source loaded; pairing ID retained.";
  projectStatus(handle?(needsUpgrade?"Linked existing source. Save once to upgrade its code without re-pairing.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
 }
 let fallbackImport=false, importApproved=false;
@@ -99,17 +103,29 @@ async function restoreProject(ask=false){
 }
 async function saveLinked(test=false,interactive=true,newPair=false){
  if(writing||loading)return false;
- const t=newPair?latest:imported;if(!t){projectStatus("Link or pair a source first.");return false}
+ if(!newPair&&!imported&&!interactive)return false;
+ const creating=!newPair&&!imported;
+ if(creating&&(rememberedHandle||rememberedPairing())&&!confirm("An earlier marquee is remembered but not open. Create a separate marquee? Your old file and Twitch authorization will not be changed."))return false;
+ const t=newPair?latest:(imported||newLocalTicket());if(!t){projectStatus("Request a pairing code first.");return false}
  if(newPair&&t.expires<=Date.now()){projectStatus("Pairing code expired. Request another code.");return false}
  if(newPair&&imported&&!linkedHandle){projectStatus("Link your existing HTML before reauthorizing so it can be updated in place.");return false}
  clearTimeout(autoTimer);writing=true;projectStatus();
  let h=linkedHandle,stream,chosen=false,success=false;
  try{
   if(!h){
-   if(newPair&&!imported&&marqueeFolder)h=await createFreshMarqueeHandle();
+   if(creating&&(window.desktopHandles||window.showDirectoryPicker)){
+    if(!await prepareFirstMarqueeFolder()){projectStatus("Folder permission is needed to save your marquee.");return false}
+   }
+   if(!imported&&marqueeFolder)h=await createFreshMarqueeHandle();
    if(!h){
     if(!interactive)return false;
-    if(!window.showSaveFilePicker){projectStatus("Use the download fallback to create your marquee.");return false}
+    if(!window.showSaveFilePicker){
+     if(creating){
+      const a=document.createElement("a");a.download=DEFAULT_MARQUEE;a.href=URL.createObjectURL(new Blob([render(t,config())],{type:"text/html"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      projectStatus("Download requested. Save the file, then use Import existing marquee to confirm its location before dragging into OBS. Twitch is optional.");return false;
+     }
+     projectStatus("Use Download updated marquee to save the file.");return false;
+    }
     const options={id:"marquee-files",suggestedName:linkedName||DEFAULT_MARQUEE,types:[{description:"Overlay HTML",accept:{"text/html":[".html"]}}]};if(marqueeFolder||rememberedHandle)options.startIn=marqueeFolder||rememberedHandle;
     h=await showSaveFilePicker(options);
    }
@@ -130,6 +146,7 @@ async function saveLinked(test=false,interactive=true,newPair=false){
   let remembered=true;try{await projectRecord("readwrite",h)}catch{remembered=false}
   projectStatus((test?"Saved with one-time test. Refresh OBS within 15 minutes.":"Saved in place. Wait for sync if needed, then refresh OBS.")+(remembered?"":" File access is not remembered by this browser."));
   pairingLoaded(t,linkedName);
+  if(creating&&t.unpaired)projectStatus("Marquee saved. Add it to OBS and test now; connect Twitch whenever you are ready.");
   success=true;return true;
  }catch(e){if(stream)try{await stream.abort()}catch{}if(e.name!=="AbortError")projectStatus("Not saved: "+e.message);return false}
  finally{writing=false;projectStatus();if(success&&dirtyProject())projectChanged()}
@@ -143,12 +160,12 @@ function dragURL(){
  }catch{return null}
 }
 function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Ad Overlay Studio");return u.href}
-function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Connect Twitch first. Studio will create your marquee.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Connect Twitch to automatically create your marquee first.";el("pathHelp").hidden=!imported||ok;el("pathHelp").open=!!imported&&!ok}
+function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Create and save your marquee first. Twitch is optional.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=!imported||ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Create your marquee to add it to OBS. Twitch is not required for testing.";el("pathHelp").hidden=!imported||ok;el("pathHelp").open=!!imported&&!ok}
 el("dragSource").onclick=e=>e.preventDefault();
 el("dragSource").ondragstart=e=>{const u=dragURL();if(!u||!imported||!savedHTML){e.preventDefault();return}const named=obsDragURL(u);e.dataTransfer.setData("text/uri-list",named);e.dataTransfer.setData("text/plain",named);e.dataTransfer.effectAllowed="copy"};
 el("dragPath").oninput=()=>{storeProjectPrefs();updateDrag()};
 el("linkSource").onclick=pickSource;
-el("saveProject").onclick=()=>saveLinked();el("createLinked").onclick=()=>savePairingAndRefresh();
+el("saveProject").onclick=()=>saveLinked();el("createOffline").onclick=async()=>{if(await saveLinked())switchWorkspace("source")};el("createLinked").onclick=()=>savePairingAndRefresh();
 el("discardProject").onclick=()=>{if(confirm("Discard unsaved changes?"))discardEdits()};
 el("autoSave").onchange=()=>{storeProjectPrefs();projectChanged()};
 el("finishProject").onclick=()=>{if(writing)return;if(dirtyProject())el("finishDialog").showModal();else finishEditor()};

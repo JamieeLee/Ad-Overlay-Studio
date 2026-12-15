@@ -3,10 +3,11 @@ const PAIRING_SUMMARY="jamie.overlay.pairing-summary.v1";
 let showNewPairing=false, pairingSavedToDisk=false;
 function rememberedPairing(){try{return JSON.parse(localStorage.getItem(PAIRING_SUMMARY)||"null")}catch{return null}}
 function rememberPairing(ticket,name){
- try{localStorage.setItem(PAIRING_SUMMARY,JSON.stringify({channel:ticket.channel||"",name}))}catch{}
+ try{localStorage.setItem(PAIRING_SUMMARY,JSON.stringify({channel:ticket.channel||"",name,unpaired:ticket.unpaired===true}))}catch{}
 }
 function updatePairingUI(){
- const old=rememberedPairing(), known=!!imported||!!rememberedHandle||!!old;
+ const old=rememberedPairing(), known=imported?imported.unpaired!==true:!!(old&&!old.unpaired);
+ el("twitchOptional").textContent=imported?.unpaired?"Marquee saved · Twitch not connected. OBS tests work now.":"Twitch is optional for design, saving and OBS tests; connect it for automatic ad detection.";
  el("pairingSaved").hidden=!known;
  el("pairingForm").hidden=known&&!showNewPairing;
  el("cancelPairing").hidden=!known;
@@ -15,7 +16,7 @@ function updatePairingUI(){
  el("save").download=linkedName||DEFAULT_MARQUEE;
  el("createLinked").textContent=imported?"Save pairing & refresh OBS":"Create marquee / retry save";
  el("save").hidden=!!imported||!!window.desktopHandles||!!window.showDirectoryPicker;
- el("create").textContent=known?"Request new pairing code":"Connect Twitch & create marquee";
+ el("create").textContent=known?"Request new pairing code":imported?"Connect Twitch":"Connect Twitch & create marquee";
  if(!known)return;
  const channel=imported?.channel||(!imported&&old?.channel)||"";
  const account=channel?" · @"+channel:"";
@@ -46,7 +47,7 @@ async function createSource(){
  if(!r.ok){el("state").textContent="Twitch returned "+r.status+". Check that your Client ID belongs to a public app.";return}
  const d=await r.json();
  if(!d.device_code||!d.user_code||!d.expires_in)throw Error();
- latest={id:crypto.randomUUID(),client,channel,device:d.device_code,expires:Date.now()+d.expires_in*1000,interval:Number(d.interval)||5};
+ latest={id:imported?.unpaired?imported.id:crypto.randomUUID(),client,channel,device:d.device_code,expires:Date.now()+d.expires_in*1000,interval:Number(d.interval)||5};
  attach("save",latest);
  el("code").textContent=d.user_code;
  el("approve").href="https://www.twitch.tv/activate?public=true&device-code="+encodeURIComponent(d.user_code);

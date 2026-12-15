@@ -19,12 +19,13 @@ Show a scrolling message while Twitch ads play, then automatically return to a t
 
 ## Quick start
 
-Extract the entire release ZIP into a permanent folder and open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it. Use the four workspaces in order:
+Extract the entire release ZIP into a permanent folder and open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it. You can design, save, install and test before connecting Twitch. Only automatic real-ad detection needs Twitch authorization. Use the four workspaces as needed:
 
 ### 1. Connect
 
 - **Returning users:** Click **Import existing marquee** and select your existing private HTML. Studio remembers the filename and approved location and selects the appropriate file picker automatically. Do not create another pairing just to change your design.
-- **New users:** Register a public application in the [Twitch Developer Console](https://dev.twitch.tv/console/apps) (2FA required). Choose Public as the client type; if a redirect is required, add `https://localhost`. Copy its Client ID. No client secret is needed.
+- **Save without Twitch:** Click **Create & save marquee** from the toolbar or Add to OBS. Desktop saves to its default Documents folder; the HTML edition requests folder permission. Then add it to OBS and run WebSocket tests. Connect Twitch later without replacing your OBS source.
+- **When ready for automatic ad detection:** Register a public application in the [Twitch Developer Console](https://dev.twitch.tv/console/apps) (2FA required). Choose Public as the client type; if a redirect is required, add `https://localhost`. Copy its Client ID. No client secret is needed.
 - Enter the Client ID and choose **Connect Twitch & create marquee**. Desktop generates and links `Twitch Ad Marquee.html` in Documents / Ad Overlay Studio automatically; the HTML edition asks for permission to its folder once, then creates the file there. No import or separate Save As is needed. If a file with that name already exists, Studio refuses to overwrite it and offers existing-file recovery or a different folder.
 - In OBS, enable **Tools → WebSocket Server Settings**, enable authentication, and enter the OBS computer's private IPv4 address, port (normally 4455), and password in Studio. Check the connection. Use `127.0.0.1` on the same PC; for a two-PC setup use the streaming PC's address. Studio can remember the connection settings and optionally the password locally. OBS WebSocket is required for remote testing, but not normal Twitch ad detection.
 

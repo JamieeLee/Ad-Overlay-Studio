@@ -9,6 +9,7 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 - Native file selection remembers the actual marquee path and preserves existing pairing data.
 - First-time setup creates and links the private marquee automatically in both editions, with browser folder permission when required; existing-file linking is a migration option.
 - Consolidate existing-file migration into one import button, with automatic picker selection and path correction only when needed.
+- Allow designing, saving, adding to OBS and testing an unpaired marquee; connect Twitch later to the same source.
 - Add selectable Release and Development (PTR) update channels and versioned PTR prereleases, separate from the stable release.
 
 ## 1.0 — 2026-12-15

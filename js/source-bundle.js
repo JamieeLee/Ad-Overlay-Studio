@@ -460,7 +460,7 @@ const template = [
 "   localStorage.setItem(key+\".tested\",ticket.once.id);",
 "   if(!activeAdStartedAt)testEvent(10,{});",
 "  }",
-"  start();",
+"  if(ticket.unpaired===true){setOverlayStatus(\"Marquee ready for OBS tests. Connect Twitch in Studio to enable automatic ad detection.\");}else start();",
 " }catch{setOverlayStatus(\"OBS storage unavailable. Check browser settings.\",true)}",
 "}else setOverlayStatus(\"Choose this file in OBS → Browser Source → Local file. Open Setup.html for setup.\",true);",
 "",

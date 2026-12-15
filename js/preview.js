@@ -15,7 +15,7 @@ function openPreview(duration){
 }
 function render(ticket,c){
  const safe=o=>JSON.stringify(o).replaceAll("<","\\u003c");
- return template.replace("__TICKET__",()=>safe(ticket)).replace("__CONFIG__",()=>safe(c)).replace("<!doctype html>","<!doctype html>\n<!-- Twitch Ad Overlay Studio 1.0 -->");
+ return template.replace("__TICKET__",()=>safe(ticket)).replace("__CONFIG__",()=>safe(c)).replace("<!doctype html>","<!doctype html>\n<!-- Twitch Ad Overlay Studio 1.1 -->");
 }
 function attach(id,ticket){
  const link=el(id);
