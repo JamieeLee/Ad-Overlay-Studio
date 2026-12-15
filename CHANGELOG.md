@@ -4,6 +4,11 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 
 ## 1.1.0 — Development
 
+- Collapse pending authorization instructions 30 seconds after opening Twitch approval; retain a recovery link and the actual Twitch authorization window.
+- Preserve channel display capitalization in editor, preview and OBS.
+- Integrate OBS testing into Design and reduce navigation to three workspaces.
+- Add marquee placement, direction and synchronized numeric/slider padding; support live design updates and endless OBS testing.
+
 - Polish the desktop interface with tactile raised buttons, press feedback, and adaptive wide-screen workspaces; preserve the normal windowed layout and standalone HTML styling.
 
 - Use Twitch Ad Marquee as the OBS display name; clean up filename-based local drops through WebSocket without modifying the saved file or existing custom source names.

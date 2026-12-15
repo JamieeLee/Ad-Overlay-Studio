@@ -53,3 +53,5 @@
  .studio-desktop [data-panel=source] #dragCard>button{justify-self:start;margin:0}
  .studio-desktop [data-panel=source] #dragCard>:not(#dragSource){grid-column:2}
 }
+
+@media(min-width:1450px){.studio-desktop #live{padding:12px 14px}.studio-desktop .designTest .testGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.studio-desktop #stage{height:clamp(180px,25vh,320px)}}

@@ -19,7 +19,7 @@ Show a scrolling message while Twitch ads play, then automatically return to a t
 
 ## Quick start
 
-Extract the entire release ZIP into a permanent folder and open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it. You can design, save, install and test before connecting Twitch. Only automatic real-ad detection needs Twitch authorization. Use the four workspaces as needed:
+Extract the entire release ZIP into a permanent folder and open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it. You can design, save, install and test before connecting Twitch. Only automatic real-ad detection needs Twitch authorization. Use the three workspaces as needed:
 
 ### 1. Connect
 

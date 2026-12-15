@@ -41,16 +41,16 @@ function parseSource(html){
 }
 function applyDesign(c){
  for(const [id,v] of Object.entries({message:c.message,size:parseFloat(c.textSize),speed:c.seconds,color:c.textColor,weight:c.textWeight,dim:c.dimOpacity*100}))el(id).value=String(v);
- selectLook("");loadCSS(c);loadEffects(c.fx);
+ selectLook("");loadPlacement(c);el("channelDisplay").value=typeof c.channelDisplay==="string"?c.channelDisplay.slice(0,25):"";loadCSS(c);loadEffects(c.fx);
 }
 async function readSource(file,handle=null){
  if(file.size>200000)throw Error("Source is too large");
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{
-  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->");
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
   el("upgradeLink").hidden=false;el("offline").hidden=false;
-  el("client").value=t.unpaired?"":t.client;el("channel").value=t.channel||"";
+  el("client").value=t.unpaired?"":t.client;el("channel").value=t.channelDisplay||t.channel||"";
   applyDesign(c);baseline=config();prepareSave(false);
   if(handle){rememberedHandle=handle;try{await projectRecord("readwrite",handle)}catch{el("projectNote").textContent="File linked for this session; browser could not remember it."}}
   else{rememberedHandle=null;try{await projectRecord("readwrite",null)}catch{}}
