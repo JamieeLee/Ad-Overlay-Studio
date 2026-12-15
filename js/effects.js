@@ -56,3 +56,14 @@ function setType(line,c,total=90,channel="channel",small=false){
   line.append(star);
  }
 }
+
+// Shared placement and display-name helpers used by the editor and generated runtime.
+function placement(c={}){
+ const position=["top","center","bottom","left","right"].includes(c.position)?c.position:"center";
+ const vertical=position==="left"||position==="right";
+ const directions=vertical?["up","down"]:["rtl","ltr"];
+ return {position,direction:directions.includes(c.direction)?c.direction:directions[0],padding:Math.max(0,Math.min(500,Number.isFinite(Number(c.padding))?Number(c.padding):24))};
+}
+function displayChannel(c,t={},verified=""){
+ return c.channelDisplay||t.channelDisplay||verified||t.channel||"yourchannel";
+}

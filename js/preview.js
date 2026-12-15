@@ -5,13 +5,13 @@ function openPreview(duration){
  const c=config();duration=Math.min(300,Math.max(2,Number(duration)||c.seconds));
  if(popupPreview&&!popupPreview.closed)popupPreview.close();
  const w=window.open("","TwitchAdMarqueePreview","popup,width=1000,height=580,resizable=yes");
- if(!w){report("Pop-up blocked. Allow pop-ups for this page and try again.");if(activeWorkspace!=="test")switchWorkspace("test");return}
+ if(!w){report("Pop-up blocked. Allow pop-ups for this page and try again.");if(activeWorkspace!=="design")switchWorkspace("design");return}
  try{
   const marker={duration,background:val("back")};
-  const ticket={id:"studio-local-preview",client:"preview",channel:val("channel")||"yourchannel",device:"",expires:0,interval:5};
+  const ticket={id:"studio-local-preview",client:"preview",channel:displayChannel(c,{channel:val("channel")}),device:"",expires:0,interval:5};
   const html=render(ticket,c).replace("if(window.__studioPreview){",()=>"window.__studioPreview="+JSON.stringify(marker).replaceAll("<","\\u003c")+";\nif(window.__studioPreview){");
   w.document.open();w.document.write(html);w.document.close();w.focus();popupPreview=w;report("Local preview opened. OBS is not affected.");
- }catch(e){w.close();report("Could not open preview: "+e.message);if(activeWorkspace!=="test")switchWorkspace("test")}
+ }catch(e){w.close();report("Could not open preview: "+e.message);if(activeWorkspace!=="design")switchWorkspace("design")}
 }
 function render(ticket,c){
  const safe=o=>JSON.stringify(o).replaceAll("<","\\u003c");

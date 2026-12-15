@@ -41,16 +41,16 @@ function parseSource(html){
 }
 function applyDesign(c){
  for(const [id,v] of Object.entries({message:c.message,size:parseFloat(c.textSize),speed:c.seconds,color:c.textColor,weight:c.textWeight,dim:c.dimOpacity*100}))el(id).value=String(v);
- selectLook("");loadCSS(c);loadEffects(c.fx);
+ selectLook("");loadPlacement(c);el("channelDisplay").value=typeof c.channelDisplay==="string"?c.channelDisplay.slice(0,25):"";loadCSS(c);loadEffects(c.fx);
 }
 async function readSource(file,handle=null){
  if(file.size>200000)throw Error("Source is too large");
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{
-  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->");
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
   el("upgradeLink").hidden=false;el("offline").hidden=false;
-  el("client").value=t.unpaired?"":t.client;el("channel").value=t.channel||"";
+  el("client").value=t.unpaired?"":t.client;el("channel").value=t.channelDisplay||t.channel||"";
   applyDesign(c);baseline=config();prepareSave(false);
   if(handle){rememberedHandle=handle;try{await projectRecord("readwrite",handle)}catch{el("projectNote").textContent="File linked for this session; browser could not remember it."}}
   else{rememberedHandle=null;try{await projectRecord("readwrite",null)}catch{}}
@@ -159,10 +159,11 @@ function dragURL(){
  if(u.protocol!=="file:"||u.search||u.hash||! /\.html?$/i.test(u.pathname))return null;return u.href;
  }catch{return null}
 }
-function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Ad Overlay Studio");return u.href}
-function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Create and save your marquee first. Twitch is optional.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Ad Overlay Studio into OBS";el("fixLocation").hidden=!imported||ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Create your marquee to add it to OBS. Twitch is not required for testing.";el("pathHelp").hidden=!imported||ok;el("pathHelp").open=!!imported&&!ok}
+function obsDragURL(path){const u=new URL(path);u.searchParams.set("layer-name","Twitch Ad Marquee");return u.href}
+function updateDrag(){const a=el("dragSource"),url=dragURL();const ok=!!url&&!!imported&&!!savedHTML;a.href=ok?obsDragURL(url):"#";a.draggable=ok;a.setAttribute("aria-disabled",String(!ok));a.style.opacity=ok?"1":".5";el("dragNote").textContent=ok?"Ready to drag on this PC · "+linkedName:!imported?"Create and save your marquee first. Twitch is optional.":"Marquee linked. Confirm its location once if Studio cannot determine its path.";el("dragLabel").textContent="Drag Twitch Ad Marquee into OBS";el("cleanOBSName").disabled=!ok;el("fixLocation").hidden=!imported||ok;el("refreshExisting").disabled=!imported;el("installHint").textContent=ok?"Your saved marquee is ready. Drag it into OBS once, or refresh the existing source if it is already installed.":imported?"Your marquee is saved. Resolve its location in Connect before dragging it into OBS.":"Create your marquee to add it to OBS. Twitch is not required for testing.";el("pathHelp").hidden=!imported||ok;el("pathHelp").open=!!imported&&!ok}
 el("dragSource").onclick=e=>e.preventDefault();
 el("dragSource").ondragstart=e=>{const u=dragURL();if(!u||!imported||!savedHTML){e.preventDefault();return}const named=obsDragURL(u);e.dataTransfer.setData("text/uri-list",named);e.dataTransfer.setData("text/plain",named);e.dataTransfer.effectAllowed="copy"};
+el("dragSource").ondragend=e=>{const path=dragURL();if(e.dataTransfer?.dropEffect==='copy'||e.dataTransfer?.dropEffect==='move')void cleanDroppedMarquee(path,true)};
 el("dragPath").oninput=()=>{storeProjectPrefs();updateDrag()};
 el("linkSource").onclick=pickSource;
 el("saveProject").onclick=()=>saveLinked();el("createOffline").onclick=async()=>{if(await saveLinked())switchWorkspace("source")};el("createLinked").onclick=()=>savePairingAndRefresh();

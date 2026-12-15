@@ -5,25 +5,58 @@ on:
     paths: [VERSION]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: studio-release
   cancel-in-progress: false
 jobs:
-  release:
+  desktop:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check version and test
+        shell: bash
+        run: |
+          node -e "if(require('./package.json').version!==require('fs').readFileSync('VERSION','utf8').trim())process.exit(1)"
+          npm test
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-release
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-release
+          path: desktop-release
       - name: Build source bundle and run regression tests
         run: |
           python3 tools/build.py
-          git diff --exit-code -- js/source-bundle.js
-          node tests/editor.cjs
-          node tests/runtime.cjs
+          git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
+          npm test
       - name: Package public files
         run: python3 tools/package.py
-      - name: Publish release and ZIP
+      - name: Publish release with portable ZIP and Windows updater assets
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -34,8 +67,12 @@ jobs:
           zip="Ad_Overlay_Studio_$tag.zip"
           awk -v v="$version" '/^## / {if (active) exit; if ($2==v) active=1; next} active' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
           test -s "$RUNNER_TEMP/release-notes.md"
+          test -s desktop-release/latest.yml
+          test -s "desktop-release/Ad_Overlay_Studio_Setup_$version.exe"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists; refusing to replace a published build."
             exit 1
           fi
-          gh release create "$tag" "$zip" --target "$GITHUB_SHA" --latest --title "Ad Overlay Studio $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
+          title="Ad Overlay Studio $tag"
+          if [ "$version" = "1.1.0" ]; then title="Ad Overlay Studio — Desktop 1.0 REL / HTML 1.1.0"; fi
+          gh release create "$tag" "$zip" desktop-release/* --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/release-notes.md" --latest

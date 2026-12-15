@@ -1,0 +1,71 @@
+name: Desktop development build
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: desktop-dev
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify shared runtime and tests
+        shell: bash
+        run: |
+          python tools/build.py
+          git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
+          npm test
+          for file in desktop/*.cjs desktop/*.js; do node --check "$file"; done
+      - name: Set unique PTR version
+        shell: bash
+        run: |
+          node -e 'const fs=require("fs"),p=require("./package.json");p.version=p.version.split("-")[0]+"-ptr."+process.env.GITHUB_RUN_NUMBER;fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          version=$(node -p 'require("./package.json").version')
+          python tools/build.py "$version"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows x64 installer
+        run: npm run dist
+      - name: Stage installer and updater manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ptr-release
+          cp dist/*.exe ptr-release/
+          cp dist/*.blockmap ptr-release/
+          if [ -f dist/latest.yml ]; then cp dist/latest.yml ptr-release/latest.yml; else cp dist/ptr.yml ptr-release/latest.yml; fi
+          test -s ptr-release/latest.yml
+          version=$(node -p 'require("./package.json").version')
+          python tools/package.py "ptr-release/Ad_Overlay_Studio_HTML_$version.zip"
+      - name: Upload development installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-Desktop-Dev
+          path: ptr-release/*.exe
+          if-no-files-found: error
+      - name: Upload HTML development ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-HTML-Dev
+          path: ptr-release/*.zip
+          if-no-files-found: error
+      - name: Publish opt-in PTR prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          gh release create "v$version" ptr-release/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Ad Overlay Studio PTR $version" --notes "Development test build. Opt in via the PTR update channel. Unsigned installer. Stable release unchanged."

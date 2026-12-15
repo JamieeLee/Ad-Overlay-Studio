@@ -1,5 +1,17 @@
 # Ad Overlay Studio
 
+**Windows desktop 1.0 REL · HTML 1.1.0**
+
+Choose the [latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest): download the Windows installer or the portable HTML ZIP. Both editions have the same design and OBS functionality.
+
+### Windows desktop edition
+
+Install the Windows x64 EXE. Studio uses its own application profile; link your existing marquee once on first launch to migrate from the browser edition without changing its source or Twitch pairing. OBS keeps its own authorization. Settings are retained across desktop updates. The native bridge accesses HTML files and folders you select, plus its default Documents/Ad Overlay Studio folder.
+
+The updater checks the selected channel at startup, but only downloads when you click **Download update**. Continue working while it downloads; click **Close & update** to install when ready. Stable installations default to Release; existing PTR users can switch the channel to Release and check for updates. The first public desktop release is displayed as **1.0 REL** and uses the internal package version 1.1.0 so it can update from the 1.1.0 PTR builds. Both editions are published together under GitHub tag v1.1.0. The installer is unsigned; Windows may display a security warning. GitHub HTTPS and updater hashes are used, not publisher identity.
+
+The `dev` branch publishes experimental PTR builds separately. Developer commands: `npm install`, `npm test`, `npm start`, `npm run dist` (Windows x64; Python 3 and Node 24).
+
 **A customizable Twitch ad marquee for OBS. Designed by [Jamie Linux](https://www.twitch.tv/jamielinux).**
 
 Show a scrolling message while Twitch ads play, then automatically return to a transparent overlay. Connect once, design your marquee, add it to OBS, and test it without interrupting your editor. No background application or browser dock is required during normal use.
@@ -8,45 +20,41 @@ Show a scrolling message while Twitch ads play, then automatically return to a t
 
 ## Quick start
 
-Download the latest HTML release ZIP and extract it into a permanent folder. Open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it.
+For desktop, launch Ad Overlay Studio from the Start menu. For HTML, extract the entire release ZIP into a permanent folder and open **Setup.html** in Edge or Chrome. Keep the CSS and JS folders beside it. You can design, save, install and test before connecting Twitch. Only automatic real-ad detection needs Twitch authorization. Use the three workspaces as needed:
 
-**No Twitch connection is required to create, design, save, install or test your marquee.** Twitch authorization is only needed for automatic ad detection.
+### 1. Connect
 
-### 1. Create or import your marquee
-
-- **New users:** Open Design, customize your marquee, and click **Create & save marquee** (also available in Add to OBS). Select the folder containing Setup.html when the browser requests access, and confirm its location. Studio generates and links `Twitch Ad Marquee.html` for you. Do not import a file on a fresh installation.
-- **Returning users:** Studio attempts to restore your previously linked marquee automatically. If needed, click **Import existing marquee** and select the HTML OBS already uses. Your design, filename and pairing stay intact.
-- If your browser cannot link files, Studio can download the generated HTML. Save it in a permanent folder, then use the import button to establish its location. Manual path entry appears only when Studio cannot infer the absolute path.
-
-### Connect Twitch (optional until you want automatic ads)
-
-- Register a public application in the [Twitch Developer Console](https://dev.twitch.tv/console/apps) (2FA required). Choose Public as the client type; if a redirect is required, add `https://localhost`. Copy its Client ID. No client secret is needed.
-- Enter the Client ID in Connect, and choose **Connect Twitch** (or **Connect Twitch & create marquee** if you have not saved one yet). Studio creates a new marquee or updates your existing file in place. Add the file to OBS or refresh the existing source, then approve the code on Twitch. No second OBS source is needed.
-- In OBS, enable **Tools → WebSocket Server Settings** and authentication. Enter the OBS computer's private IPv4 address, port (normally 4455), and password in Studio. Use `127.0.0.1` on the same PC. Check the connection. Studio can remember settings and optionally the password locally. WebSocket is required for OBS testing, but not normal automatic ad detection.
+- **Returning users:** Click **Import existing marquee** and select your existing private HTML. Studio remembers the filename and approved location and selects the appropriate file picker automatically. Do not create another pairing just to change your design.
+- **Save without Twitch:** Click **Create & save marquee** from the toolbar or Add to OBS. Desktop saves to its default Documents folder; the HTML edition requests folder permission. Then add it to OBS and run WebSocket tests. Connect Twitch later without replacing your OBS source.
+- **When ready for automatic ad detection:** Register a public application in the [Twitch Developer Console](https://dev.twitch.tv/console/apps) (2FA required). Choose Public as the client type; if a redirect is required, add `https://localhost`. Copy its Client ID. No client secret is needed.
+- Enter the Client ID and choose **Connect Twitch & create marquee**. Desktop generates and links `Twitch Ad Marquee.html` in Documents / Ad Overlay Studio automatically; the HTML edition asks for permission to its folder once, then creates the file there. No import or separate Save As is needed. If a file with that name already exists, Studio refuses to overwrite it and offers existing-file recovery or a different folder.
+- In OBS, enable **Tools → WebSocket Server Settings**, enable authentication, and enter the OBS computer's private IPv4 address, port (normally 4455), and password in Studio. Check the connection. Use `127.0.0.1` on the same PC; for a two-PC setup use the streaming PC's address. Studio can remember the connection settings and optionally the password locally. OBS WebSocket is required for remote testing, but not normal Twitch ad detection.
 
 ### 2. Design
 
 Choose one of 16 presets or build your own look. Adjust font, size, color, animated effects, outline, glow, shadow, extrusion, background dimming, custom CSS, and seconds per pass. The latter is the actual time for a full crossing, not an approximate speed. Toggle message extras to show remaining time, total duration, or channel name. Import and export themes without sharing pairing information.
 
-Click **Create & save marquee** to create your first file, or **Save changes** to update an existing one. Auto-save is optional. Finish offers save/discard for unsaved changes. Browser permissions may need to be restored when reopening Studio.
+Click **Save changes** to write to the linked HTML. Auto-save is optional. Finish offers save/discard for unsaved changes. Browser permissions may need to be restored when reopening Studio.
 
 ### 3. Add to OBS
 
-Drag **Ad Overlay Studio** into the OBS Sources panel. Studio supplies the requested source name using OBS's drag-and-drop parameters. If the browser or OBS does not accept the drag, add a Browser Source manually, name it **Ad Overlay Studio**, enable Local file, and select the saved marquee. Set width and height to the OBS base canvas (e.g. 1920 × 1080).
+Drag **Twitch Ad Marquee** into the OBS Sources panel. Studio supplies the requested source name using OBS's drag-and-drop parameters. If the browser or OBS does not accept the drag, add a Browser Source manually, name it **Twitch Ad Marquee**, enable Local file, and select the saved marquee. Set width and height to the OBS base canvas (e.g. 1920 × 1080).
 
 Keep **Shutdown source when not visible** and **Refresh browser when scene becomes active** off. Disable any OBS Scroll filter; Studio handles the motion itself. Use **Add Existing** in other scenes so the same source stays active and receives Twitch ad events.
 
-If you are connecting Twitch and OBS displays the waiting-for-approval message, approve the code at [twitch.tv/activate](https://www.twitch.tv/activate) using the broadcaster account. Studio requests `channel:read:ads`. Wait for the connection message in OBS. A transparent source between ads is normal. Close Studio once connected.
+When OBS displays the waiting-for-approval message, approve the code at [twitch.tv/activate](https://www.twitch.tv/activate) using the broadcaster account. Studio requests `channel:read:ads`. Wait for the connection message in OBS. A transparent source between ads is normal. Close Studio once connected.
 
-### 4. Test in OBS
+### Testing within Design
+
+Use the OBS test controls below the live preview without leaving Design. Endless tests use a renewable lease and stop automatically if Studio closes or loses its connection; real ads take priority. Live design changes are temporary until saved. Existing sources must be saved and refreshed in OBS once to receive the updated runtime. Placement, scroll direction and padding are saved in the marquee and theme.
 
 Use the WebSocket test controls to play a 10-second, 60-second, or full-pass test using your current editor settings. The preset showcase cycles through all 16 styles. Stop ends the test; real ads take priority. An optional local pop-out preview is a sanity check, not a substitute for OBS testing. Test while offline because the ticker is visible on stream.
 
 ## Updating and reauthorizing
 
-Back up your existing private HTML. Extract the new release over the Studio files (or into a new folder), retaining the complete folder structure. Use **Import existing marquee** if the original marquee is not restored automatically. Save once to upgrade the runtime without changing its pairing ID or filename. Refresh the existing browser source in OBS. The refresh button can locate a matching source through WebSocket.
+Back up your existing private HTML. Extract the new release over the Studio files (or into a new folder), retaining the complete folder structure. Link the original marquee if it is not restored automatically. Save once to upgrade the runtime without changing its pairing ID or filename. Refresh the existing browser source in OBS. The refresh button can locate a matching source through WebSocket.
 
-If Twitch authorization expires or is revoked, choose **Reconnect Twitch / change account**, save it in place, and refresh the existing source before approving the code. Studio attempts the refresh when possible and reports when a manual refresh is required. There is no need to add a second OBS source. A remembered pairing is not a live authorization check; OBS manages the tokens.
+If Twitch authorization expires or is revoked, choose **Create a new pairing**, save it in place, and refresh the existing source before approving the code. Studio attempts the refresh when possible and reports when a manual refresh is required. There is no need to add a second OBS source. A remembered pairing is not a live authorization check; OBS manages the tokens.
 
 ## Two-PC streaming and troubleshooting
 
@@ -56,10 +64,10 @@ If the WebSocket connection works locally but not across PCs, check the streamin
 
 | Symptom | What to check |
 | --- | --- |
-| Blank overlay between ads or before Twitch connection | Normal. Use Test in OBS to check the design. |
+| Blank overlay between ads | Normal. Use Test in OBS to check the design. |
 | Marquee restarts on scene changes | Reuse the same source, keep it loaded, and disable automatic scene refresh. A source that was unloaded during an ad may miss the event. |
 | Text wipes or wraps | Disable the OBS Scroll filter and remove old custom marquee CSS. |
-| Studio cannot reopen a file | Use **Import existing marquee** to grant access again or select the original private HTML. Browsers cannot silently scan your disk. |
+| Studio cannot reopen a file | Grant access again or link the original private HTML. Browsers cannot silently scan your disk. |
 | Drag does not work | Try Edge/Chrome and run OBS normally, not as Administrator; use the manual local-file method if needed. |
 | Edits do not appear | Save to the exact file OBS uses, allow sync to complete, then refresh the source. |
 

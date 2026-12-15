@@ -8,3 +8,9 @@ Ad Overlay Studio*.html
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Desktop build products
+node_modules/
+dist/
+desktop/icon.ico
+desktop/icon.png

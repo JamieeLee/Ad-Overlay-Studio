@@ -40,3 +40,39 @@ async function refreshMarquee(){
  catch(e){refreshStatus(e.message+' In OBS, right-click the existing browser source → Refresh. If not installed, use Add to OBS.');return false}
  finally{refreshingMarquee=false}
 }
+
+// OBS names local-file drops after the filename, ignoring URL layer-name metadata.
+// Only rename an exact-path browser input with OBS's default filename-based name.
+const MARQUEE_OBS_NAME='Twitch Ad Marquee';
+async function cleanMarqueeInputName(request,path){
+ const target=normalizedSourcePath(path);if(!target)throw Error('Resolve the saved marquee location first.');
+ const {inputs=[]}=await request('GetInputList');const matches=[];
+ for(const input of inputs){
+  if(input.inputKind!=='browser_source'&&input.unversionedInputKind!=='browser_source')continue;
+  const {inputSettings:s={}}=await request('GetInputSettings',{inputName:input.inputName});
+  if(s.is_local_file&&normalizedSourcePath(s.local_file)===target)matches.push(input);
+ }
+ if(matches.length!==1)throw Error(matches.length?'Multiple OBS sources use this file. Rename the intended source manually.':'No matching local marquee source found.');
+ const input=matches[0],name=input.inputName,filename=target.split('/').pop();
+ if(name===MARQUEE_OBS_NAME)return {name,changed:false};
+ // OBS may append " (2)" to duplicate names; preserve all intentionally custom names.
+ const stem=name.replace(/ \(\d+\)$/,'');
+ if(stem.toLowerCase()!==filename.toLowerCase())return {name,changed:false};
+ if(inputs.some(i=>i.inputName===MARQUEE_OBS_NAME))throw Error('An OBS source already uses the name '+MARQUEE_OBS_NAME+'.');
+ await request('SetInputName',{inputName:name,newInputName:MARQUEE_OBS_NAME});
+ return {name:MARQUEE_OBS_NAME,changed:true};
+}
+let namingMarquee=false;
+async function cleanDroppedMarquee(path=dragURL(),automatic=false){
+ if(namingMarquee||!imported||!savedHTML||!path)return false;
+ // A drop from this PC only implies an intended rename in local OBS.
+ if(automatic&&(val('host')!=='127.0.0.1'||!el('password').value))return false;
+ namingMarquee=true;
+ const report=el('refreshSourceReport');
+ try{
+  const result=await withOBSRequests(request=>cleanMarqueeInputName(request,path));
+  report.textContent=result.changed?'OBS source renamed to '+result.name+'.':result.name===MARQUEE_OBS_NAME?'OBS source name is already correct.':'Existing custom source name preserved: '+result.name+'.';
+  return true;
+ }catch(e){if(!automatic)report.textContent=e.message+' You can also rename the source in OBS.';return false}
+ finally{namingMarquee=false}
+}
