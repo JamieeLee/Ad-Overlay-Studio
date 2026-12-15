@@ -4,7 +4,10 @@
  panel.hidden=false;
  const channel=el('desktopChannel');
  let savedChannel='release',current={kind:'idle'},busy=false;
- native.version().then(v=>el('desktopVersion').textContent=v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v).catch(()=>{});
+ native.version().then(v=>{
+  const nightly=/-nightly\./.test(v);el('desktopVersion').textContent=nightly?'Desktop Nightly':v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v;
+  if(nightly){channel.hidden=true;el('desktopReleaseNotes').hidden=true;}
+ }).catch(()=>{});
  function paint(s){
   current=s;
   panel.dataset.state=s.kind;
@@ -13,7 +16,7 @@
   channel.disabled=busy||blocked;
   const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
   message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?'Update downloaded · ready to install':s.kind==='installing'?'Closing Studio to install…':s.message||'';
-  percent.hidden=s.kind!=='downloading';
+  percent.hidden=s.kind!=='downloading'||!Number.isFinite(s.percent);
   percent.textContent=amount+'%';
   action.hidden=!['available','ready','installing'].includes(s.kind);
   action.disabled=busy||s.kind==='installing';
@@ -21,7 +24,7 @@
   check.disabled=busy||blocked;
   check.hidden=['available','downloading','ready','installing'].includes(s.kind);
   progress.hidden=!['downloading','ready','installing'].includes(s.kind);
-  if(s.kind==='installing')progress.removeAttribute('value');
+  if(s.kind==='installing'||s.kind==='downloading'&&!Number.isFinite(s.percent))progress.removeAttribute('value');
   else progress.value=s.kind==='downloading'?amount:100;
  }
  async function install(){

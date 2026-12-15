@@ -3,6 +3,7 @@
  const version=STUDIO_RELEASE_NOTES.version;
  const link=el("studioVersionLink"),dialog=el("releaseNotesDialog");
  const desktop=!!window.studioDesktop;
+ if(version.includes("-nightly.")){link.textContent="Nightly";link.disabled=true;link.title="Internal experimental build";el("desktopReleaseNotes").hidden=true;return;}
  const display=desktop&&version==="1.1.0"?"1.0 REL":"v"+version;
  link.textContent=display;
  function openNotes(){

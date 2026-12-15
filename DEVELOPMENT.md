@@ -27,3 +27,9 @@ Example:
 - Add configurable overlay positioning.
 - Fix marquee recovery during scene transitions.
 - Improve update progress feedback.
+
+## Nightly installation and updates
+
+Use the newest successful Nightly artifact build on the nightly branch. Download its artifact ZIP once, extract it, and run Ad_Overlay_Studio_Nightly_Setup.exe. The installer is unsigned. Nightly has a distinct app identity, install directory, profile and default Documents folder. Import a separate test copy of a marquee to avoid changing the production OBS source.
+
+The nightly-only updater uses the GitHub CLI on Windows. Install it with `winget install --id GitHub.cli --exact`, run `gh auth login` in a terminal, and restart Studio. No GitHub tokens are stored in Studio or included in its packages. The updater selects successful, unexpired nightly artifacts, downloads the exact artifact using gh, validates the installer against the build manifest, and requires explicit download and installation clicks. The displayed channel is Nightly, not a public release version. The portable HTML nightly is in the same artifact and can be updated by extracting a newer artifact over its separate test folder.

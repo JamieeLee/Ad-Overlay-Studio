@@ -5,13 +5,17 @@ const fs=require('node:fs/promises');
 const {pathToFileURL}=require('node:url');
 const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
+const nightly=require('./nightly-update.cjs');
+const isNightly=/-nightly\./.test(app.getVersion());
+if(isNightly)app.setPath('userData',path.join(app.getPath('appData'),'Ad Overlay Studio Nightly'));
+let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor}=require('./update-channel.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false,installing=false;
 const {closeForUpdate}=require('./update-install.cjs');
-let updateChannel=/-ptr\./.test(app.getVersion())?'ptr':'release';
+let updateChannel=isNightly?'nightly':/-ptr\./.test(app.getVersion())?'ptr':'release';
 const channelFile=()=>path.join(app.getPath('userData'),'update-channel.json');
-async function loadChannel(){try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(['release','ptr'].includes(v))updateChannel=v}catch{}}
+async function loadChannel(){if(isNightly)return;try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(['release','ptr'].includes(v))updateChannel=v}catch{}}
 let status={kind:'idle',message:'Check GitHub for updates.'};
 const publish=s=>{status=s;if(win&&!win.isDestroyed())win.webContents.send('studio:update',s)};
 const safeError=()=>{if(installing){installing=false;ready=false;if(!win||win.isDestroyed())createWindow();}publish({kind:'error',message:'Could not complete the desktop update. Try again later or open GitHub Releases.'})};
@@ -36,19 +40,28 @@ function register(){
   if(chosen.canceled||!chosen.filePaths.length)return null;
   const p=chosen.filePaths[0];await store.stat(p);return store.remember(p,kind==='directory'?'directory':'file')
  });
- handler('default-folder',async()=>{const folder=path.join(app.getPath('documents'),'Ad Overlay Studio');await fs.mkdir(folder,{recursive:true});return store.remember(folder,'directory')});
+ handler('default-folder',async()=>{const folder=path.join(app.getPath('documents'),isNightly?'Ad Overlay Studio Nightly':'Ad Overlay Studio');await fs.mkdir(folder,{recursive:true});return store.remember(folder,'directory')});
  handler('read',id=>store.read(id));handler('write',(id,t)=>store.write(id,t));
  handler('child',(id,n,c)=>store.child(id,n,c===true));handler('list',id=>store.list(id));
  handler('same',(a,b)=>store.same(a,b));handler('relative',(a,b)=>store.relative(a,b));
  handler('update-status',()=>({...status,channel:updateChannel}));
  handler('update-channel',async channel=>{
-  if(!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
+  if(isNightly||!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
   if(checking||downloading||ready||installing)throw Error('Finish the current update first.');
   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
   publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
  });
- handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
- handler('update-download',async()=>{if(status.kind!=='available'||downloading||ready)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{await autoUpdater.downloadUpdate()}catch{safeError()}finally{downloading=false}return status});
+ handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{
+  if(isNightly){
+   try{nightlyCandidate=await nightly.findNightly(app.getVersion());publish(nightlyCandidate?{kind:'available',message:'New nightly build available.',version:'nightly'}:{kind:'current',message:'Nightly is up to date.'})}
+   catch{publish({kind:'error',message:'Nightly needs GitHub CLI. Install gh, run gh auth login, then restart Studio.'})}
+   return status;
+  }
+  const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
+ handler('update-download',async()=>{if(status.kind!=='available'||downloading||ready)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{
+  if(isNightly){publish({kind:'downloading',message:'Downloading nightly artifact…'});nightlyDownload=await nightly.downloadNightly(nightlyCandidate);ready=true;publish({kind:'ready',version:'nightly',message:'Nightly downloaded. Close & update.'})}
+  else await autoUpdater.downloadUpdate()
+ }catch{safeError()}finally{downloading=false}return status});
  handler('update-install',()=>{
   if(!ready||installing)throw Error('No downloaded update available.');
   installing=true;
@@ -58,7 +71,8 @@ function register(){
   setImmediate(async()=>{
    try{
     await closeForUpdate(BrowserWindow.getAllWindows());
-    autoUpdater.quitAndInstall(true,true);
+    if(isNightly){await nightly.installNightly(nightlyDownload,path.dirname(process.execPath));app.quit()}
+    else autoUpdater.quitAndInstall(true,true);
    }catch{
     installing=false;
     if(!win||win.isDestroyed())createWindow();
@@ -88,9 +102,9 @@ function createWindow(){
 if(!app.requestSingleInstanceLock())app.quit();else{
  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
  app.whenReady().then(async()=>{
-  app.setAppUserModelId('io.github.jamieelee.adoverlaystudio');
+  app.setAppUserModelId(isNightly?'io.github.jamieelee.adoverlaystudio.nightly':'io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();if(!isNightly)configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>{if(!installing)app.quit()});
 }

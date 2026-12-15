@@ -1,0 +1,52 @@
+name: Nightly artifact build
+on:
+  push:
+    branches: [nightly]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-nightly
+  cancel-in-progress: true
+jobs:
+  nightly:
+    if: github.ref == 'refs/heads/nightly'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source and tests
+        shell: bash
+        run: |
+          python tools/build.py
+          git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
+          npm test
+          for file in desktop/*.cjs desktop/*.js; do node --check "$file"; done
+      - name: Set internal build identifier and isolate nightly installation
+        shell: bash
+        run: |
+          node -e 'const fs=require("fs"),p=require("./package.json");p.version=p.version.split("-")[0]+"-nightly."+process.env.GITHUB_RUN_NUMBER;p.name="ad-overlay-studio-nightly";p.productName="Ad Overlay Studio Nightly";p.build.appId+=".nightly";p.build.productName=p.productName;p.build.win.artifactName="Ad_Overlay_Studio_Nightly_Setup.exe";p.build.nsis.shortcutName=p.productName;p.build.nsis.uninstallDisplayName=p.productName;p.build.nsis.guid="fa853f74-45f8-4b7e-bab9-99f690f74b9a";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          version=$(node -p 'require("./package.json").version')
+          python tools/build.py "$version"
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+      - name: Stage artifact and integrity manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p nightly-artifact
+          cp dist/Ad_Overlay_Studio_Nightly_Setup.exe nightly-artifact/
+          python tools/package.py nightly-artifact/Ad_Overlay_Studio_Nightly_HTML.zip
+          python -c 'import hashlib,json,os,pathlib; p=pathlib.Path("nightly-artifact/Ad_Overlay_Studio_Nightly_Setup.exe"); (p.parent/"nightly.json").write_text(json.dumps(dict(runId=int(os.environ["GITHUB_RUN_ID"]),runNumber=int(os.environ["GITHUB_RUN_NUMBER"]),commit=os.environ["GITHUB_SHA"],installer=p.name,sha256=hashlib.file_digest(p.open("rb"),"sha256").hexdigest())))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-Nightly
+          path: nightly-artifact/
+          retention-days: 7
+          if-no-files-found: error

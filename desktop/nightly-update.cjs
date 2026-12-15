@@ -1,0 +1,47 @@
+'use strict';
+const {execFile,spawn}=require('node:child_process');
+const {promisify}=require('node:util');
+const fs=require('node:fs/promises');
+const {createReadStream}=require('node:fs');
+const {createHash}=require('node:crypto');
+const path=require('node:path');
+const os=require('node:os');
+const REPO='JamieeLee/Twitch-Ad-Overlay', ARTIFACT='Ad-Overlay-Studio-Nightly', EXE='Ad_Overlay_Studio_Nightly_Setup.exe';
+const execute=promisify(execFile);
+const gh=async args=>(await execute('gh',args,{windowsHide:true,timeout:600000,maxBuffer:4*1024*1024,env:{...process.env,GH_PROMPT_DISABLED:'1'}})).stdout;
+const numberOf=version=>Number(/-nightly\.(\d+)$/.exec(version)?.[1]||0);
+function selectRuns(runs,current){
+ return runs.filter(r=>r.head_branch==='nightly'&&r.conclusion==='success'&&Number.isSafeInteger(r.id)&&r.id>0&&Number.isSafeInteger(r.run_number)&&r.run_number>current&&/^[0-9a-f]{40}$/.test(r.head_sha)).sort((a,b)=>b.run_number-a.run_number||b.id-a.id);
+}
+async function findNightly(version,command=gh){
+ const {workflow_runs:runs}=JSON.parse(await command(['api','repos/'+REPO+'/actions/workflows/nightly.yml/runs?branch=nightly&status=success&per_page=20']));
+ for(const run of selectRuns(runs||[],numberOf(version))){
+  const {artifacts}=JSON.parse(await command(['api','repos/'+REPO+'/actions/runs/'+run.id+'/artifacts?per_page=100']));
+  if(artifacts?.some(a=>a.name===ARTIFACT&&!a.expired&&a.size_in_bytes>0))return {id:run.id,number:run.run_number,sha:run.head_sha};
+ }
+ return null;
+}
+function validateManifest(m,run){
+ if(!m||m.runId!==run.id||m.runNumber!==run.number||m.commit!==run.sha||m.installer!==EXE||!(/^[a-f0-9]{64}$/.test(m.sha256)))throw Error('Nightly manifest mismatch.');
+}
+async function sha256(file){
+ const hash=createHash('sha256');for await(const chunk of createReadStream(file))hash.update(chunk);return hash.digest('hex');
+}
+async function downloadNightly(run,command=gh){
+ if(!run||!Number.isSafeInteger(run.id)||run.id<=0)throw Error('Invalid nightly run.');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'ad-overlay-nightly-'));
+ try{
+  await command(['run','download',String(run.id),'--repo',REPO,'--name',ARTIFACT,'--dir',dir]);
+  const manifest=JSON.parse(await fs.readFile(path.join(dir,'nightly.json'),'utf8'));validateManifest(manifest,run);
+  const file=path.join(dir,EXE),stat=await fs.lstat(file);
+  if(!stat.isFile()||stat.size<1024||await sha256(file)!==manifest.sha256)throw Error('Nightly installer checksum mismatch.');
+  return {file,dir,run,sha256:manifest.sha256};
+ }catch(e){await fs.rm(dir,{recursive:true,force:true});throw e}
+}
+async function installNightly(download,installDir){
+ if(!download||await sha256(download.file)!==download.sha256)throw Error('Nightly installer checksum mismatch.');
+ // NSIS uses /D as its last argument. The installer is the separately named nightly application.
+ const child=spawn(download.file,['/S','--updated','--force-run','/D='+installDir],{detached:true,stdio:'ignore',windowsHide:true});
+ await new Promise((resolve,reject)=>{child.once('error',reject);child.once('spawn',resolve)});child.unref();
+}
+module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly};
