@@ -1,20 +1,49 @@
 (()=>{
  const native=window.studioDesktop;if(!native)return;
- const panel=el('desktopUpdate'),message=el('desktopUpdateMessage'),action=el('desktopUpdateAction'),check=el('desktopUpdateCheck');
+ const panel=el('desktopUpdate'),message=el('desktopUpdateMessage'),action=el('desktopUpdateAction'),check=el('desktopUpdateCheck'),progress=el('desktopUpdateProgress');
  panel.hidden=false;
  const channel=el('desktopChannel');
- let savedChannel='release';
- let current={kind:'idle'},restartWhenReady=false,installing=false;
+ let savedChannel='release',current={kind:'idle'},busy=false;
  native.version().then(v=>el('desktopVersion').textContent='v'+v).catch(()=>{});
- function paint(s){current=s;channel.disabled=['checking','downloading','ready'].includes(s.kind);if(s.channel){savedChannel=s.channel;channel.value=s.channel;}if(s.kind==='error')restartWhenReady=false;message.textContent=s.message||'';action.hidden=!['available','ready'].includes(s.kind);action.textContent=s.kind==='ready'?'Restart & install':'Update & restart';check.disabled=['checking','downloading','ready'].includes(s.kind);check.hidden=['available','downloading','ready'].includes(s.kind);if(s.kind==='ready'&&restartWhenReady){restartWhenReady=false;void install()}}
- async function install(){
-  if(installing)return;if(writing){message.textContent='Save in progress. Click Restart & install when it finishes.';return}
-  if(dirtyProject()){if(!confirm('Save your marquee changes before restarting Studio?')){message.textContent='Update ready. Save or discard changes, then restart.';return}if(!await saveLinked()){message.textContent='Update ready. Your marquee could not be saved; restart cancelled.';return}}
-  installing=true;
-  try{await native.updateInstall()}catch{installing=false;message.textContent='Could not restart. Try again.'}
+ function paint(s){
+  current=s;
+  if(s.channel){savedChannel=s.channel;channel.value=s.channel;}
+  const blocked=['checking','downloading','ready','installing'].includes(s.kind);
+  channel.disabled=busy||blocked;
+  message.textContent=s.message||'';
+  action.hidden=!['available','ready','installing'].includes(s.kind);
+  action.disabled=busy||s.kind==='installing';
+  action.textContent=s.kind==='ready'?'Close & update':s.kind==='installing'?'Installing…':'Download update';
+  check.disabled=busy||blocked;
+  check.hidden=['available','downloading','ready','installing'].includes(s.kind);
+  progress.hidden=!['downloading','ready','installing'].includes(s.kind);
+  progress.value=s.kind==='downloading'?Math.min(100,Math.max(0,Number(s.percent)||0)):100;
  }
- action.onclick=async()=>{if(current.kind==='ready')return install();if(current.kind!=='available')return;restartWhenReady=true;action.disabled=true;try{await native.updateDownload()}catch{restartWhenReady=false;message.textContent='Download failed. Try again.'}finally{action.disabled=false}};
+ async function install(){
+  if(writing||loading){message.textContent='Save or load in progress. Click Close & update when it finishes.';return}
+  if(dirtyProject()){
+   if(!confirm('Save your marquee changes before closing Studio to update?')){message.textContent='Update downloaded. Save or discard changes, then click Close & update.';return}
+   if(!await saveLinked()){message.textContent='Your marquee could not be saved. Update postponed.';return}
+  }
+  if(writing||loading||dirtyProject()){message.textContent='Finish your edits before updating.';return}
+  try{await native.updateInstall()}catch{message.textContent='Could not close for update. Try again.'}
+ }
+ action.onclick=async()=>{
+  if(busy||!['available','ready'].includes(current.kind))return;
+  busy=true;action.disabled=true;channel.disabled=true;
+  try{
+   if(current.kind==='ready')await install();
+   else await native.updateDownload();
+  }catch{message.textContent='Update failed. Try again.'}
+  finally{busy=false;action.disabled=current.kind==='installing';channel.disabled=['checking','downloading','ready','installing'].includes(current.kind)}
+ };
  check.onclick=()=>native.updateCheck().catch(()=>{message.textContent='Update check failed.'});
- channel.onchange=async()=>{const value=channel.value;if(value==='ptr'&&!confirm('PTR builds are experimental and may contain bugs. Opt in?')){channel.value=savedChannel;return}channel.disabled=true;try{savedChannel=await native.updateChannel(value);channel.value=savedChannel;await native.updateCheck()}catch{channel.value=savedChannel;message.textContent='Could not change the update channel.'}finally{channel.disabled=['checking','downloading','ready'].includes(current.kind)}};
+ channel.onchange=async()=>{
+  const value=channel.value;
+  if(value==='ptr'&&!confirm('PTR builds are experimental and may contain bugs. Opt in?')){channel.value=savedChannel;return}
+  channel.disabled=true;
+  try{savedChannel=await native.updateChannel(value);channel.value=savedChannel;await native.updateCheck()}catch{channel.value=savedChannel;message.textContent='Could not change the update channel.'}
+  finally{channel.disabled=['checking','downloading','ready','installing'].includes(current.kind)}
+ };
  native.onUpdate(paint);native.updateStatus().then(paint).then(()=>native.updateCheck()).catch(()=>{message.textContent='Update check unavailable.'});
 })();

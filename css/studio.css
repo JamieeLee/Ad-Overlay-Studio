@@ -86,3 +86,6 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0;accent-col
 
 header{margin-bottom:18px}header h1{margin-bottom:4px}
 header small{letter-spacing:.5px;font-weight:500}
+
+#desktopUpdateProgress{width:100%;height:8px;accent-color:#8ee7ca;margin:10px 0 4px;}
+#desktopUpdateProgress[hidden]{display:none;}

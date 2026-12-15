@@ -7,13 +7,14 @@ const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
 const {feedFor}=require('./update-channel.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
-let win,store,checking=false,downloading=false,ready=false;
+let win,store,checking=false,downloading=false,ready=false,installing=false;
+const {closeForUpdate}=require('./update-install.cjs');
 let updateChannel=/-ptr\./.test(app.getVersion())?'ptr':'release';
 const channelFile=()=>path.join(app.getPath('userData'),'update-channel.json');
 async function loadChannel(){try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(['release','ptr'].includes(v))updateChannel=v}catch{}}
 let status={kind:'idle',message:'Check GitHub for updates.'};
 const publish=s=>{status=s;if(win&&!win.isDestroyed())win.webContents.send('studio:update',s)};
-const safeError=()=>publish({kind:'error',message:'Could not check or download a desktop update. Try again later or open GitHub Releases.'});
+const safeError=()=>{if(installing){installing=false;ready=false;if(!win||win.isDestroyed())createWindow();}publish({kind:'error',message:'Could not complete the desktop update. Try again later or open GitHub Releases.'})};
 function allowedLink(raw){try{const u=new URL(raw);return u.protocol==='https:'&&['github.com','www.twitch.tv','twitch.tv','dev.twitch.tv','streamlabs.com'].includes(u.hostname)&&!u.username&&!u.password}catch{return false}}
 function handler(name,fn){ipcMain.handle('studio:'+name,async(e,...args)=>{
  if(!win||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==PAGE)throw Error('Untrusted renderer.');
@@ -42,20 +43,37 @@ function register(){
  handler('update-status',()=>({...status,channel:updateChannel}));
  handler('update-channel',async channel=>{
   if(!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
-  if(checking||downloading||ready)throw Error('Finish the current update first.');
+  if(checking||downloading||ready||installing)throw Error('Finish the current update first.');
   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
   publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
  });
  handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
  handler('update-download',async()=>{if(status.kind!=='available'||downloading||ready)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{await autoUpdater.downloadUpdate()}catch{safeError()}finally{downloading=false}return status});
- handler('update-install',()=>{if(!ready)throw Error('No downloaded update.');autoUpdater.quitAndInstall(false,true);return true});
+ handler('update-install',()=>{
+  if(!ready||installing)throw Error('No downloaded update available.');
+  installing=true;
+  const version=status.version;
+  publish({kind:'installing',version,message:'Closing Studio and installing the update…'});
+  // Let IPC acknowledge the click before destroying its renderer.
+  setImmediate(async()=>{
+   try{
+    await closeForUpdate(BrowserWindow.getAllWindows());
+    autoUpdater.quitAndInstall(true,true);
+   }catch{
+    installing=false;
+    if(!win||win.isDestroyed())createWindow();
+    publish({kind:'ready',version,message:'Studio could not close. Save any changes and click Close & update again.'});
+   }
+  });
+  return true;
+ });
 }
 function configureUpdater(){
  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;autoUpdater.allowPrerelease=false;autoUpdater.allowDowngrade=false;
  autoUpdater.on('update-available',info=>publish({kind:'available',version:info.version,message:'Version '+info.version+' is available.'}));
  autoUpdater.on('update-not-available',()=>publish({kind:'current',message:'Studio is up to date.'}));
  autoUpdater.on('download-progress',p=>publish({kind:'downloading',percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
- autoUpdater.on('update-downloaded',info=>{ready=true;publish({kind:'ready',version:info.version,message:'Update downloaded. Restart to install.'})});
+ autoUpdater.on('update-downloaded',info=>{ready=true;publish({kind:'ready',version:info.version,message:'Update downloaded. Click Close & update when ready.'})});
  autoUpdater.on('error',safeError);
 }
 function createWindow(){
@@ -74,5 +92,5 @@ if(!app.requestSingleInstanceLock())app.quit();else{
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
   store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
- app.on('window-all-closed',()=>app.quit());
+ app.on('window-all-closed',()=>{if(!installing)app.quit()});
 }

@@ -6,6 +6,7 @@ All public release changes are recorded here. Earlier 2.x labels were developmen
 
 - Add a standalone Windows desktop edition with a dedicated application window, custom icon and installer shortcuts.
 - Check GitHub for newer desktop versions on launch; download only when requested and restart after installation.
+- Separate update download from installation, show a download progress bar, and close Studio before a silent in-place update.
 - Native file selection remembers the actual marquee path and preserves existing pairing data.
 - First-time setup creates and links the private marquee automatically in both editions, with browser folder permission when required; existing-file linking is a migration option.
 - Consolidate existing-file migration into one import button, with automatic picker selection and path correction only when needed.
