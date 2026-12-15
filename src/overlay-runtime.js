@@ -17,19 +17,28 @@ function stopTicker(){
  line.className="ticker";
  line.replaceChildren();
 }
-function playTicker(line,c,total,channel="channel",full=total,endAt=Date.now()+total*1000){
+function playTicker(line,c,total,channel="channel",full=total,endAt=Date.now()+total*1000,options={}){
  stopTicker();
  setType(line,c,full,channel);
  const passSeconds=Math.max(2,Math.min(300,Number(c.seconds)||50));
  const passes=Math.max(1,Math.ceil(full/passSeconds));
- const elapsed=Math.min(full,Math.max(0,full-(endAt-Date.now())/1000));
+ const p=placement(c),vertical=p.position==="left"||p.position==="right",angle=vertical?(p.position==="left"?-90:90):0;
+ const box=Number(line.offsetHeight)||parseFloat(c.textSize)||1;
+ const edge=p.padding+box/2;
+ line.style.left=vertical?(p.position==="left"?edge+"px":"calc(100% - "+edge+"px)"):"0";
+ line.style.top=vertical?"0":p.position==="top"?edge+"px":p.position==="bottom"?"calc(100% - "+edge+"px)":"50%";
+ line.style.setProperty("--ticker-angle",angle+"deg");
+ // Side text is rotated around its center; travel uses the unrotated width.
+ line.style.setProperty("--ticker-half",Math.ceil((Number(line.offsetWidth)||0)/2)+24+"px");
+ const elapsed=options.endless?Math.max(0,(Date.now()-options.startedAt)/1000):Math.min(full,Math.max(0,full-(endAt-Date.now())/1000));
  void line.offsetWidth;
- line.style.animation="crossScreen "+passSeconds+"s linear "+(-elapsed)+"s "+passes+" both";
+ const motion={rtl:"crossScreen",ltr:"crossScreenReverse",up:"crossVertical",down:"crossVerticalReverse"}[p.direction];
+ line.style.animation=motion+" "+passSeconds+"s linear "+(-elapsed)+"s "+(options.endless?"infinite":passes)+" both";
  if(c.message.includes("{remaining}")){
   const end=endAt;
   let last;
   function tick(){
-   const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+   const remaining=options.endless?Math.max(0,Math.ceil(passSeconds-((Date.now()-options.startedAt)/1000)%passSeconds)):Math.max(0,Math.ceil((end-Date.now())/1000));
    if(remaining!==last)ink(line,c,full,remaining,channel);
    last=remaining;
    if(!remaining)clearInterval(counter);
@@ -43,11 +52,43 @@ function applyConfig(){
  adsDim.style.background="rgba(0,0,0,"+CONFIG.dimOpacity+")";
 }
 function startTicker(total,full,endAt){
- playTicker(document.getElementById("marquee"),CONFIG,total,saved.channel||ticket.channel||"channel",full,endAt);
+ playTicker(document.getElementById("marquee"),CONFIG,total,displayChannel(CONFIG,ticket,saved.displayName||saved.channel),full,endAt,liveRun?.endless?{endless:true,startedAt:liveRun.startedAt}:{});
 }
 /*__PRESETS_JS__*/
-let testing=false,showcaseTimer;
+let testing=false,showcaseTimer,liveRun=null;
+function acceptsTest(d){return !d?.target||d.target===ticket.id}
+function testData(event){let d=event?.detail;if(typeof d==="string"){try{d=JSON.parse(d)}catch{return null}}return d}
+function applyTestDesign(c){
+ if(!c||typeof c.message!=="string"||!/^#[a-f0-9]{6}$/i.test(c.textColor)||!/^\d{1,3}px$/.test(c.textSize)||!["400","700","900"].includes(c.textWeight)||!Number.isFinite(c.seconds)||c.seconds<2||c.seconds>300||!Number.isFinite(c.dimOpacity))return false;
+ Object.assign(CONFIG,{...placement(c),channelDisplay:typeof c.channelDisplay==="string"?c.channelDisplay.slice(0,25):"",customEnabled:c.customEnabled===true,customCSS:typeof c.customCSS==="string"?c.customCSS.slice(0,16000):"",fx:effects(c.fx),message:c.message.slice(0,180),textColor:c.textColor,textSize:c.textSize,textWeight:c.textWeight,seconds:c.seconds,dimOpacity:Math.min(1,Math.max(0,c.dimOpacity))});applyConfig();return true;
+}
+function liveTest(event,initial=false,recovering=false){
+ const d=testData(event);if(!d||!acceptsTest(d)||typeof d.id!=="string"||!Number.isFinite(d.startedAt)||(!d.endless&&(!Number.isFinite(d.duration)||d.duration<2||d.duration>300)))return;
+ recoverSavedAd();if(activeAdStartedAt)return;
+ const now=Date.now(),existing=liveRun&&liveRun.id===d.id;
+ // Only an explicit Start can create a run. Heartbeats cannot revive stopped or interrupted tests.
+ if(!initial&&!recovering&&!existing)return;
+ const endsAt=d.endless?(recovering?Number(d.endsAt):now+15000):d.startedAt+d.duration*1000;
+ if(endsAt<=now||!Number.isFinite(endsAt))return;
+ clearTimeout(showcaseTimer);
+ const previous=existing?JSON.stringify(liveRun.design):"";
+ const next=JSON.stringify(d.design);
+ if(!existing){restoreDesign();if(!applyTestDesign(d.design))return}
+ else if(previous!==next&&!applyTestDesign(d.design))return;
+ liveRun={id:d.id,startedAt:d.startedAt,duration:d.duration,endless:d.endless===true,design:{...CONFIG},endsAt};
+ testing=true;testStartedAt=d.startedAt;
+ if(!recovering)try{localStorage.setItem(KEY_TEST,JSON.stringify({live:true,...liveRun}))}catch{}
+ if(!existing||previous!==next||ads.style.display!=="block"){
+  showAds((endsAt-now)/1000,{storedDurationSeconds:d.endless?CONFIG.seconds:d.duration,endsAt});
+ }else{
+  clearTimeout(hideTimer);
+  hideTimer=setTimeout(()=>{if(liveRun?.id===d.id&&Date.now()>=liveRun.endsAt){clearTest();hideAds()}},Math.max(0,endsAt-Date.now()));
+ }
+}
+window.addEventListener("JamieLinuxOverlayTestV3_Start",e=>liveTest(e,true));
+window.addEventListener("JamieLinuxOverlayTestV3_Live",e=>liveTest(e));
 function showcase(event){
+ if(!acceptsTest(testData(event)))return;
  recoverSavedAd();
  if(activeAdStartedAt)return;
  clearTest();
@@ -64,7 +105,7 @@ function showcase(event){
 }
 window.addEventListener("JamieLinuxOverlayTestV1_96",showcase);
 const original={...CONFIG,fx:effects(CONFIG.fx)};
-function restoreDesign(){testing=false;Object.assign(CONFIG,original);applyConfig()}
+function restoreDesign(){testing=false;liveRun=null;Object.assign(CONFIG,original);applyConfig()}
 let testStartedAt=0;
 function clearTest(){try{localStorage.removeItem(KEY_TEST)}catch{}}
 function recoverTest(force=false){
@@ -72,11 +113,13 @@ function recoverTest(force=false){
  try{
   const r=JSON.parse(localStorage.getItem(KEY_TEST)||"null");
   if(!r){if(testStartedAt&&testing)hideAds();return}
+  if(r.live){if(r.endsAt<=Date.now()){clearTest();if(testing)hideAds();return}if(force||liveRun?.id!==r.id||liveRun?.endsAt!==r.endsAt||ads.style.display!=="block")liveTest({detail:{...r,target:ticket.id}},false,true);return}
   if(r.startedAt+r.seconds*1000<=Date.now()){clearTest();if(testStartedAt&&testing)hideAds();return}
   if(force||testStartedAt!==r.startedAt||ads.style.display!=="block")testEvent(r.seconds,{detail:{design:r.design,testStartedAt:r.startedAt},recovering:true});
  }catch{}
 }
 function testEvent(seconds,event){
+ if(!acceptsTest(testData(event)))return;
  clearTimeout(showcaseTimer);
  recoverSavedAd();
  if(activeAdStartedAt)return;
@@ -84,13 +127,7 @@ function testEvent(seconds,event){
  restoreDesign();
  let d=event.detail;
  if(typeof d==="string"){try{d=JSON.parse(d)}catch{d=null}}
- const c=d?.design;
- if(c&&typeof c.message==="string"&&/^#[a-f0-9]{6}$/i.test(c.textColor)&&
- /^\d{1,3}px$/.test(c.textSize)&&["400","700","900"].includes(c.textWeight)&&
- Number.isFinite(c.seconds)&&c.seconds>=2&&c.seconds<=300&&Number.isFinite(c.dimOpacity)){
-  Object.assign(CONFIG,{customEnabled:c.customEnabled===true,customCSS:typeof c.customCSS==="string"?c.customCSS.slice(0,16000):"",fx:effects(c.fx),message:c.message.slice(0,180),textColor:c.textColor,textSize:c.textSize,textWeight:c.textWeight,seconds:c.seconds,dimOpacity:Math.min(1,Math.max(0,c.dimOpacity))});
-  applyConfig();
- }
+ applyTestDesign(d?.design);
  testing=true;
  if(!event.showcase&&Number.isFinite(seconds)&&seconds>=2&&seconds<=300){
   const start=Number(d?.testStartedAt)||Date.now(),end=start+seconds*1000;
@@ -145,6 +182,7 @@ function showAds(seconds, options={}){
     // Timers may be delayed while a browser source is inactive.
     if(persist){recoverSavedAd();if(activeAdStartedAt===startedAt&&Date.now()>=endsAt)hideAds({clearSavedAd:true,expectedStartedAt:startedAt})}
     else {
+      if(liveRun){if(Date.now()>=liveRun.endsAt){clearTest();hideAds()}return}
       const previous=testStartedAt;
       if(previous){
         recoverTest();
@@ -234,10 +272,14 @@ async function auth(){
    if(r.ok){
     const u=r.data;
     if(u.client_id!==ticket.client||!u.user_id||!u.scopes?.includes(SCOPE))throw new SetupError("Missing Twitch permission.");
-    if(ticket.channel&&u.login?.toLowerCase()!==ticket.channel){
+    if(ticket.channel&&u.login?.toLowerCase()!==ticket.channel.toLowerCase()){
       localStorage.removeItem(key);throw new SetupError("Wrong broadcaster account.");
     }
-    saved.channel=u.login;return u;
+    saved.channel=u.login;
+    if(!CONFIG.channelDisplay&&!ticket.channelDisplay){
+     try{const profile=await fetch("https://api.twitch.tv/helix/users?id="+encodeURIComponent(u.user_id),{headers:{"Client-Id":ticket.client,Authorization:"Bearer "+saved.access},signal:AbortSignal.timeout(5000)});if(profile.ok){const result=await profile.json();saved.displayName=result.data?.[0]?.display_name||u.login}}catch{}
+    }
+    return u;
    }
    if(r.status!==401)throw Error("Validation unavailable");
   }
@@ -296,7 +338,7 @@ function connect(g,user,url="wss://eventsub.wss.twitch.tv/ws?keepalive_timeout_s
     if(!pending)connect(g,user,u.href);
    }else if(t==="revocation")throw new SetupError("Permission revoked.");
    else if(t==="notification"&&m.metadata.subscription_type==="channel.ad_break.begin"){
-    const ad=m.payload.event,seconds=Number(ad.duration_seconds),startedAt=Date.parse(ad.started_at)||Date.now();
+    const ad=m.payload.event,seconds=Number(ad.duration_seconds),startedAt=Date.parse(ad.started_at)||Date.now();if(ad.broadcaster_user_name)saved.displayName=ad.broadcaster_user_name;
     const left=seconds-(Date.now()-startedAt)/1000;
     const prior=readActiveAd();
     if(left>0&&startedAt!==activeAdStartedAt&&(!prior||prior.startedAt<=startedAt))showAds(left,{persist:true,startedAt,storedDurationSeconds:seconds});

@@ -88,7 +88,7 @@ async function savePairingAndRefresh(interactive=true){
   if(val("host")!=="127.0.0.1"){refreshStatus("Pairing saved. Wait for OneDrive sync on the OBS PC, then click Refresh existing OBS source below.");}
   else await refreshMarquee();
  }else refreshStatus("Marquee saved. Add it to OBS once before approving Twitch.");
- el("state").textContent="New pairing saved. Approve on Twitch after the OBS source is loaded.";
+ if(!approvalCollapsed)el("state").textContent="New pairing saved. Approve on Twitch after the OBS source is loaded.";
  if(!replacing){if(dragURL())switchWorkspace("source");else {el("pathHelp").open=true;el("pathHelp").scrollIntoView({block:"center"});refreshStatus("Marquee saved. Confirm its location in Connect once to enable drag and drop, or add the saved file manually in OBS.");}}
 }
 

@@ -13,3 +13,17 @@ run(`showAds(90,{persist:true,startedAt:Date.now(),storedDurationSeconds:90})`);
 const offlineJS=fs.readFileSync(require('path').join(require('os').tmpdir(),'twitch-marquee-offline-runtime.js'),'utf8');
 let requests=0;const offlineListeners={};const offlineCtx=vm.createContext({document,window:{obsstudio:{},addEventListener:(k,v)=>offlineListeners[k]=v},navigator:{userAgent:'OBS-Studio'},localStorage,Date:clock,setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},console,URL,AbortSignal,fetch:()=>{requests++;throw Error('Unexpected OAuth request')},WebSocket:function(){requests++;throw Error('Unexpected EventSub connection')}});
 m.clear();vm.runInContext(offlineJS,offlineCtx);assert.equal(requests,0);assert.equal(document.getElementById('status').style.display,'none');offlineListeners.JamieLinuxOverlayTestV1_10({detail:{}});assert.equal(document.getElementById('adSurface').style.display,'block');assert.equal(requests,0);console.log('Unpaired OBS runtime: no OAuth or EventSub calls; test events work.');
+
+const live=(type,d)=>offlineListeners["JamieLinuxOverlayTestV3_"+type]({detail:d});
+const liveDesign=vm.runInContext("({...CONFIG,position:'bottom',direction:'ltr',padding:40,channelDisplay:'JamieLinux',message:'ADS {channel}'})",offlineCtx);
+const start=now,runId="test-live";live("Start",{id:runId,startedAt:start,endless:true,duration:0,design:liveDesign});
+assert.match(document.getElementById("marquee").style.animation,/crossScreenReverse.*infinite/);
+assert.equal(document.getElementById("marquee").dataset.ink,"ADS JamieLinux");
+now+=5000;live("Live",{id:runId,startedAt:start,endless:true,duration:0,design:{...liveDesign,position:"left",direction:"up"}});
+assert.match(document.getElementById("marquee").style.animation,/crossVertical.*-5s infinite/);
+offlineListeners.JamieLinuxOverlayTestV1_0({detail:{}});assert.equal(document.getElementById("adSurface").style.display,"none");
+live("Live",{id:runId,startedAt:start,endless:true,duration:0,design:liveDesign});assert.equal(document.getElementById("adSurface").style.display,"none");
+live("Start",{id:"second",startedAt:now,endless:true,duration:0,design:liveDesign});now+=16000;vm.runInContext("recoverTest()",offlineCtx);assert.equal(document.getElementById("adSurface").style.display,"none");
+live("Start",{id:"third",startedAt:now,endless:true,duration:0,design:liveDesign});vm.runInContext("showAds(90,{persist:true,startedAt:Date.now(),storedDurationSeconds:90})",offlineCtx);
+assert.equal(vm.runInContext("liveRun",offlineCtx),null);live("Live",{id:"third",startedAt:now,endless:true,duration:0,design:liveDesign});assert.equal(vm.runInContext("activeAdEndsAt-Date.now()",offlineCtx),90000);
+console.log("Live tests: placement, case, stop, lease expiry and real ad priority PASS");

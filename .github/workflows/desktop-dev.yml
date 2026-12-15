@@ -46,11 +46,19 @@ jobs:
           cp dist/*.blockmap ptr-release/
           if [ -f dist/latest.yml ]; then cp dist/latest.yml ptr-release/latest.yml; else cp dist/ptr.yml ptr-release/latest.yml; fi
           test -s ptr-release/latest.yml
+          version=$(node -p 'require("./package.json").version')
+          python tools/package.py "ptr-release/Ad_Overlay_Studio_HTML_$version.zip"
       - name: Upload development installer
         uses: actions/upload-artifact@v4
         with:
           name: Ad-Overlay-Studio-Desktop-Dev
           path: ptr-release/*.exe
+          if-no-files-found: error
+      - name: Upload HTML development ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-HTML-Dev
+          path: ptr-release/*.zip
           if-no-files-found: error
       - name: Publish opt-in PTR prerelease
         shell: bash
