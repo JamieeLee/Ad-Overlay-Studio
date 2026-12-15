@@ -5,8 +5,12 @@ const fs=require('node:fs/promises');
 const {pathToFileURL}=require('node:url');
 const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
+const {feedFor}=require('./update-channel.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false;
+let updateChannel=/-ptr\./.test(app.getVersion())?'ptr':'release';
+const channelFile=()=>path.join(app.getPath('userData'),'update-channel.json');
+async function loadChannel(){try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(['release','ptr'].includes(v))updateChannel=v}catch{}}
 let status={kind:'idle',message:'Check GitHub for updates.'};
 const publish=s=>{status=s;if(win&&!win.isDestroyed())win.webContents.send('studio:update',s)};
 const safeError=()=>publish({kind:'error',message:'Could not check or download a desktop update. Try again later or open GitHub Releases.'});
@@ -35,8 +39,14 @@ function register(){
  handler('read',id=>store.read(id));handler('write',(id,t)=>store.write(id,t));
  handler('child',(id,n,c)=>store.child(id,n,c===true));handler('list',id=>store.list(id));
  handler('same',(a,b)=>store.same(a,b));handler('relative',(a,b)=>store.relative(a,b));
- handler('update-status',()=>status);
- handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
+ handler('update-status',()=>({...status,channel:updateChannel}));
+ handler('update-channel',async channel=>{
+  if(!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
+  if(checking||downloading||ready)throw Error('Finish the current update first.');
+  await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
+  publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
+ });
+ handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
  handler('update-download',async()=>{if(status.kind!=='available'||downloading||ready)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{await autoUpdater.downloadUpdate()}catch{safeError()}finally{downloading=false}return status});
  handler('update-install',()=>{if(!ready)throw Error('No downloaded update.');autoUpdater.quitAndInstall(false,true);return true});
 }
@@ -62,7 +72,7 @@ if(!app.requestSingleInstanceLock())app.quit();else{
  app.whenReady().then(async()=>{
   app.setAppUserModelId('io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();register();configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>app.quit());
 }
