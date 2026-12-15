@@ -3,9 +3,6 @@
  const panel=el('desktopUpdate'),message=el('desktopUpdateMessage'),action=el('desktopUpdateAction'),check=el('desktopUpdateCheck');
  panel.hidden=false;
  const channel=el('desktopChannel');
- // Intentional desktop-only update-test marker. Remove after first PTR install is confirmed.
- const heading=document.querySelector('header h1');
- if(heading)heading.innerHTML='Ad Overaly <em>Studio</em>';
  let savedChannel='release';
  let current={kind:'idle'},restartWhenReady=false,installing=false;
  native.version().then(v=>el('desktopVersion').textContent='v'+v).catch(()=>{});
