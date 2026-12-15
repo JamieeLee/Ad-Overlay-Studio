@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ad overlay setup · Jamie Linux</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ad overlay studio · Jamie Linux</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101015;color:#f8f8fd;font:18px/1.45 system-ui,sans-serif;color-scheme:dark}
 main{width:min(860px,94%);margin:4vh auto}article{padding:clamp(16px,4vw,32px);margin:18px 0;background:#1b1b25;border:1px solid #353543;border-radius:16px}
@@ -27,47 +27,87 @@ fieldset{border:1px solid #48485d;border-radius:12px;margin:16px 0;padding:14px;
 legend{font-weight:700;color:#d8cbff;padding:0 8px}
 #upgradeLink,#offline{color:#bbffeb;font-weight:bold}
 @media(max-height:620px){#live{position:static}}
+.fx{white-space:pre;display:inline-block;line-height:1.15;isolation:isolate;font-variant-numeric:tabular-nums}
+.fx::before,.fx::after{position:absolute;inset:0;pointer-events:none;content:attr(data-ink);text-shadow:none;-webkit-text-stroke:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:var(--paint);background-repeat:repeat; background-size:var(--spread,100% 100%)}
+.fx.flow::before{animation:river var(--pace) linear infinite}
+.fx::after{content:none}
+.fx.shine::after{content:attr(data-ink);background-image:linear-gradient(110deg,transparent 41%,#ffffff44 46%,#fff 50%,#ffffff44 54%,transparent 59%);background-size:300% 100%;background-repeat:no-repeat;animation:glint var(--pace) ease-in-out infinite}
+.fx.scan::after{content:attr(data-ink);background-image:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 4px)}
+.fx.dots::after{content:attr(data-ink);background-image:radial-gradient(#40144780 20%,transparent 25%);background-size:.062em .062em}
+.fx.pulse::before{animation:breathe var(--pace) ease-in-out infinite}
+.fx.flow.pulse::before{animation:river var(--pace) linear infinite,breathe 3s ease-in-out infinite}
+.fx .mote{display:block;position:absolute;line-height:1;font:normal 0.16em Arial,sans-serif;-webkit-text-stroke:0;pointer-events:none;letter-spacing:0;text-shadow:0 0 .4em currentColor;animation:drift 2.6s ease-out infinite both}
+.fx .spark{animation-name:twinkle}
+.fx .snow{animation-name:fall}
+@keyframes river{from{background-position:0 0}to{background-position:200% 0}}
+@keyframes glint{0%,28%{background-position:100% 0}85%,100%{background-position:0 0}}
+@keyframes breathe{0%,100%{filter:brightness(.88)}50%{filter:brightness(1.6) drop-shadow(0 0 .04em var(--halo))}}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.1) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
+@keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(3em,-6em) scale(.3)}}
+@keyframes fall{0%{opacity:0;transform:translate(0,-3em)}25%{opacity:1}100%{opacity:0;transform:translate(2em,5em) rotate(150deg)}}
+.fx::before,.fx::after{z-index:1;padding:.18em .25em;inset:-.18em -.25em;line-height:inherit;background-origin:content-box;}
+.fx::after{z-index:2}
+.fx .mote{z-index:3}
+body{background:radial-gradient(ellipse at 15% 0%,#241f40,transparent 45%),#0c0d14;font-size:17px}
+main{width:min(1180px,95%);margin:26px auto 90px}
+header small{font:700 13px monospace;color:#7debd1;letter-spacing:1.4px}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.055em}em{color:#b099fd;font-weight:450}
+#live{top:0;background:#121320;border:1px solid #484361;border-radius:18px;padding:10px 14px 6px;box-shadow:0 14px 28px #0004}
+.bar,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.actions{justify-content:center;margin-top:6px}
+.actions button{margin:3px 0;padding:8px 16px;font-size:16px}
+#lookTitle{font-size:20px;color:#dfd5ff}
+#stage{height:clamp(116px,18vh,220px);border-color:#353452}
+#work{display:grid;grid-template-columns: .94fr 1.06fr;gap:16px;margin-top:16px}
+section,article,main>details{padding:20px;background:#191b28;border:1px solid #343647;border-radius:16px;min-width:0}
+button,.action{font-size:16px;background:#7650d8}
+.actions button:first-child{background:#85f1d6;color:#0e1822;border:none}
+#gallery{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#242638;text-align:left;border:1px solid #42455d;margin:0;padding:10px;display:flex;align-items:center;gap:10px}
+.tile span{display:block;width:30px;height:32px;flex-shrink:0;border-radius:7px;box-shadow:inset 0 0 0 1px #ffffff30}
+.tile[aria-pressed=true]{border-color:#90ffe1;background:#284448;color:#c6fff2}
+summary{margin:0;color:#d1c0ff;font-weight:650}
+details{padding:12px 0;border-top:1px solid #42435a;margin-top:10px}
+details[open] summary{margin-bottom:12px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:0 10px}
+input,select{padding:9px;border-color:#4b4d63}
+#vars button{font-size:14px;background:#2a2d41;padding:5px 9px}
+#now{position:absolute;top:28px;left:24px;font-weight:650;letter-spacing:1px}
+#preview{background:#0d0d17}
+#exit{z-index:4}
+#preview[hidden]{display:none}
+@media(max-width:900px){#work{grid-template-columns:1fr}.tile{font-size:14px}.actions button{font-size:14px;padding:6px}}
+@media(max-width:480px){#gallery{grid-template-columns:1fr}#live{position:static}}
 </style>
 <main>
-<small>JAMIE LINUX &nbsp; / &nbsp; TWITCH + OBS &nbsp; / &nbsp; 2.5</small>
-<h1>Ad overlay setup</h1>
-<p>First setup? Style your text, then request a code in step 2. Keep the OBS Scroll filter off.</p>
-<article>
-<h2>1 &nbsp; Set up your ticker</h2><details><summary>Already paired? Load and save your OBS source</summary>
-<p>Choose Twitch_Ad_Source.html first to load your current settings. Edit the ticker below, then save over the same file. If you sync files, wait for the sync to finish. Refresh the source in OBS once.</p>
-<input type="file" id="upgrade" accept=".html"><a hidden id="upgradeLink" download="Twitch_Ad_Source.html">Save current edits without test</a><p><a hidden id="offline" download="Twitch_Ad_Source.html">Save current edits + one 10s OBS test</a></p>
+<header><small>JAMIE LINUX &nbsp; / &nbsp; TWITCH + OBS &nbsp; / &nbsp; 2.6</small>
+<h1>Ad overlay <em>studio</em></h1></header>
+<div id="edit">
+<div id="live">
+<div class="bar"><strong id="lookTitle"></strong><select style="max-width:55%" aria-label="Preview background" id="back"><option value="radial-gradient(ellipse at 40% 70%,#252446,#0a0c17)">Midnight</option><option value="#eeeeec">Daylight</option><option value="#5d7057">Forest</option><option value="#777">Neutral</option><option value="#000">Black</option></select></div>
+<div id="stage"><div id="sampleDim"></div><span id="sample"></span></div>
+<div class="actions"><button onclick="showDemo()">▶ Play all 16</button><button class="alt" onclick="shuffle()">Shuffle</button><button class="alt" onclick="previewAd(10)">Preview 10s</button><button class="alt" onclick="previewAd(60)">60s</button></div>
+</div>
+<div id="work"><section>
+<h2>Pick a look</h2>
+<div id="gallery"></div>
+<details><summary>Share or load a theme</summary>
+<a class="action" id="export" href="#" onclick="exportLook()" download="Ticker_Theme.json">Export theme</a>
+<label>Import theme<input id="theme" type="file" accept=".json"></label><p id="themeNote">Theme files contain your message and design only.</p></details>
+</section><section>
+<h2>Make it yours</h2>
+<label>Message<input id="message" value="ADS IN PROGRESS" maxlength="180"></label>
+<div id="vars"><button onclick="insertVar('remaining')">+ Time left</button><button onclick="insertVar('duration')">+ Duration</button><button onclick="insertVar('channel')">+ Channel</button></div>
+<div class="grid"><label>Text size (px)<input type="number" min="12" max="500" id="size" value="110"></label>
+<label>Target seconds per pass<input type="number" min="2" max="300" id="speed" value="50"></label>
+</div><details open><summary>Finish & motion</summary><div class="grid"><label>Fill<select id="fill"><option value="solid">Solid</option><option value="gradient">Three colors</option><option value="flow">Animated gradient</option><option value="metal">Polished metal</option><option value="spectrum">Rainbow</option><option value="fire">Flame</option></select></label><label>Text color<input id="color" type="color" value="#ffffff"></label><label>Middle color<input type="color" id="mid"></label><label>End color<input type="color" id="end"></label><label>Gradient angle (°)<input type="number" min="0" max="360" id="angle"></label><label>Surface<select id="finish"><option value="none">Plain</option><option value="shine">Light sweep</option><option value="dots">Comic dots</option><option value="scan">CRT scanlines</option></select></label><label>Particles<select id="particles"><option value="none">None</option><option value="spark">Sparkles</option><option value="embers">Embers</option><option value="snow">Snow</option></select></label><label>Neon pulse<select id="pulse"><option value="off">Off</option><option value="on">On</option></select></label><label>Effect cycle (s)<input type="number" min="0" max="20" id="pace"></label></div></details><details ><summary>3D depth, outline & glow</summary><div class="grid"><label>Depth (px)<input type="number" min="0" max="16" id="depth"></label><label>Side color<input type="color" id="side"></label><label>Outer rim (px)<input type="number" min="0" max="6" id="rim"></label><label>Rim color<input type="color" id="rimColor"></label><label>Outline color<input type="color" id="outline" value="#000000"></label><label>Outline width (px)<input type="number" id="stroke" min="0" max="12" value="0"></label><label>Glow color<input type="color" id="light" value="#9a70ff"></label><label>Glow radius (px)<input type="number" id="glow" min="0" max="36" value="0"></label></div></details><details ><summary>Drop shadow</summary><div class="grid"><label>Color<input type="color" id="shadow" value="#000000"></label><label>Opacity (%)<input type="number" id="opacity" min="0" max="100" value="100"></label><label>Blur (px)<input type="number" id="blur" min="0" max="32" value="8"></label><label>Horizontal offset (px)<input type="number" id="dx" min="-24" max="24" value="0"></label><label>Vertical offset (px)<input type="number" id="dy" min="-24" max="24" value="3"></label></div></details><details ><summary>Font & spacing</summary><div class="grid"><label>Font<select id="font"><option>Arial</option><option>Arial Black</option><option>Impact</option><option>Verdana</option><option>Trebuchet MS</option><option>Segoe UI</option><option>Georgia</option><option>Consolas</option></select></label><label>Style<select id="slant"><option value="normal">Normal</option><option value="italic">Italic</option></select></label><label>Letter spacing (px)<input type="number" id="tracking" min="-4" max="24" value="0"></label><label>Font weight<select id="weight"><option value="700">Bold</option><option value="400">Regular</option><option value="900">Heavy</option></select></label>
+<label>Dim background (%)<input type="number" min="0" max="100" id="dim" value="0"></label>
+</div></details></section></div>
+</div>
+<article><h2>Use your current OBS source</h2>
+<p>Load your private source first. This restores its design. Pick a preset, save over the original file, then refresh OBS. Keep the OBS Scroll filter off.</p><input type="file" id="upgrade" accept=".html"><a hidden id="upgradeLink" download="Twitch_Ad_Source.html">Save current edits without test</a><p><a hidden id="offline" download="Twitch_Ad_Source.html">Save current edits + one 10s OBS test</a></p>
 <p>Optional offline test. Save over the existing source, sync and refresh in OBS within 15 minutes. This plays once, even without the OBS WebSocket server. Stay off stream while testing.</p>
 <p id="upgradeReport"></p>
-</details>
-<div id="live"><div id="stage"><div id="sampleDim"></div><span id="sample"></span></div>
-<label>Preview background <select id="back"><option value="#242335">Dark</option><option value="#dfe7ee">Light</option><option value="#728266">Olive</option><option value="#888888">Gray</option></select></label> <small> · Scaled to fit</small></div>
-<p>Try a style, then adjust it below.</p><button class="alt" onclick="preset('classic')">Original</button><button class="alt" onclick="preset('contrast')">High contrast</button><button class="alt" onclick="preset('neon')">Neon</button><button class="alt" onclick="preset('comic')">Comic</button><button class="alt" onclick="preset('ice')">Ice</button>
-<label>Message<input id="message" value="ADS IN PROGRESS" maxlength="180"></label>
-<div class="grid">
-<label>Text size (px)<input type="number" min="12" max="500" id="size" value="110"></label>
-<label>Target seconds per pass<input type="number" min="2" max="300" id="speed" value="50"></label>
-<label>Font<select id="font"><option>Arial</option><option>Arial Black</option><option>Impact</option><option>Verdana</option><option>Trebuchet MS</option><option>Segoe UI</option><option>Georgia</option><option>Consolas</option></select></label><label>Style<select id="slant"><option value="normal">Normal</option><option value="italic">Italic</option></select></label><label>Letter spacing (px)<input type="number" id="tracking" min="-4" max="24" value="0"></label><label>Text color<input id="color" type="color" value="#ffffff"></label>
-<label>Font weight<select id="weight"><option value="700">Bold</option><option value="400">Regular</option><option value="900">Heavy</option></select></label>
-<label>Dim background (%)<input type="number" min="0" max="100" id="dim" value="0"></label>
-</div>
-<fieldset><legend>Drop shadow</legend><div class="grid"><label>Color<input type="color" id="shadow" value="#000000"></label><label>Opacity (%)<input type="number" id="opacity" min="0" max="100" value="100"></label><label>Blur (px)<input type="number" id="blur" min="0" max="32" value="8"></label><label>Horizontal offset (px)<input type="number" id="dx" min="-24" max="24" value="0"></label><label>Vertical offset (px)<input type="number" id="dy" min="-24" max="24" value="3"></label></div></fieldset><fieldset><legend>Outline & glow</legend><div class="grid"><label>Outline color<input type="color" id="outline" value="#000000"></label><label>Outline width (px)<input type="number" id="stroke" min="0" max="12" value="0"></label><label>Glow color<input type="color" id="light" value="#9a70ff"></label><label>Glow radius (px)<input type="number" id="glow" min="0" max="36" value="0"></label></div></fieldset><p>Each break uses the nearest whole number of passes. A 30-second break with a 50-second target gets one 30-second pass.</p>
-<button class="alt" onclick="previewAd(10)">Browser preview 10s</button><button class="alt" onclick="previewAd(60)">Browser preview 60s</button>
-</article>
-<article>
-<h2>2 &nbsp; Create your private source</h2>
-<p>Use a public app from the <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">Twitch developer console</a>. Never enter a client secret.</p>
-<div class="grid"><label>Public Client ID<input id="client" autocomplete="off"></label><label>Channel to verify (optional)<input id="channel" placeholder="yourchannel"></label></div>
-<button id="create" onclick="createSource()">Request pairing code</button>
-<div id="state" role="status"></div>
-<div id="steps" hidden>
-<h2>3 &nbsp; Add the file to OBS while offline</h2>
-<a id="save" class="action" download="Twitch_Ad_Source.html">Save Twitch_Ad_Source.html</a>
-<p>Save it in a permanent folder. In OBS, select Browser → Local file and choose the saved file. Keep the source active. Do not share this file.</p>
-<h2>4 &nbsp; Approve the code</h2>
-<div id="code"></div>
-<a class="action" id="approve" rel="noopener noreferrer" target="_blank">Approve on Twitch ↗</a>
-<p>Or enter the code at twitch.tv/activate. Check the broadcaster account. Wait for the connection message in OBS, then close this page and the Twitch tab.</p>
-</div>
 </article>
 <article>
 <h2>Optional · Test in OBS</h2>
@@ -78,14 +118,30 @@ legend{font-weight:700;color:#d8cbff;padding:0 8px}
 <label>OBS WebSocket password<input type="password" id="password" autocomplete="off"></label></div></details>
 <p>127.0.0.1 always points to the computer running this page. If OBS is on your other PC, use that PC’s LAN address.</p>
 <button class="alt" onclick="sendOBS(null)">Check connection</button>
-<button onclick="sendOBS(10)">Test in OBS · 10s</button><button onclick="sendOBS(60)">Test in OBS · 60s</button><button class="alt" onclick="sendOBS(0)">Stop test</button>
+<button onclick="sendOBS(10)">Test in OBS · 10s</button><button onclick="sendOBS(60)">Test in OBS · 60s</button><button onclick="sendOBS(96)">Play all 16 in OBS</button><button class="alt" onclick="sendOBS(0)">Stop test</button>
 <p id="obsState" role="status">Tests use the settings above temporarily. Close this page after testing.</p>
 </article>
-<article><small>Only the OBS source requests and stores Twitch tokens. This page cannot read the connection status inside OBS.</small></article>
+<details><summary>First time here? Pair a Twitch account</summary><article>
+<h2>Create your private source</h2>
+<p>Use a public app from the <a href="https://dev.twitch.tv/console/apps" target="_blank" rel="noopener">Twitch developer console</a>. Never enter a client secret.</p>
+<div class="grid"><label>Public Client ID<input id="client" autocomplete="off"></label><label>Channel to verify (optional)<input id="channel" placeholder="yourchannel"></label></div>
+<button id="create" onclick="createSource()">Request pairing code</button>
+<div id="state" role="status"></div>
+<div id="steps" hidden>
+<h2>Add the file to OBS while offline</h2>
+<a id="save" class="action" download="Twitch_Ad_Source.html">Save Twitch_Ad_Source.html</a>
+<p>Save it in a permanent folder. In OBS, select Browser → Local file and choose the saved file. Keep the source active. Do not share this file.</p>
+<h2>Approve the code</h2>
+<div id="code"></div>
+<a class="action" id="approve" rel="noopener noreferrer" target="_blank">Approve on Twitch ↗</a>
+<p>Or enter the code at twitch.tv/activate. Check the broadcaster account. Wait for the connection message in OBS, then close this page and the Twitch tab.</p>
+</div>
+</article>
+</details>
 </main>
-<div id="preview" hidden><div id="shade"></div><span id="marquee"></span><button id="exit" onclick="closePreview()">Close preview · Esc</button></div>
+<div id="preview" hidden><div id="shade"></div><span id="marquee"></span><div id="now"></div><button id="exit" onclick="closePreview()">Close preview · Esc</button></div>
 <script>
-const template="\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003ctitle>Twitch Ads In Progress - OBS Browser Source\u003c/title>\n\u003cstyle>\nhtml,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}\n#adSurface{display:none;position:absolute;inset:0;overflow:hidden}\n#adsDim{display:none;position:absolute;inset:0;background:rgba(0,0,0,.65);pointer-events:none}\n#marquee{position:absolute;left:0;top:50%;white-space:nowrap;width:max-content;font-family:Arial,sans-serif;line-height:1;text-shadow:0 3px 8px #000;pointer-events:none;transform:translate3d(calc(100vw + 24px),-50%,0);will-change:transform}\n@keyframes crossScreen{\n from{transform:translate3d(calc(100vw + 24px),-50%,0)}\n to{transform:translate3d(calc(-100% - 24px),-50%,0)}\n}\n#status{position:fixed;bottom:4%;left:5%;background:#181423;color:white;font:24px Arial;padding:14px;border-radius:8px;display:none}\n\u003c/style>\u003c/head>\u003cbody>\n\u003cdiv id=\"adsDim\">\u003c/div>\n\u003cdiv id=\"adSurface\">\n\u003cspan id=\"marquee\">\u003c/span>\u003c/div>\n\u003cdiv id=\"status\">\u003c/div>\n\u003cscript>\nconst ticket=__TICKET__;\nconst CONFIG=__CONFIG__;\nconst SCOPE=\"channel:read:ads\";\nconst KEY_ACTIVE_AD=\"jamie.ad.\"+ticket.id;\nconst key=\"jamie.oauth.\"+ticket.id;\nlet activeAdStartedAt=0,hideTimer;\nconst ads=document.getElementById(\"adSurface\");\nconst adsDim=document.getElementById(\"adsDim\");\n\nconst defaults={font:\"Arial\",slant:\"normal\",tracking:0,shadow:\"#000000\",opacity:100,dx:0,dy:3,blur:8,outline:\"#000000\",stroke:0,light:\"#9a70ff\",glow:0};\nfunction effects(input={}){\n const f={...defaults};\n for(const k of [\"shadow\",\"outline\",\"light\"])if(/^#[a-f0-9]{6}$/i.test(input[k]))f[k]=input[k];\n for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36]})){\n  if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));\n }\n if([\"Arial\",\"Arial Black\",\"Impact\",\"Verdana\",\"Trebuchet MS\",\"Segoe UI\",\"Georgia\",\"Consolas\"].includes(input.font))f.font=input.font;\n if(input.slant===\"italic\")f.slant=\"italic\";\n return f;\n}\nfunction setType(line,c){\n const f=effects(c.fx),layers=[];\n if(f.glow)layers.push(\"0 0 \"+Math.ceil(f.glow/3)+\"px \"+f.light,\"0 0 \"+f.glow+\"px \"+f.light);\n if(f.opacity)layers.push(f.dx+\"px \"+f.dy+\"px \"+f.blur+\"px \"+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,\"0\"));\n line.textContent=c.message;\n Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:c.textColor,fontFamily:'\"'+f.font+'\",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+\"px\",textShadow:layers.join(\",\")||\"none\",webkitTextStroke:f.stroke+\"px \"+f.outline,paintOrder:\"stroke fill\"});\n}\nfunction stopTicker(){\n document.getElementById(\"marquee\").style.animation=\"none\";\n}\nfunction playTicker(line,c,total){\n stopTicker();\n setType(line,c);\n const passes=Math.max(1,Math.round(total/c.seconds));\n void line.offsetWidth;\n line.style.animation=\"crossScreen \"+(total/passes)+\"s linear \"+passes+\" both\";\n}\nfunction applyConfig(){\n adsDim.style.background=\"rgba(0,0,0,\"+CONFIG.dimOpacity+\")\";\n}\nfunction startTicker(total){\n playTicker(document.getElementById(\"marquee\"),CONFIG,total);\n}\nlet testing=false;\nconst original={...CONFIG,fx:effects(CONFIG.fx)};\nfunction restoreDesign(){testing=false;Object.assign(CONFIG,original);applyConfig()}\nfunction testEvent(seconds,event){\n if(activeAdStartedAt)return;\n if(!seconds){if(testing)hideAds();return}\n restoreDesign();\n let d=event.detail;\n if(typeof d===\"string\"){try{d=JSON.parse(d)}catch{d=null}}\n const c=d?.design;\n if(c&&typeof c.message===\"string\"&&/^#[a-f0-9]{6}$/i.test(c.textColor)&&\n /^\\d{1,3}px$/.test(c.textSize)&&[\"400\",\"700\",\"900\"].includes(c.textWeight)&&\n Number.isFinite(c.seconds)&&c.seconds>=2&&c.seconds\u003c=300&&Number.isFinite(c.dimOpacity)){\n  Object.assign(CONFIG,{fx:effects(c.fx),message:c.message.slice(0,180),textColor:c.textColor,textSize:c.textSize,textWeight:c.textWeight,seconds:c.seconds,dimOpacity:Math.min(1,Math.max(0,c.dimOpacity))});\n  applyConfig();\n }\n testing=true;showAds(seconds);\n}\nfor(const seconds of [0,10,60]){\n window.addEventListener(\"JamieLinuxOverlayTestV1_\"+seconds,e=>testEvent(seconds,e));\n}\n\nfunction showAds(seconds, options={}){\n  seconds=Math.max(0.01,Number(seconds)||1);\n  clearTimeout(hideTimer);\n  const startedAt=Number(options.startedAt)||Date.now();\n  const persist=options.persist===true;\n  activeAdStartedAt=persist ? startedAt : 0;\n  if(persist){\n    if(testing)restoreDesign();\n    // One compact record only: the latest known ad break, not a growing log.\n    localStorage.setItem(KEY_ACTIVE_AD,JSON.stringify({startedAt,durationSeconds:Number(options.storedDurationSeconds)||seconds}));\n  }\n  ads.style.display=\"block\";\n  adsDim.style.display=CONFIG.dimBackground?\"block\":\"none\";\n  startTicker(seconds);\n  hideTimer=setTimeout(()=>hideAds({clearSavedAd:persist,expectedStartedAt:startedAt}),seconds*1000);\n}\n\nfunction hideAds(options={}){\n  clearTimeout(hideTimer);\n  stopTicker();\n  if(testing)restoreDesign();\n  ads.style.display=\"none\";\n  adsDim.style.display=\"none\";\n  if(options.clearSavedAd){\n    try{\n      const saved=JSON.parse(localStorage.getItem(KEY_ACTIVE_AD)||\"null\");\n      // Don't clear a newer ad record if events overlap or timers race.\n      if(saved && Number(saved.startedAt)===Number(options.expectedStartedAt)){\n        localStorage.removeItem(KEY_ACTIVE_AD);\n      }\n    }catch(e){localStorage.removeItem(KEY_ACTIVE_AD);}\n    if(activeAdStartedAt===Number(options.expectedStartedAt)) activeAdStartedAt=0;\n  }\n}\n\nfunction recoverSavedAd(){\n  try{\n    const saved=JSON.parse(localStorage.getItem(KEY_ACTIVE_AD)||\"null\");\n    if(!saved) return;\n    const startedAt=Number(saved.startedAt);\n    const durationSeconds=Number(saved.durationSeconds);\n    if(!Number.isFinite(startedAt)||startedAt\u003c=0||!Number.isFinite(durationSeconds)||durationSeconds\u003c=0){\n      localStorage.removeItem(KEY_ACTIVE_AD);\n      return;\n    }\n    const remaining=durationSeconds-(Date.now()-startedAt)/1000;\n    if(remaining>0){\n      // Restore only the remaining time; never restart the full ad duration.\n      if(activeAdStartedAt!==startedAt || ads.style.display!==\"block\"){\n        setOverlayStatus(\"Restored ad indicator (about \"+Math.ceil(remaining)+\"s remaining)\");\n        showAds(remaining,{startedAt,persist:true,storedDurationSeconds:durationSeconds});\n      }\n    }else{\n      localStorage.removeItem(KEY_ACTIVE_AD);\n      if(activeAdStartedAt===startedAt) hideAds();\n    }\n  }catch(e){\n    console.warn(\"[Twitch Ads] Could not recover saved ad state\",e);\n    localStorage.removeItem(KEY_ACTIVE_AD);\n  }\n}\n\n\nfunction setOverlayStatus(text,visible=false){\n console.log(\"[Ad overlay] \"+text);\n const box=document.getElementById(\"status\");\n box.textContent=text;box.style.display=visible?\"block\":\"none\";\n}\n\napplyConfig();\nconst sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));\nlet saved={},session,renewTimer,watchdog,epoch=0,first=false,backoff=5000;\nclass SetupError extends Error{}\nasync function api(path,params,headers={}){\n const options={headers,signal:AbortSignal.timeout(18000)};\n if(params) Object.assign(options,{method:\"POST\",body:new URLSearchParams({client_id:ticket.client,...params})});\n const r=await fetch(\"https://id.twitch.tv/oauth2/\"+path,options);\n if(r.status===429||r.status>=500)throw Error(\"Twitch unavailable\");\n return {ok:r.ok,data:await r.json(),status:r.status};\n}\nfunction store(t){\n if(!t.access_token)throw new SetupError(\"Missing Twitch grant.\");\n saved={access:t.access_token,refresh:t.refresh_token||saved.refresh||\"\"};\n try{localStorage.setItem(key,JSON.stringify(saved))}catch{throw new SetupError(\"Enable OBS browser storage.\")}\n}\nasync function redeem(){\n let delay=1000*Math.max(5,ticket.interval);\n setOverlayStatus(\"Waiting for Twitch approval in your browser\u2026\",true);\n while(Date.now()+delay\u003cticket.expires){\n  await sleep(delay);\n  const r=await api(\"token\",{device_code:ticket.device,grant_type:\"urn:ietf:params:oauth:grant-type:device_code\",scopes:SCOPE});\n  if(r.ok){store(r.data);first=true;return}\n  const why=r.data.message||r.data.error;\n  if(why===\"authorization_pending\")continue;\n  if(why===\"slow_down\"){delay+=5000;continue}\n  break;\n }\n throw new SetupError(\"Pairing expired, denied or already used.\");\n}\nasync function auth(){\n if(!saved.access&&!saved.refresh)await redeem();\n for(let attempt=0;attempt\u003c2;attempt++){\n  if(saved.access){\n   const r=await api(\"validate\",null,{Authorization:\"OAuth \"+saved.access});\n   if(r.ok){\n    const u=r.data;\n    if(u.client_id!==ticket.client||!u.user_id||!u.scopes?.includes(SCOPE))throw new SetupError(\"Missing Twitch permission.\");\n    if(ticket.channel&&u.login?.toLowerCase()!==ticket.channel){\n      localStorage.removeItem(key);throw new SetupError(\"Wrong broadcaster account.\");\n    }\n    return u;\n   }\n   if(r.status!==401)throw Error(\"Validation unavailable\");\n  }\n  if(attempt||!saved.refresh)break;\n  const r=await api(\"token\",{grant_type:\"refresh_token\",refresh_token:saved.refresh});\n  if(!r.ok)break;\n  store(r.data);\n }\n throw new SetupError(\"Twitch login expired.\");\n}\nfunction closeSocket(sock){\n if(sock){sock.onmessage=sock.onclose=null;sock.close()}\n}\nlet pending;\nfunction fail(g,err){\n if(g!==epoch)return;\n epoch++;clearTimeout(watchdog);clearTimeout(renewTimer);\n closeSocket(pending);closeSocket(session);pending=session=null;\n if(err instanceof SetupError){\n  setOverlayStatus(err.message+\" Generate a new source in Setup.html.\",first||!saved.access||Date.now()\u003cticket.expires);\n  return;\n }\n setOverlayStatus(\"Retrying Twitch connection\u2026\",first||!saved.access);\n setTimeout(start,backoff);backoff=Math.min(60000,backoff*2);\n}\nasync function subscribe(id,user){\n const r=await fetch(\"https://api.twitch.tv/helix/eventsub/subscriptions\",{\n method:\"POST\",signal:AbortSignal.timeout(10000),\n headers:{\"Client-Id\":ticket.client,Authorization:\"Bearer \"+saved.access,\"Content-Type\":\"application/json\"},\n body:JSON.stringify({type:\"channel.ad_break.begin\",version:\"1\",condition:{broadcaster_user_id:user.user_id},transport:{method:\"websocket\",session_id:id}})});\n if(r.status===403||r.status===400)throw new SetupError(\"Ad subscription refused.\");\n if(!r.ok)throw Error(\"Subscription unavailable\");\n}\nfunction connect(g,user,url=\"wss://eventsub.wss.twitch.tv/ws?keepalive_timeout_seconds=30\"){\n const socket=pending=new WebSocket(url);\n const timeout=setTimeout(()=>{if(pending===socket)fail(g,Error(\"Welcome timeout\"))},15000);\n socket.onclose=()=>{if(socket===pending||!pending)fail(g,Error(\"Closed\"))};\n socket.onmessage=async e=>{\n  if(g!==epoch)return;\n  try{\n   const m=JSON.parse(e.data),t=m.metadata.message_type;\n   clearTimeout(watchdog);watchdog=setTimeout(()=>fail(g,Error(\"Timeout\")),45000);\n   if(t===\"session_welcome\"){\n    clearTimeout(timeout);\n    if(session)closeSocket(session);\n    else await subscribe(m.payload.session.id,user);\n    if(g!==epoch)return;\n    session=socket;pending=null;backoff=5000;\n    if(first){\n     first=false;setOverlayStatus(\"Connected to @\"+user.login+\" \u00b7 Listening for ads\",true);\n     setTimeout(()=>{if(g===epoch)setOverlayStatus(\"Listening\")},6000);\n    }else setOverlayStatus(\"Listening\");\n   }else if(t===\"session_reconnect\"){\n    const u=new URL(m.payload.session.reconnect_url);\n    if(u.protocol!==\"wss:\"||!u.hostname.endsWith(\".twitch.tv\"))throw Error(\"Invalid reconnect\");\n    if(!pending)connect(g,user,u.href);\n   }else if(t===\"revocation\")throw new SetupError(\"Permission revoked.\");\n   else if(t===\"notification\"&&m.metadata.subscription_type===\"channel.ad_break.begin\"){\n    const ad=m.payload.event,seconds=Number(ad.duration_seconds),startedAt=Date.parse(ad.started_at)||Date.now();\n    const left=seconds-(Date.now()-startedAt)/1000;\n    if(left>0&&startedAt!==activeAdStartedAt)showAds(left,{persist:true,startedAt,storedDurationSeconds:seconds});\n   }\n  }catch(err){fail(g,err)}\n };\n}\nasync function start(){\n const g=++epoch;\n async function check(){\n  try{await auth();if(g===epoch)renewTimer=setTimeout(check,3550000)}catch(err){fail(g,err)}\n }\n try{\n  const user=await auth();\n  if(g!==epoch)return;\n  renewTimer=setTimeout(check,3550000);\n  connect(g,user);\n }catch(err){fail(g,err)}\n}\nif(\"obsstudio\" in window||/OBS-Studio/i.test(navigator.userAgent)){\n try{\n  saved=JSON.parse(localStorage.getItem(key)||\"{}\");\n  recoverSavedAd();\n  if(ticket.once && ticket.once.expires>Date.now() && localStorage.getItem(key+\".tested\")!==ticket.once.id){\n   localStorage.setItem(key+\".tested\",ticket.once.id);\n   if(!activeAdStartedAt)testEvent(10,{});\n  }\n  start();\n }catch{setOverlayStatus(\"OBS storage unavailable. Check browser settings.\",true)}\n}else setOverlayStatus(\"Choose this file in OBS \u2192 Browser Source \u2192 Local file. Open Setup.html for setup.\",true);\n\u003c/script>\u003c/body>\u003c/html>";
+const template="\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003ctitle>Twitch Ads In Progress - OBS Browser Source\u003c/title>\n\u003cstyle>\nhtml,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}\n#adSurface{display:none;position:absolute;inset:0;overflow:hidden}\n#adsDim{display:none;position:absolute;inset:0;background:rgba(0,0,0,.65);pointer-events:none}\n#marquee{position:absolute;left:0;top:50%;white-space:nowrap;width:max-content;font-family:Arial,sans-serif;line-height:1;text-shadow:0 3px 8px #000;pointer-events:none;transform:translate3d(calc(100vw + 24px),-50%,0);will-change:transform}\n@keyframes crossScreen{\n from{transform:translate3d(calc(100vw + 24px),-50%,0)}\n to{transform:translate3d(calc(-100% - 24px),-50%,0)}\n}\n#status{position:fixed;bottom:4%;left:5%;background:#181423;color:white;font:24px Arial;padding:14px;border-radius:8px;display:none}\n.fx{white-space:pre;display:inline-block;line-height:1.15;isolation:isolate;font-variant-numeric:tabular-nums}\n.fx::before,.fx::after{position:absolute;inset:0;pointer-events:none;content:attr(data-ink);text-shadow:none;-webkit-text-stroke:0;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:var(--paint);background-repeat:repeat; background-size:var(--spread,100% 100%)}\n.fx.flow::before{animation:river var(--pace) linear infinite}\n.fx::after{content:none}\n.fx.shine::after{content:attr(data-ink);background-image:linear-gradient(110deg,transparent 41%,#ffffff44 46%,#fff 50%,#ffffff44 54%,transparent 59%);background-size:300% 100%;background-repeat:no-repeat;animation:glint var(--pace) ease-in-out infinite}\n.fx.scan::after{content:attr(data-ink);background-image:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 4px)}\n.fx.dots::after{content:attr(data-ink);background-image:radial-gradient(#40144780 20%,transparent 25%);background-size:.062em .062em}\n.fx.pulse::before{animation:breathe var(--pace) ease-in-out infinite}\n.fx.flow.pulse::before{animation:river var(--pace) linear infinite,breathe 3s ease-in-out infinite}\n.fx .mote{display:block;position:absolute;line-height:1;font:normal 0.16em Arial,sans-serif;-webkit-text-stroke:0;pointer-events:none;letter-spacing:0;text-shadow:0 0 .4em currentColor;animation:drift 2.6s ease-out infinite both}\n.fx .spark{animation-name:twinkle}\n.fx .snow{animation-name:fall}\n@keyframes river{from{background-position:0 0}to{background-position:200% 0}}\n@keyframes glint{0%,28%{background-position:100% 0}85%,100%{background-position:0 0}}\n@keyframes breathe{0%,100%{filter:brightness(.88)}50%{filter:brightness(1.6) drop-shadow(0 0 .04em var(--halo))}}\n@keyframes twinkle{0%,100%{opacity:0;transform:scale(.1) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}\n@keyframes drift{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(3em,-6em) scale(.3)}}\n@keyframes fall{0%{opacity:0;transform:translate(0,-3em)}25%{opacity:1}100%{opacity:0;transform:translate(2em,5em) rotate(150deg)}}\n.fx::before,.fx::after{z-index:1;padding:.18em .25em;inset:-.18em -.25em;line-height:inherit;background-origin:content-box;}\n.fx::after{z-index:2}\n.fx .mote{z-index:3}\n\u003c/style>\u003c/head>\u003cbody>\n\u003cdiv id=\"adsDim\">\u003c/div>\n\u003cdiv id=\"adSurface\">\n\u003cspan id=\"marquee\">\u003c/span>\u003c/div>\n\u003cdiv id=\"status\">\u003c/div>\n\u003cscript>\nconst ticket=__TICKET__;\nconst CONFIG=__CONFIG__;\nconst SCOPE=\"channel:read:ads\";\nconst KEY_ACTIVE_AD=\"jamie.ad.\"+ticket.id;\nconst key=\"jamie.oauth.\"+ticket.id;\nlet activeAdStartedAt=0,hideTimer;\nconst ads=document.getElementById(\"adSurface\");\nconst adsDim=document.getElementById(\"adsDim\");\n\nconst defaults={font:\"Arial\",slant:\"normal\",tracking:0,shadow:\"#000000\",opacity:100,dx:0,dy:3,blur:8,outline:\"#000000\",stroke:0,light:\"#9a70ff\",glow:0,fill:\"solid\",mid:\"#ff73e2\",end:\"#59dcff\",angle:90,finish:\"none\",pace:5,depth:0,side:\"#361959\",rim:0,rimColor:\"#ffffff\",particles:\"none\",pulse:\"off\"};\nfunction effects(input={}){\n const f={...defaults};\n for(const k of [\"shadow\",\"outline\",\"light\",\"mid\",\"end\",\"side\",\"rimColor\"])if(/^#[a-f0-9]{6}$/i.test(input[k]))f[k]=input[k];\n for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){\n  if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));\n }\n const choices={font:[\"Arial\",\"Arial Black\",\"Impact\",\"Verdana\",\"Trebuchet MS\",\"Segoe UI\",\"Georgia\",\"Consolas\"],slant:[\"normal\",\"italic\"],fill:[\"solid\",\"gradient\",\"flow\",\"metal\",\"spectrum\",\"fire\"],finish:[\"none\",\"shine\",\"scan\",\"dots\"],particles:[\"none\",\"spark\",\"embers\",\"snow\"],pulse:[\"on\",\"off\"]};\n for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];\n return f;\n}\nfunction stamp(n){\n n=Math.max(0,Math.ceil(n));\n return String(Math.floor(n/60)).padStart(2,\"0\")+\":\"+String(n%60).padStart(2,\"0\");\n}\nfunction ink(line,c,total,left,channel){\n const text=c.message.replaceAll(\"{remaining}\",stamp(left)).replaceAll(\"{duration}\",stamp(total)).replaceAll(\"{channel}\",channel||\"channel\");\n line.firstChild.nodeValue=text;\n line.dataset.ink=text;\n}\nfunction setType(line,c,total=90,channel=\"channel\",small=false){\n const f=effects(c.fx),layers=[];\n const color=/^#[a-f0-9]{6}$/i.test(c.textColor)?c.textColor:\"#ffffff\";\n const a=color,b=f.mid,d=f.end,angle=f.angle+\"deg\";\n const paints={\n solid:\"linear-gradient(\"+a+\",\"+a+\")\",\n gradient:\"linear-gradient(\"+angle+\",\"+a+\",\"+b+\",\"+d+\")\",\n flow:\"linear-gradient(90deg,\"+[a,b,d,b,a].join(\",\")+\")\",\n spectrum:\"linear-gradient(90deg,#ff4478,#ffaf3c,#ffff73,#6fffa5,#50dfff,#996fff,#ff5bda,#ff4478)\",\n metal:\"linear-gradient(180deg,\"+d+\" 5%,\"+b+\" 23%,white 38%,\"+a+\" 48%,\"+d+\" 50%,\"+b+\" 66%,white 76%,\"+d+\" 95%)\",\n fire:\"linear-gradient(0deg,\"+d+\" 6%,\"+b+\" 38%,\"+a+\" 70%,#fff 91%)\"};\n if(f.rim)for(let i=0;i\u003c12;i++){\n  const r=f.rim+f.stroke/2,t=i*Math.PI/6;\n  layers.push((r*Math.cos(t)).toFixed(2)+\"px \"+(r*Math.sin(t)).toFixed(2)+\"px 0 \"+f.rimColor);\n }\n for(let i=1;i\u003c=f.depth;i++)layers.push(i+\"px \"+i+\"px 0 \"+f.side);\n if(f.glow)layers.push(\"0 0 \"+Math.ceil(f.glow/3)+\"px \"+f.light,\"0 0 \"+f.glow+\"px \"+f.light);\n if(f.opacity)layers.push((f.dx+f.depth)+\"px \"+(f.dy+f.depth)+\"px \"+f.blur+\"px \"+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,\"0\"));\n const flow=[\"flow\",\"spectrum\"].includes(f.fill);\n line.className=[\"fx\",flow?\"flow\":\"\",f.finish,f.pulse===\"on\"?\"pulse\":\"\"].join(\" \");\n Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'\"'+f.font+'\",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+\"px\",textShadow:layers.join(\",\")||\"none\",webkitTextStroke:f.stroke+\"px \"+f.outline,paintOrder:\"stroke fill\"});\n line.style.setProperty(\"--paint\",paints[f.fill]);\n line.style.setProperty(\"--spread\",flow?\"200% 100%\":\"100% 100%\");\n line.style.setProperty(\"--pace\",f.pace+\"s\");\n line.style.setProperty(\"--halo\",f.light);\n line.replaceChildren(document.createTextNode(\"\"));\n ink(line,c,total,total,channel);\n if(small)return;\n if(f.particles!==\"none\")for(let i=0;i\u003c14;i++){\n  const star=document.createElement(\"i\");\n  star.className=\"mote \"+f.particles;\n  star.textContent=({spark:\"\u2726\",embers:\"\u2022\",snow:\"\u2744\"})[f.particles];\n  star.setAttribute(\"aria-hidden\",\"true\");\n  Object.assign(star.style,{color:i%3?f.light:\"#ffffff\",left:(2+(i*37)%95)+\"%\",top:(f.particles===\"embers\"?65+(i*19)%22:5+(i*43)%78)+\"%\",animationDelay:(-i*.73)+\"s\",animationDuration:(1.8+(i*7%11)/7)+\"s\"});\n  line.append(star);\n }\n}\nlet counter;\nfunction stopTicker(){\n clearInterval(counter);\n const line=document.getElementById(\"marquee\");\n line.style.animation=\"none\";\n line.className=\"\";\n line.replaceChildren();\n}\nfunction playTicker(line,c,total,channel=\"channel\",full=total){\n stopTicker();\n setType(line,c,full,channel);\n const passes=Math.max(1,Math.round(total/c.seconds));\n void line.offsetWidth;\n line.style.animation=\"crossScreen \"+(total/passes)+\"s linear \"+passes+\" both\";\n if(c.message.includes(\"{remaining}\")){\n  const end=Date.now()+total*1000;\n  let last;\n  function tick(){\n   const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));\n   if(remaining!==last)ink(line,c,full,remaining,channel);\n   last=remaining;\n   if(!remaining)clearInterval(counter);\n  }\n  tick();counter=setInterval(tick,200);\n }\n}\nfunction applyConfig(){\n adsDim.style.background=\"rgba(0,0,0,\"+CONFIG.dimOpacity+\")\";\n}\nfunction startTicker(total,full){\n playTicker(document.getElementById(\"marquee\"),CONFIG,total,saved.channel||ticket.channel||\"channel\",full);\n}\nconst looks={\n chrome:[\"Liquid Chrome\",\"#aedbff\",{font:\"Arial Black\",fill:\"metal\",mid:\"#539de3\",end:\"#101839\",depth:5,side:\"#1e3359\",stroke:4,outline:\"#ecfcff\",finish:\"shine\",light:\"#bdecff\",particles:\"spark\",slant:\"italic\",pace:4}],\n synth:[\"Sunset Strip\",\"#ffec8e\",{font:\"Impact\",tracking:4,slant:\"italic\",fill:\"gradient\",angle:178,mid:\"#ff459b\",end:\"#8635ff\",depth:7,side:\"#461e79\",glow:22,light:\"#ff2a88\",stroke:3,outline:\"#fff1d7\",finish:\"scan\"}],\n gold:[\"24K Gold\",\"#fff2a0\",{font:\"Georgia\",fill:\"metal\",mid:\"#efae28\",end:\"#693202\",stroke:3,outline:\"#ffe185\",depth:5,side:\"#68350c\",light:\"#ffdd68\",particles:\"spark\",finish:\"shine\",pace:4}],\n molten:[\"Molten Core\",\"#fff7a0\",{font:\"Impact\",tracking:3,fill:\"fire\",mid:\"#ff7400\",end:\"#9a1100\",depth:5,side:\"#5a1009\",glow:23,light:\"#ff6018\",particles:\"embers\",pulse:\"on\",stroke:3,outline:\"#45191a\"}],\n aurora:[\"Aurora\",\"#74fbfe\",{font:\"Trebuchet MS\",fill:\"flow\",mid:\"#a997ff\",end:\"#5affc8\",glow:24,light:\"#27ffcd\",pulse:\"on\",particles:\"spark\",pace:6,tracking:3}],\n comic:[\"Pow!\",\"#fff350\",{font:\"Impact\",slant:\"italic\",tracking:5,stroke:8,outline:\"#151122\",rim:3,rimColor:\"#fff7e3\",depth:9,side:\"#ec293c\",dx:3,dy:5,blur:0,finish:\"dots\"}],\n ice:[\"Frostbite\",\"#ffffff\",{font:\"Arial Black\",fill:\"gradient\",angle:180,mid:\"#95ebff\",end:\"#1d80fa\",particles:\"snow\",light:\"#c0f7ff\",glow:16,depth:4,side:\"#02326a\",stroke:3,outline:\"#ddffff\"}],\n vhs:[\"After Hours\",\"#ff5bda\",{font:\"Consolas\",shadow:\"#09f5fc\",dx:-5,dy:1,blur:0,depth:3,side:\"#b31752\",finish:\"scan\",slant:\"italic\",tracking:2}],\n neon:[\"Neon Pulse\",\"#fff2fd\",{light:\"#c04dff\",glow:32,tracking:3,stroke:5,outline:\"#af1eff\",blur:14,pulse:\"on\",pace:3}],\n spectrum:[\"RGB Overdrive\",\"#ff6580\",{fill:\"spectrum\",pace:3,font:\"Arial Black\",stroke:5,outline:\"#121326\",depth:5,side:\"#303157\",finish:\"shine\"}],\n toxic:[\"Toxic Spill\",\"#f2ff60\",{font:\"Impact\",fill:\"flow\",mid:\"#89ff29\",end:\"#40fc88\",stroke:4,outline:\"#103925\",light:\"#aaff22\",glow:18,particles:\"embers\",tracking:4}],\n carbon:[\"Carbon\",\"#dadfe7\",{font:\"Arial Black\",fill:\"metal\",mid:\"#747e90\",end:\"#181827\",stroke:3,outline:\"#f65935\",depth:6,side:\"#7d221b\",finish:\"shine\",pace:6}],\n vapor:[\"Bubblegum\",\"#ffa1ef\",{font:\"Arial Black\",fill:\"flow\",mid:\"#fff9fa\",end:\"#72e2ff\",outline:\"#70187e\",stroke:5,depth:5,side:\"#b835a0\",rim:2,rimColor:\"#ffeaeb\",particles:\"spark\",light:\"#ffafed\"}],\n ocean:[\"Deep Ocean\",\"#6fffe9\",{font:\"Georgia\",fill:\"gradient\",angle:170,mid:\"#23afff\",end:\"#3248c9\",light:\"#2975ff\",glow:14,stroke:2,outline:\"#84fdff\",finish:\"shine\"}],\n contrast:[\"High Contrast\",\"#ffffff\",{stroke:7,dy:6,blur:5,font:\"Arial Black\"}],\n classic:[\"Original\",\"#ffffff\",{}]\n};\nconst names=Object.keys(looks);\nlet testing=false,showcaseTimer;\nfunction showcase(event){\n if(activeAdStartedAt)return;\n let data=event.detail;\n if(typeof data===\"string\"){try{data=JSON.parse(data)}catch{return}}\n let i=0;\n function play(){\n  if(activeAdStartedAt||i>=names.length)return;\n  const [,textColor,fx]=looks[names[i++]];\n  testEvent(6,{detail:{design:{...original,...data?.design,textColor,fx,textWeight:\"700\",seconds:6}}});\n  if(i\u003cnames.length)showcaseTimer=setTimeout(play,6000);\n }\n play();\n}\nwindow.addEventListener(\"JamieLinuxOverlayTestV1_96\",showcase);\nconst original={...CONFIG,fx:effects(CONFIG.fx)};\nfunction restoreDesign(){testing=false;Object.assign(CONFIG,original);applyConfig()}\nfunction testEvent(seconds,event){\n clearTimeout(showcaseTimer);\n if(activeAdStartedAt)return;\n if(!seconds){if(testing)hideAds();return}\n restoreDesign();\n let d=event.detail;\n if(typeof d===\"string\"){try{d=JSON.parse(d)}catch{d=null}}\n const c=d?.design;\n if(c&&typeof c.message===\"string\"&&/^#[a-f0-9]{6}$/i.test(c.textColor)&&\n /^\\d{1,3}px$/.test(c.textSize)&&[\"400\",\"700\",\"900\"].includes(c.textWeight)&&\n Number.isFinite(c.seconds)&&c.seconds>=2&&c.seconds\u003c=300&&Number.isFinite(c.dimOpacity)){\n  Object.assign(CONFIG,{fx:effects(c.fx),message:c.message.slice(0,180),textColor:c.textColor,textSize:c.textSize,textWeight:c.textWeight,seconds:c.seconds,dimOpacity:Math.min(1,Math.max(0,c.dimOpacity))});\n  applyConfig();\n }\n testing=true;showAds(seconds);\n}\nfor(const seconds of [0,10,60]){\n window.addEventListener(\"JamieLinuxOverlayTestV1_\"+seconds,e=>testEvent(seconds,e));\n}\n\nfunction showAds(seconds, options={}){\n  seconds=Math.max(0.01,Number(seconds)||1);\n  clearTimeout(hideTimer);\n  const startedAt=Number(options.startedAt)||Date.now();\n  const persist=options.persist===true;\n  activeAdStartedAt=persist ? startedAt : 0;\n  if(persist){\n    clearTimeout(showcaseTimer);\n    if(testing)restoreDesign();\n    // One compact record only: the latest known ad break, not a growing log.\n    localStorage.setItem(KEY_ACTIVE_AD,JSON.stringify({startedAt,durationSeconds:Number(options.storedDurationSeconds)||seconds}));\n  }\n  ads.style.display=\"block\";\n  adsDim.style.display=CONFIG.dimBackground?\"block\":\"none\";\n  startTicker(seconds,Number(options.storedDurationSeconds)||seconds);\n  hideTimer=setTimeout(()=>hideAds({clearSavedAd:persist,expectedStartedAt:startedAt}),seconds*1000);\n}\n\nfunction hideAds(options={}){\n  clearTimeout(hideTimer);\n  stopTicker();\n  if(testing)restoreDesign();\n  ads.style.display=\"none\";\n  adsDim.style.display=\"none\";\n  if(options.clearSavedAd){\n    try{\n      const saved=JSON.parse(localStorage.getItem(KEY_ACTIVE_AD)||\"null\");\n      // Don't clear a newer ad record if events overlap or timers race.\n      if(saved && Number(saved.startedAt)===Number(options.expectedStartedAt)){\n        localStorage.removeItem(KEY_ACTIVE_AD);\n      }\n    }catch(e){localStorage.removeItem(KEY_ACTIVE_AD);}\n    if(activeAdStartedAt===Number(options.expectedStartedAt)) activeAdStartedAt=0;\n  }\n}\n\nfunction recoverSavedAd(){\n  try{\n    const saved=JSON.parse(localStorage.getItem(KEY_ACTIVE_AD)||\"null\");\n    if(!saved) return;\n    const startedAt=Number(saved.startedAt);\n    const durationSeconds=Number(saved.durationSeconds);\n    if(!Number.isFinite(startedAt)||startedAt\u003c=0||!Number.isFinite(durationSeconds)||durationSeconds\u003c=0){\n      localStorage.removeItem(KEY_ACTIVE_AD);\n      return;\n    }\n    const remaining=durationSeconds-(Date.now()-startedAt)/1000;\n    if(remaining>0){\n      // Restore only the remaining time; never restart the full ad duration.\n      if(activeAdStartedAt!==startedAt || ads.style.display!==\"block\"){\n        setOverlayStatus(\"Restored ad indicator (about \"+Math.ceil(remaining)+\"s remaining)\");\n        showAds(remaining,{startedAt,persist:true,storedDurationSeconds:durationSeconds});\n      }\n    }else{\n      localStorage.removeItem(KEY_ACTIVE_AD);\n      if(activeAdStartedAt===startedAt) hideAds();\n    }\n  }catch(e){\n    console.warn(\"[Twitch Ads] Could not recover saved ad state\",e);\n    localStorage.removeItem(KEY_ACTIVE_AD);\n  }\n}\n\n\nfunction setOverlayStatus(text,visible=false){\n console.log(\"[Ad overlay] \"+text);\n const box=document.getElementById(\"status\");\n box.textContent=text;box.style.display=visible?\"block\":\"none\";\n}\n\napplyConfig();\nconst sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));\nlet saved={},session,renewTimer,watchdog,epoch=0,first=false,backoff=5000;\nclass SetupError extends Error{}\nasync function api(path,params,headers={}){\n const options={headers,signal:AbortSignal.timeout(18000)};\n if(params) Object.assign(options,{method:\"POST\",body:new URLSearchParams({client_id:ticket.client,...params})});\n const r=await fetch(\"https://id.twitch.tv/oauth2/\"+path,options);\n if(r.status===429||r.status>=500)throw Error(\"Twitch unavailable\");\n return {ok:r.ok,data:await r.json(),status:r.status};\n}\nfunction store(t){\n if(!t.access_token)throw new SetupError(\"Missing Twitch grant.\");\n saved={access:t.access_token,refresh:t.refresh_token||saved.refresh||\"\"};\n try{localStorage.setItem(key,JSON.stringify(saved))}catch{throw new SetupError(\"Enable OBS browser storage.\")}\n}\nasync function redeem(){\n let delay=1000*Math.max(5,ticket.interval);\n setOverlayStatus(\"Waiting for Twitch approval in your browser\u2026\",true);\n while(Date.now()+delay\u003cticket.expires){\n  await sleep(delay);\n  const r=await api(\"token\",{device_code:ticket.device,grant_type:\"urn:ietf:params:oauth:grant-type:device_code\",scopes:SCOPE});\n  if(r.ok){store(r.data);first=true;return}\n  const why=r.data.message||r.data.error;\n  if(why===\"authorization_pending\")continue;\n  if(why===\"slow_down\"){delay+=5000;continue}\n  break;\n }\n throw new SetupError(\"Pairing expired, denied or already used.\");\n}\nasync function auth(){\n if(!saved.access&&!saved.refresh)await redeem();\n for(let attempt=0;attempt\u003c2;attempt++){\n  if(saved.access){\n   const r=await api(\"validate\",null,{Authorization:\"OAuth \"+saved.access});\n   if(r.ok){\n    const u=r.data;\n    if(u.client_id!==ticket.client||!u.user_id||!u.scopes?.includes(SCOPE))throw new SetupError(\"Missing Twitch permission.\");\n    if(ticket.channel&&u.login?.toLowerCase()!==ticket.channel){\n      localStorage.removeItem(key);throw new SetupError(\"Wrong broadcaster account.\");\n    }\n    saved.channel=u.login;return u;\n   }\n   if(r.status!==401)throw Error(\"Validation unavailable\");\n  }\n  if(attempt||!saved.refresh)break;\n  const r=await api(\"token\",{grant_type:\"refresh_token\",refresh_token:saved.refresh});\n  if(!r.ok)break;\n  store(r.data);\n }\n throw new SetupError(\"Twitch login expired.\");\n}\nfunction closeSocket(sock){\n if(sock){sock.onmessage=sock.onclose=null;sock.close()}\n}\nlet pending;\nfunction fail(g,err){\n if(g!==epoch)return;\n epoch++;clearTimeout(watchdog);clearTimeout(renewTimer);\n closeSocket(pending);closeSocket(session);pending=session=null;\n if(err instanceof SetupError){\n  setOverlayStatus(err.message+\" Generate a new source in Setup.html.\",first||!saved.access||Date.now()\u003cticket.expires);\n  return;\n }\n setOverlayStatus(\"Retrying Twitch connection\u2026\",first||!saved.access);\n setTimeout(start,backoff);backoff=Math.min(60000,backoff*2);\n}\nasync function subscribe(id,user){\n const r=await fetch(\"https://api.twitch.tv/helix/eventsub/subscriptions\",{\n method:\"POST\",signal:AbortSignal.timeout(10000),\n headers:{\"Client-Id\":ticket.client,Authorization:\"Bearer \"+saved.access,\"Content-Type\":\"application/json\"},\n body:JSON.stringify({type:\"channel.ad_break.begin\",version:\"1\",condition:{broadcaster_user_id:user.user_id},transport:{method:\"websocket\",session_id:id}})});\n if(r.status===403||r.status===400)throw new SetupError(\"Ad subscription refused.\");\n if(!r.ok)throw Error(\"Subscription unavailable\");\n}\nfunction connect(g,user,url=\"wss://eventsub.wss.twitch.tv/ws?keepalive_timeout_seconds=30\"){\n const socket=pending=new WebSocket(url);\n const timeout=setTimeout(()=>{if(pending===socket)fail(g,Error(\"Welcome timeout\"))},15000);\n socket.onclose=()=>{if(socket===pending||!pending)fail(g,Error(\"Closed\"))};\n socket.onmessage=async e=>{\n  if(g!==epoch)return;\n  try{\n   const m=JSON.parse(e.data),t=m.metadata.message_type;\n   clearTimeout(watchdog);watchdog=setTimeout(()=>fail(g,Error(\"Timeout\")),45000);\n   if(t===\"session_welcome\"){\n    clearTimeout(timeout);\n    if(session)closeSocket(session);\n    else await subscribe(m.payload.session.id,user);\n    if(g!==epoch)return;\n    session=socket;pending=null;backoff=5000;\n    if(first){\n     first=false;setOverlayStatus(\"Connected to @\"+user.login+\" \u00b7 Listening for ads\",true);\n     setTimeout(()=>{if(g===epoch)setOverlayStatus(\"Listening\")},6000);\n    }else setOverlayStatus(\"Listening\");\n   }else if(t===\"session_reconnect\"){\n    const u=new URL(m.payload.session.reconnect_url);\n    if(u.protocol!==\"wss:\"||!u.hostname.endsWith(\".twitch.tv\"))throw Error(\"Invalid reconnect\");\n    if(!pending)connect(g,user,u.href);\n   }else if(t===\"revocation\")throw new SetupError(\"Permission revoked.\");\n   else if(t===\"notification\"&&m.metadata.subscription_type===\"channel.ad_break.begin\"){\n    const ad=m.payload.event,seconds=Number(ad.duration_seconds),startedAt=Date.parse(ad.started_at)||Date.now();\n    const left=seconds-(Date.now()-startedAt)/1000;\n    if(left>0&&startedAt!==activeAdStartedAt)showAds(left,{persist:true,startedAt,storedDurationSeconds:seconds});\n   }\n  }catch(err){fail(g,err)}\n };\n}\nasync function start(){\n const g=++epoch;\n async function check(){\n  try{await auth();if(g===epoch)renewTimer=setTimeout(check,3550000)}catch(err){fail(g,err)}\n }\n try{\n  const user=await auth();\n  if(g!==epoch)return;\n  renewTimer=setTimeout(check,3550000);\n  connect(g,user);\n }catch(err){fail(g,err)}\n}\nif(\"obsstudio\" in window||/OBS-Studio/i.test(navigator.userAgent)){\n try{\n  saved=JSON.parse(localStorage.getItem(key)||\"{}\");\n  recoverSavedAd();\n  if(ticket.once && ticket.once.expires>Date.now() && localStorage.getItem(key+\".tested\")!==ticket.once.id){\n   localStorage.setItem(key+\".tested\",ticket.once.id);\n   if(!activeAdStartedAt)testEvent(10,{});\n  }\n  start();\n }catch{setOverlayStatus(\"OBS storage unavailable. Check browser settings.\",true)}\n}else setOverlayStatus(\"Choose this file in OBS \u2192 Browser Source \u2192 Local file. Open Setup.html for setup.\",true);\n\u003c/script>\u003c/body>\u003c/html>";
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 function config(){
@@ -93,42 +149,97 @@ function config(){
  return {fx:getEffects(),message:val("message")||"ADS IN PROGRESS",textSize:num("size",12,500)+"px",textWeight:val("weight"),textColor:val("color"),seconds:num("speed",2,300),dimBackground:true,dimOpacity:num("dim",0,100)/100};
 }
 let previewTimer,timer,latest;
-const defaults={font:"Arial",slant:"normal",tracking:0,shadow:"#000000",opacity:100,dx:0,dy:3,blur:8,outline:"#000000",stroke:0,light:"#9a70ff",glow:0};
+const defaults={font:"Arial",slant:"normal",tracking:0,shadow:"#000000",opacity:100,dx:0,dy:3,blur:8,outline:"#000000",stroke:0,light:"#9a70ff",glow:0,fill:"solid",mid:"#ff73e2",end:"#59dcff",angle:90,finish:"none",pace:5,depth:0,side:"#361959",rim:0,rimColor:"#ffffff",particles:"none",pulse:"off"};
 function effects(input={}){
  const f={...defaults};
- for(const k of ["shadow","outline","light"])if(/^#[a-f0-9]{6}$/i.test(input[k]))f[k]=input[k];
- for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36]})){
+ for(const k of ["shadow","outline","light","mid","end","side","rimColor"])if(/^#[a-f0-9]{6}$/i.test(input[k]))f[k]=input[k];
+ for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- if(["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"].includes(input.font))f.font=input.font;
- if(input.slant==="italic")f.slant="italic";
+ const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
 }
-function setType(line,c){
+function stamp(n){
+ n=Math.max(0,Math.ceil(n));
+ return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+}
+function ink(line,c,total,left,channel){
+ const text=c.message.replaceAll("{remaining}",stamp(left)).replaceAll("{duration}",stamp(total)).replaceAll("{channel}",channel||"channel");
+ line.firstChild.nodeValue=text;
+ line.dataset.ink=text;
+}
+function setType(line,c,total=90,channel="channel",small=false){
  const f=effects(c.fx),layers=[];
+ const color=/^#[a-f0-9]{6}$/i.test(c.textColor)?c.textColor:"#ffffff";
+ const a=color,b=f.mid,d=f.end,angle=f.angle+"deg";
+ const paints={
+ solid:"linear-gradient("+a+","+a+")",
+ gradient:"linear-gradient("+angle+","+a+","+b+","+d+")",
+ flow:"linear-gradient(90deg,"+[a,b,d,b,a].join(",")+")",
+ spectrum:"linear-gradient(90deg,#ff4478,#ffaf3c,#ffff73,#6fffa5,#50dfff,#996fff,#ff5bda,#ff4478)",
+ metal:"linear-gradient(180deg,"+d+" 5%,"+b+" 23%,white 38%,"+a+" 48%,"+d+" 50%,"+b+" 66%,white 76%,"+d+" 95%)",
+ fire:"linear-gradient(0deg,"+d+" 6%,"+b+" 38%,"+a+" 70%,#fff 91%)"};
+ if(f.rim)for(let i=0;i<12;i++){
+  const r=f.rim+f.stroke/2,t=i*Math.PI/6;
+  layers.push((r*Math.cos(t)).toFixed(2)+"px "+(r*Math.sin(t)).toFixed(2)+"px 0 "+f.rimColor);
+ }
+ for(let i=1;i<=f.depth;i++)layers.push(i+"px "+i+"px 0 "+f.side);
  if(f.glow)layers.push("0 0 "+Math.ceil(f.glow/3)+"px "+f.light,"0 0 "+f.glow+"px "+f.light);
- if(f.opacity)layers.push(f.dx+"px "+f.dy+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
- line.textContent=c.message;
- Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:c.textColor,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
+ if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
+ const flow=["flow","spectrum"].includes(f.fill);
+ line.className=["fx",flow?"flow":"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
+ Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
+ line.style.setProperty("--paint",paints[f.fill]);
+ line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
+ line.style.setProperty("--pace",f.pace+"s");
+ line.style.setProperty("--halo",f.light);
+ line.replaceChildren(document.createTextNode(""));
+ ink(line,c,total,total,channel);
+ if(small)return;
+ if(f.particles!=="none")for(let i=0;i<14;i++){
+  const star=document.createElement("i");
+  star.className="mote "+f.particles;
+  star.textContent=({spark:"✦",embers:"•",snow:"❄"})[f.particles];
+  star.setAttribute("aria-hidden","true");
+  Object.assign(star.style,{color:i%3?f.light:"#ffffff",left:(2+(i*37)%95)+"%",top:(f.particles==="embers"?65+(i*19)%22:5+(i*43)%78)+"%",animationDelay:(-i*.73)+"s",animationDuration:(1.8+(i*7%11)/7)+"s"});
+  line.append(star);
+ }
 }
+let counter;
 function stopTicker(){
- document.getElementById("marquee").style.animation="none";
+ clearInterval(counter);
+ const line=document.getElementById("marquee");
+ line.style.animation="none";
+ line.className="";
+ line.replaceChildren();
 }
-function playTicker(line,c,total){
+function playTicker(line,c,total,channel="channel",full=total){
  stopTicker();
- setType(line,c);
+ setType(line,c,full,channel);
  const passes=Math.max(1,Math.round(total/c.seconds));
  void line.offsetWidth;
  line.style.animation="crossScreen "+(total/passes)+"s linear "+passes+" both";
+ if(c.message.includes("{remaining}")){
+  const end=Date.now()+total*1000;
+  let last;
+  function tick(){
+   const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+   if(remaining!==last)ink(line,c,full,remaining,channel);
+   last=remaining;
+   if(!remaining)clearInterval(counter);
+  }
+  tick();counter=setInterval(tick,200);
+ }
 }
-function closePreview(){clearTimeout(previewTimer);stopTicker();el("preview").hidden=true}
+function closePreview(){clearTimeout(demoTimer);el("now").textContent="";clearTimeout(previewTimer);stopTicker();el("preview").hidden=true}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePreview()});
 function previewAd(total){
  closePreview();
  const c=config();
  el("preview").hidden=false;
  el("shade").style.background="rgba(0,0,0,"+c.dimOpacity+")";
- playTicker(el("marquee"),c,total);
+ playTicker(el("marquee"),c,total,val("channel")||"yourchannel");
  previewTimer=setTimeout(closePreview,total*1000);
 }
 function render(ticket,c){
@@ -234,8 +345,8 @@ el("upgrade").onchange=async e=>{
  link.href=URL.createObjectURL(new Blob([render(t,c)],{type:"text/html"}));
  for(const [id,v] of Object.entries({message:c.message,size:parseFloat(c.textSize),speed:c.seconds,color:c.textColor,weight:c.textWeight,dim:c.dimOpacity*100}))el(id).value=String(v);
  link.hidden=false;
- loadEffects(c.fx);
- el("upgradeReport").textContent="Design loaded. Edit above, then save here and refresh the synced file in OBS.";
+ selectLook("");loadEffects(c.fx);
+ el("upgradeReport").textContent="Source loaded. Choose a look, save over the original file and refresh OBS.";
  }catch{el("upgradeReport").textContent="Select a generated Twitch_Ad_Source.html, not Setup.html."}
 };
 async function createSource(){
@@ -267,6 +378,26 @@ document.addEventListener("change",e=>{
  if(latest)attach("save",latest);
  
 });
+const looks={
+ chrome:["Liquid Chrome","#aedbff",{font:"Arial Black",fill:"metal",mid:"#539de3",end:"#101839",depth:5,side:"#1e3359",stroke:4,outline:"#ecfcff",finish:"shine",light:"#bdecff",particles:"spark",slant:"italic",pace:4}],
+ synth:["Sunset Strip","#ffec8e",{font:"Impact",tracking:4,slant:"italic",fill:"gradient",angle:178,mid:"#ff459b",end:"#8635ff",depth:7,side:"#461e79",glow:22,light:"#ff2a88",stroke:3,outline:"#fff1d7",finish:"scan"}],
+ gold:["24K Gold","#fff2a0",{font:"Georgia",fill:"metal",mid:"#efae28",end:"#693202",stroke:3,outline:"#ffe185",depth:5,side:"#68350c",light:"#ffdd68",particles:"spark",finish:"shine",pace:4}],
+ molten:["Molten Core","#fff7a0",{font:"Impact",tracking:3,fill:"fire",mid:"#ff7400",end:"#9a1100",depth:5,side:"#5a1009",glow:23,light:"#ff6018",particles:"embers",pulse:"on",stroke:3,outline:"#45191a"}],
+ aurora:["Aurora","#74fbfe",{font:"Trebuchet MS",fill:"flow",mid:"#a997ff",end:"#5affc8",glow:24,light:"#27ffcd",pulse:"on",particles:"spark",pace:6,tracking:3}],
+ comic:["Pow!","#fff350",{font:"Impact",slant:"italic",tracking:5,stroke:8,outline:"#151122",rim:3,rimColor:"#fff7e3",depth:9,side:"#ec293c",dx:3,dy:5,blur:0,finish:"dots"}],
+ ice:["Frostbite","#ffffff",{font:"Arial Black",fill:"gradient",angle:180,mid:"#95ebff",end:"#1d80fa",particles:"snow",light:"#c0f7ff",glow:16,depth:4,side:"#02326a",stroke:3,outline:"#ddffff"}],
+ vhs:["After Hours","#ff5bda",{font:"Consolas",shadow:"#09f5fc",dx:-5,dy:1,blur:0,depth:3,side:"#b31752",finish:"scan",slant:"italic",tracking:2}],
+ neon:["Neon Pulse","#fff2fd",{light:"#c04dff",glow:32,tracking:3,stroke:5,outline:"#af1eff",blur:14,pulse:"on",pace:3}],
+ spectrum:["RGB Overdrive","#ff6580",{fill:"spectrum",pace:3,font:"Arial Black",stroke:5,outline:"#121326",depth:5,side:"#303157",finish:"shine"}],
+ toxic:["Toxic Spill","#f2ff60",{font:"Impact",fill:"flow",mid:"#89ff29",end:"#40fc88",stroke:4,outline:"#103925",light:"#aaff22",glow:18,particles:"embers",tracking:4}],
+ carbon:["Carbon","#dadfe7",{font:"Arial Black",fill:"metal",mid:"#747e90",end:"#181827",stroke:3,outline:"#f65935",depth:6,side:"#7d221b",finish:"shine",pace:6}],
+ vapor:["Bubblegum","#ffa1ef",{font:"Arial Black",fill:"flow",mid:"#fff9fa",end:"#72e2ff",outline:"#70187e",stroke:5,depth:5,side:"#b835a0",rim:2,rimColor:"#ffeaeb",particles:"spark",light:"#ffafed"}],
+ ocean:["Deep Ocean","#6fffe9",{font:"Georgia",fill:"gradient",angle:170,mid:"#23afff",end:"#3248c9",light:"#2975ff",glow:14,stroke:2,outline:"#84fdff",finish:"shine"}],
+ contrast:["High Contrast","#ffffff",{stroke:7,dy:6,blur:5,font:"Arial Black"}],
+ classic:["Original","#ffffff",{}]
+};
+const names=Object.keys(looks);
+let current="chrome",demoTimer,cycle=0;
 function getEffects(){
  const values={};
  for(const k of Object.keys(defaults))values[k]=val(k);
@@ -278,25 +409,68 @@ function loadEffects(f){
 }
 function sample(){
  const c=config(),text=el("sample"),area=el("stage");
- setType(text,c);
+ setType(text,c,90,val("channel")||"yourchannel");
  area.style.background=val("back");
  el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
- const scale=Math.min(1,(area.clientWidth-40)/Math.max(text.offsetWidth,1),(area.clientHeight-36)/Math.max(text.offsetHeight,1));
+ const scale=Math.min(1,(area.clientWidth-64)/Math.max(text.offsetWidth,1),(area.clientHeight-64)/Math.max(text.offsetHeight,1));
  text.style.transform="translate(-50%,-50%) scale("+Math.max(0.001,scale)+")";
+ if(imported)prepareSave(false);
+ if(latest)attach("save",latest);
+}
+function selectLook(name){
+ current=name;
+ for(const k of names)el("look-"+k).setAttribute("aria-pressed",String(k===name));
+ el("lookTitle").textContent=looks[name]?.[0]||"Custom";
 }
 function preset(name){
- const looks={
-  classic:["#ffffff",{}],
-  contrast:["#ffffff",{stroke:6,dy:6,blur:5,font:"Arial Black"}],
-  neon:["#ffffff",{light:"#a066ff",glow:28,tracking:3,stroke:2,outline:"#6429be",blur:14}],
-  comic:["#ffdf48",{font:"Impact",slant:"italic",tracking:4,stroke:6,dx:6,dy:7,blur:0,shadow:"#b62731"}],
-  ice:["#bdfcff",{font:"Trebuchet MS",light:"#00bfff",glow:18,stroke:3,outline:"#003852",dy:4,tracking:2}]
- };
- const [color,fx]=looks[name];
+ const [,color,fx]=looks[name];
+ selectLook(name);
  el("color").value=color;el("weight").value="700";loadEffects(fx);
- document.dispatchEvent(new Event("change"));
 }
-document.addEventListener("input",sample);
+function shuffle(){
+ const rest=names.filter(n=>n!==current);
+ preset(rest[Math.floor(Math.random()*rest.length)]);
+}
+function showDemo(){
+ closePreview();
+ const base=config();let index=0;
+ function next(){
+  const key=names[index++], [title,textColor,fx]=looks[key];
+  el("preview").hidden=false;el("now").textContent=String(index).padStart(2,"0")+" / "+names.length+"   ·   "+title;
+  el("shade").style.background="radial-gradient(ellipse at center,"+textColor+"25,transparent 75%)";
+  playTicker(el("marquee"),{...base,fx,textColor,textWeight:"700",seconds:6},6,val("channel")||"yourchannel");
+  demoTimer=setTimeout(index<names.length?next:closePreview,6000);
+ }
+ next();
+}
+function insertVar(k){
+ const input=el("message");
+ input.value=(input.value+"  •  {"+k+"}").slice(0,180);sample();
+}
+function exportLook(){
+ const data=JSON.stringify({version:1,style:config()},null,2);
+ const a=el("export");
+ if(a.href)URL.revokeObjectURL(a.href);
+ a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+}
+el("theme").onchange=async e=>{
+ try{
+ const file=e.target.files[0];if(!file||file.size>32000)throw Error();
+ const {style:c,version}=JSON.parse(await file.text());
+ if(version!==1||typeof c.message!=="string"||!/^#[0-9a-f]{6}$/i.test(c.textColor)||!/^\d{1,3}px$/.test(c.textSize)||!Number.isFinite(c.seconds)||!Number.isFinite(c.dimOpacity)||!["400","700","900"].includes(c.textWeight))throw Error();
+ for(const [id,v] of Object.entries({message:c.message.slice(0,180),size:parseInt(c.textSize),speed:c.seconds,color:c.textColor,weight:c.textWeight,dim:c.dimOpacity*100}))el(id).value=String(v);
+ selectLook("");loadEffects(c.fx);el("themeNote").textContent="Theme loaded. Save your source to keep it.";
+ }catch{el("themeNote").textContent="Choose a theme JSON exported from this editor."}
+};
+for(const name of names){
+ const [title,textColor,fx]=looks[name];
+ const b=document.createElement("button");b.id="look-"+name;b.className="tile";b.onclick=()=>preset(name);
+ const chip=document.createElement("span");chip.style.background="linear-gradient(115deg,"+textColor+","+(fx.mid||fx.light||fx.outline||"#a3aab8")+","+(fx.end||fx.side||fx.shadow||"#555b6a")+")";
+ b.append(chip,document.createTextNode(title));el("gallery").append(b);
+}
+document.addEventListener("input",e=>{
+ if(e.target.closest("#edit")){if(!["message","back","speed","size","dim"].includes(e.target.id))selectLook("");sample()}
+});
 window.addEventListener("resize",sample);
-sample();
+preset("chrome");
 </script></html>
