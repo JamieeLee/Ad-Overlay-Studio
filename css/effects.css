@@ -113,3 +113,25 @@
 .fx.candy .gum-bubble::after{content:"";position:absolute;inset:-30%;border-radius:50%;border:.022em dotted #ffd5e8;opacity:0;animation:inherit;animation-name:gumFleck}
 @keyframes gumPop{0%,95%{transform:translate(-50%,-50%) scale(.92);opacity:1}97%{transform:translate(-50%,-50%) scale(1.20);opacity:1}97.4%,98%{transform:translate(-50%,-50%) scale(1.32);opacity:0}100%{transform:translate(-50%,-50%) scale(.92);opacity:1}}
 @keyframes gumFleck{0%,97%,100%{opacity:0;transform:scale(.6)}97.4%{opacity:.9;transform:scale(1.25)}98.4%{opacity:0;transform:scale(1.5)}}
+
+/* Neon sign: continuous script remains shaped as a single text run. */
+.fx.sign,.fx.tube[data-neon-ready="yes"]{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+.fx.sign::before{background:none;color:var(--neon-core);-webkit-text-stroke:.009em var(--neon-core);text-shadow:0 0 .018em var(--neon-core),0 0 .045em var(--halo),0 0 .11em var(--halo),0 0 .20em var(--halo);animation:signBreathe 23s ease-in-out infinite}
+@keyframes signBreathe{0%,88%,91%,100%{opacity:1}89%{opacity:.80}90%{opacity:.96}90.5%{opacity:.87}}
+/* Hollow, illuminated outlines. Separate glyphs let exactly one tube go out. */
+.fx.tube{font-kerning:none;font-variant-ligatures:none}
+.fx.tube[data-neon-ready="yes"]::before,.fx.tube[data-neon-ready="yes"]::after{content:none}
+.fx.tube .neon-letters{position:absolute;inset:0;white-space:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;pointer-events:none;filter:drop-shadow(0 0 .022em var(--halo)) drop-shadow(0 0 .05em var(--halo))}
+.fx.tube.pulse .neon-letters{animation:tubeBreath var(--pace) ease-in-out infinite}
+.fx.tube .neon-glyph{color:transparent;text-shadow:none;-webkit-text-stroke:.018em var(--neon-core)}
+@keyframes tubeBreath{
+ 0%,100%{filter:brightness(1) drop-shadow(0 0 .018em var(--halo)) drop-shadow(0 0 .045em var(--halo))}
+ 50%{filter:brightness(1.35) drop-shadow(0 0 .028em var(--halo)) drop-shadow(0 0 .10em var(--halo)) drop-shadow(0 0 .16em var(--halo))}
+}
+@keyframes neonShort{
+ 0%,92%,100%{opacity:1;-webkit-text-stroke-color:var(--neon-core)}
+ 93%,95.8%{opacity:.13;-webkit-text-stroke-color:#392f40}
+ 96.2%{opacity:.92;-webkit-text-stroke-color:var(--neon-core)}
+ 96.6%,97.4%{opacity:.13;-webkit-text-stroke-color:#392f40}
+ 98.4%{opacity:1;-webkit-text-stroke-color:var(--neon-core)}
+}

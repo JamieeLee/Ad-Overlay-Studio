@@ -85,8 +85,8 @@ function showcase(event){
  let i=0;
  function play(){
   if(activeAdStartedAt||i>=names.length)return;
-  const [,textColor,fx]=looks[names[i++]];
-  testEvent(6,{detail:{design:{...original,...data?.design,customEnabled:false,textColor,fx,textWeight:"700",seconds:6}},showcase:true});
+  const [,textColor,fx,textWeight="700"]=looks[names[i++]];
+  testEvent(6,{detail:{design:{...original,...data?.design,customEnabled:false,textColor,fx,textWeight,seconds:6}},showcase:true});
   if(i<names.length)showcaseTimer=setTimeout(play,6000);
  }
  play();

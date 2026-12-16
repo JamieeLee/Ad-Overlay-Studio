@@ -78,9 +78,9 @@ function selectLook(name){
  el("lookTitle").textContent=looks[name]?.[0]||"Custom";
 }
 function preset(name){
- const [,color,fx]=looks[name];
+ const [,color,fx,weight="700"]=looks[name];
  selectLook(name);
- el("color").value=color;el("weight").value="700";loadEffects(fx);
+ el("color").value=color;el("weight").value=weight;loadEffects(fx);
 }
 function shuffle(){
  const rest=names.filter(n=>n!==current);

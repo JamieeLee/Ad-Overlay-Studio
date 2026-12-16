@@ -6,7 +6,7 @@ function effects(input={}){
  for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas","Arial Rounded MT Bold"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block","ocean","frost"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas","Arial Rounded MT Bold","Segoe Script","Segoe UI Light"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block","ocean","frost","sign","tube"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
  for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
 }
@@ -219,6 +219,40 @@ function moltenDrops(line,text,sludge=false){
   line.append(d);
  }
 }
+// A single randomly chosen non-space glyph has a brief outage per cycle.
+// CSS animation completion schedules the next one; no persistent JS timers.
+function neonOutageSeconds(random=Math.random){return 18+random()*24}
+function neonLetterIndex(chars,random=Math.random,previous=-1){
+ const eligible=chars.map((c,i)=>/\S/u.test(c)?i:-1).filter(i=>i>=0);
+ if(!eligible.length)return -1;
+ const alternatives=eligible.filter(i=>i!==previous);
+ const pool=alternatives.length?alternatives:eligible;
+ return pool[Math.min(pool.length-1,Math.floor(random()*pool.length))];
+}
+function neonGlyphs(line,text){
+ if(typeof line.querySelector!=="function")return;
+ const chars=typeof Intl.Segmenter==="function"?Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(text),x=>x.segment):Array.from(text);
+ let wrapper=line.querySelector(".neon-letters");
+ if(wrapper&&wrapper.children.length!==chars.length){wrapper.remove();wrapper=null}
+ if(!wrapper){
+  wrapper=document.createElement("span");wrapper.className="neon-letters";wrapper.setAttribute("aria-hidden","true");
+  for(const char of chars){const glyph=document.createElement("span");glyph.className="neon-glyph";glyph.textContent=char;wrapper.append(glyph)}
+  line.append(wrapper);line.dataset.neonReady="yes";
+  const schedule=()=>{
+   const glyphs=Array.from(wrapper.children),previous=wrapper.outageIndex??-1;
+   if(previous>=0&&glyphs[previous])glyphs[previous].style.animation="none";
+   const selected=neonLetterIndex(glyphs.map(g=>g.textContent),Math.random,previous);
+   wrapper.outageIndex=selected;
+   if(selected<0)return;
+   const g=glyphs[selected];void g.offsetWidth;g.style.animation="neonShort "+neonOutageSeconds()+"s linear 1 forwards";
+  };
+  wrapper.addEventListener("animationend",e=>{if(e.animationName==="neonShort"&&e.target===wrapper.children[wrapper.outageIndex]&&wrapper.isConnected)schedule()});
+  wrapper.scheduleOutage=schedule;schedule();
+ }else{
+  chars.forEach((char,i)=>{if(wrapper.children[i].textContent!==char)wrapper.children[i].textContent=char});
+  if(wrapper.outageIndex<0||!/\S/u.test(chars[wrapper.outageIndex]||""))wrapper.scheduleOutage();
+ }
+}
 function stamp(n){
  n=Math.max(0,Math.ceil(n));
  return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
@@ -230,6 +264,7 @@ function ink(line,c,total,left,channel){
  line.dataset.ink=text;
  if(previous!==text&&(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes"))moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
  if(previous!==text&&line.dataset.gumBubble==="yes")gumBubble(line,text);
+ if(previous!==text&&line.dataset.neonLetters==="yes")neonGlyphs(line,text);
 }
 function setType(line,c,total=90,channel="channel",small=false){
  const f=effects(c.fx),layers=[];
@@ -237,6 +272,8 @@ function setType(line,c,total=90,channel="channel",small=false){
  const a=color,b=f.mid,d=f.end,angle=f.angle+"deg";
  const paints={
  solid:"linear-gradient("+a+","+a+")",
+ sign:"linear-gradient("+a+","+a+")",
+ tube:"linear-gradient("+a+","+a+")",
  gradient:"linear-gradient("+angle+","+a+","+b+","+d+")",
  flow:"linear-gradient(90deg,"+[a,b,d,b,a].join(",")+")",
  spectrum:"linear-gradient(90deg,#ff4478,#ffaf3c,#ffff73,#6fffa5,#50dfff,#996fff,#ff5bda,#ff4478)",
@@ -258,19 +295,22 @@ function setType(line,c,total=90,channel="channel",small=false){
  if(f.glow)layers.push("0 0 "+Math.ceil(f.glow/3)+"px "+f.light,"0 0 "+f.glow+"px "+f.light);
  if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
  const flow=["flow","spectrum","fire"].includes(f.fill);
- line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block","ocean","frost"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
- Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
+ line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block","ocean","frost","sign","tube"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
+ Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:f.font==="Segoe Script"?'"Segoe Script","Brush Script MT","URW Chancery L",cursive':f.font==="Segoe UI Light"?'"Segoe UI Light","Segoe UI",Arial,sans-serif':'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
  line.style.setProperty("--paint",paints[f.fill]);
  line.style.setProperty("--ocean-caustics",f.fill==="ocean"?oceanCaustics():"none");
  line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
  line.style.setProperty("--pace",f.pace+"s");
  line.style.setProperty("--halo",f.light);
+ line.style.setProperty("--neon-core",a);
  line.style.setProperty("--lava-hot",a);
  line.style.setProperty("--lava-mid",b);
  line.style.setProperty("--lava-deep",d);
  line.dataset.moltenDrips=f.fill==="molten"&&!small?"yes":"no";
  line.dataset.sludgeDrips=f.fill==="sludge"&&!small?"yes":"no";
  line.dataset.gumBubble=f.fill==="candy"&&!small?"yes":"no";
+ line.dataset.neonLetters=f.fill==="tube"?"yes":"no";
+ line.dataset.neonReady="no";
  line.replaceChildren(document.createTextNode(""));
  delete line.dataset.ink;
  ink(line,c,total,total,channel);
