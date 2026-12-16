@@ -7,8 +7,8 @@ const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
 const nightly=require('./nightly-update.cjs');
 let nightlyCandidate=null,nightlyDownload=null;
-const {feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion}=require('./update-channel.cjs');
-let stagedVersion=null,releaseCandidate=null,expectedReleaseVersion=null;
+const {feedFor,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion,canInstallStaged}=require('./update-channel.cjs');
+let stagedVersion=null,releaseCandidate=null,expectedReleaseVersion=null,lastCheckVerified=false;
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
 const {buildStudioMenu}=require('./menu.cjs');
@@ -88,7 +88,7 @@ async function downloadSelected(){
 async function checkForUpdates(){
  if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}
  if(checking||downloading||installing||restarting||changingChannel||installingCLI)return status;
- checking=true;const wasReady=ready;
+ checking=true;lastCheckVerified=false;const wasReady=ready;
  if(!wasReady)publish({kind:'checking',message:'Checking GitHub…'});
  try{
   if(updateChannel==='nightly'){
@@ -100,23 +100,27 @@ async function checkForUpdates(){
    }
    await nightly.cleanNightlyCache(nightlyDownload?.dir);
    const found=await nightly.findNightly(app.getVersion());
+   nightlyCandidate=found;
    if(wasReady){
-    if(found&&found.number>nightlyDownload.run.number){nightlyCandidate=found;await downloadSelected()}
-    else publishReady();
+    if(found&&found.number>nightlyDownload.run.number){await downloadSelected()}
+    else if(found&&found.id===nightlyDownload.run.id)publishReady();
+    else{ready=false;stagedVersion=null;nightlyDownload=null;await nightly.cleanNightlyCache();publish(found?{kind:'available',message:'Nightly artifact changed. Download the selected build again.',version:'nightly.'+found.number}:{kind:'current',message:'The staged nightly is no longer available. Check again for a new build.'})}
    }else{nightlyCandidate=found;publish(found?{kind:'available',message:'New nightly build available.',version:'nightly.'+found.number}:{kind:'current',message:'Nightly is up to date.'})}
   }else{
    const feed=await feedFor(updateChannel);
-   if(!feed){if(wasReady)publishReady();else publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
+   if(!feed){ready=false;stagedVersion=null;expectedReleaseVersion=null;releaseCandidate=null;publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
    releaseCandidate=null;expectedReleaseVersion=expectedFeedVersion(feed);if(!expectedReleaseVersion)throw Error('Invalid release feed.');autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=channelAllowsDowngrade(app.getVersion(),updateChannel);autoUpdater.allowPrerelease=updateChannel==='ptr';
    const result=await autoUpdater.checkForUpdates();
    if(result?.updateInfo?.version&&result.updateInfo.version!==expectedReleaseVersion)throw Error('Release manifest version mismatch.');
    if(wasReady){
-    if(releaseCandidate&&compareVersions(releaseCandidate.version,stagedVersion)>0)await downloadSelected();
-    else publishReady();
+    if(releaseCandidate&&releaseCandidate.version!==stagedVersion)await downloadSelected();
+    else if(stagedVersion===expectedReleaseVersion)publishReady();
+    else{ready=false;stagedVersion=null;publish({kind:'current',message:'The staged release is no longer available.'})}
    }
   }
+  lastCheckVerified=true;
  }catch{
-  if(wasReady&&ready)publishReady('Could not check for a newer update. Check again to retry.');
+  if(wasReady&&ready)publishReady('Could not verify the staged update. Check again to retry.');
   else if(updateChannel==='nightly')publish({kind:'error',message:'Could not check Nightly. Verify GitHub CLI authentication and try again.'});
   else safeError();
  }finally{checking=false}
@@ -179,10 +183,10 @@ function register(){
  handler('update-channel',async channel=>{
   if(!validChannel(channel))throw Error('Invalid update channel.');
   if(channel===updateChannel)return updateChannel;
-  if(checking||downloading||installing||changingChannel||installingCLI)throw Error('Finish the current update operation first.');
+  if(checking||downloading||installing||changingChannel||installingCLI||restarting)throw Error('Finish the current update operation first.');
   changingChannel=true;
   try{
-   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;expectedReleaseVersion=null;stagedVersion=null;
+   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;lastCheckVerified=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;expectedReleaseVersion=null;stagedVersion=null;
    await nightly.cleanNightlyCache();
    publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
   }finally{changingChannel=false}
@@ -200,12 +204,12 @@ function register(){
  handler('update-check',checkForUpdates);
  handler('update-download',async()=>{if(status.kind!=='available'||checking||downloading||ready||installing||changingChannel)return status;return downloadSelected()});
  handler('update-install',async()=>{
-  if(!ready||checking||downloading||installing||restarting||changingChannel)throw Error('No downloaded update available or update check in progress.');
+  if(!ready||checking||downloading||installing||restarting||changingChannel||installingCLI)throw Error('No downloaded update available or update check in progress.');
   // Refresh immediately before installation as well as on the regular poll.
   // Never close Studio while a newer installer is still downloading.
   await checkForUpdates();
   if(!ready||checking||downloading||installing||restarting)throw Error('Update not ready. Check for updates and retry.');
-  if(updateChannel==='nightly'&&(!nightlyDownload||nightlyCandidate&&nightlyCandidate.number>nightlyDownload.run.number))throw Error('Newer nightly not downloaded. Check again to retry.');
+  if(!canInstallStaged({channel:updateChannel,verified:lastCheckVerified,stagedVersion,expectedReleaseVersion,nightlyDownload,nightlyCandidate}))throw Error('Staged update could not be verified. Check again to retry.');
   installing=true;
   const version=status.version;
   publish({kind:'installing',version,message:'Closing Studio. The Windows installer will show installation progress.'});

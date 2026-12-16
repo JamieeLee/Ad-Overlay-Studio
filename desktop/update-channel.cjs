@@ -25,4 +25,10 @@ function installedChannel(version){return /-nightly\.\d+$/.test(version)?'nightl
 function validChannel(value){return channels.includes(value)}
 function expectedFeedVersion(feed){const tag=decodeURIComponent(new URL(feed.url).pathname.split('/').filter(Boolean).at(-1));return parse(tag)?tag.slice(1):null}
 function channelAllowsDowngrade(version,channel){return validChannel(channel)&&installedChannel(version)!==channel&&channel!=='nightly'}
-module.exports={selectRelease,feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion};
+// A staged installer must match the channel and the latest successful check.
+function canInstallStaged({channel,verified,stagedVersion,expectedReleaseVersion,nightlyDownload,nightlyCandidate}){
+ if(!verified||!validChannel(channel)||!stagedVersion)return false;
+ if(channel==='nightly')return !!nightlyDownload&&!!nightlyCandidate&&nightlyDownload.run.id===nightlyCandidate.id&&nightlyDownload.run.number===nightlyCandidate.number&&stagedVersion==='nightly.'+nightlyCandidate.number;
+ return stagedVersion===expectedReleaseVersion&&installedChannel(stagedVersion)===channel;
+}
+module.exports={selectRelease,feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion,canInstallStaged};

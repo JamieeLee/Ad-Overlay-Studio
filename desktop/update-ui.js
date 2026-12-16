@@ -53,14 +53,15 @@
  };
  check.onclick=()=>native.updateCheck().catch(()=>{message.textContent='Update check failed.'});
  channel.onchange=async()=>{
+  if(busy){channel.value=savedChannel;return}
   const value=channel.value;
   if(value==='ptr'&&!confirm('PTR builds are experimental and may contain bugs. Opt in?')){channel.value=savedChannel;return}
   if(value==='nightly'&&!confirm('Nightly is intended for contributors and advanced testers. Builds may break and require GitHub CLI (gh) and a GitHub sign-in. Enable Nightly?')){channel.value=savedChannel;return}
   if(savedChannel==='nightly'&&value!=='nightly'&&!confirm('Switch to a different channel? This may install an older build. Older releases may not offer Nightly again until updated. Save your work first.')){channel.value=savedChannel;return}
   if(current.kind==='ready'&&!confirm('Discard the staged update and change channel?')){channel.value=savedChannel;return}
-  channel.disabled=true;
+  busy=true;channel.disabled=true;action.disabled=true;check.disabled=true;
   try{savedChannel=await native.updateChannel(value);channel.value=savedChannel;await native.updateCheck()}catch{channel.value=savedChannel;message.textContent='Could not change the update channel.'}
-  finally{channel.disabled=['checking','downloading','installing'].includes(current.kind)||current.dependency==='installing'}
+  finally{busy=false;paint(current)}
  };
  el('installGithubCli').onclick=async()=>{try{if(await native.installGithubCli())await native.updateCheck()}catch{message.textContent='Install GitHub CLI from the setup guide, then check again.'}};
  native.onUpdate(paint);native.updateStatus().then(paint).then(()=>native.updateCheck()).catch(()=>{message.textContent='Update check unavailable.'});
