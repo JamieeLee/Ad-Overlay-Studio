@@ -28,7 +28,7 @@ Notable user-facing changes are recorded here. Published versions are retained i
 ### Installation and updates
 - Distribute Studio as a Windows desktop application while retaining compatibility with existing generated OBS HTML and Twitch pairings.
 - Unify Release, PTR and Nightly channels under one application identity. Nightly is an advanced opt-in requiring authenticated GitHub CLI, with optional WinGet installation.
-- Check for updates automatically, show bundled release notes, download installers on request and relaunch Studio after installation.
+- Check for updates automatically, revalidate GitHub update listings to reduce stale results, show bundled release notes, download installers on request and relaunch Studio after installation.
 - Validate installer manifests and selected channel versions, replace superseded staged updates and verify the selected installer again before closing Studio.
 - Preserve project files, pairing information and application settings during updates; protect unsaved edits and unrelated HTML files.
 - Document migration from the standalone HTML editor and legacy separate Nightly client.

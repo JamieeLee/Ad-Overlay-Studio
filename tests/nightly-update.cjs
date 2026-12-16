@@ -10,6 +10,7 @@ const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNight
  const selected=await findNightly('1.1.0-nightly.8',command);
  assert.equal(selected.number,9);assert.equal(calls.length,3);
  assert.equal(calls[0][1],'repos/JamieeLee/Twitch-Ad-Overlay/actions/workflows/nightly.yml/runs?per_page=100');
+ for(const args of calls)assert.deepEqual(args.slice(2),['-H','Cache-Control: no-cache'],'Revalidate workflow and artifact listings on every check');
  // Reproduce a fresh run missing from GitHub's filtered listing.
  const latest=await findNightly('1.1.0-nightly.54',async args=>JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:args[1].includes('status=')?[run(54)]:[run(56,'nightly',null,'in_progress'),run(55),run(54)]}:{artifacts:[{name:'Ad-Overlay-Studio-Unified-Nightly',expired:false,size_in_bytes:100}]}));
  assert.equal(latest.number,55);

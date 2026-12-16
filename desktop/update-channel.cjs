@@ -14,7 +14,7 @@ function selectRelease(releases,channel){
  return candidates[0]||null
 }
 async function feedFor(channel,request=fetch){
- const response=await request(BASE+'/releases?per_page=100',{headers:{Accept:'application/vnd.github+json','User-Agent':'Ad-Overlay-Studio'},signal:AbortSignal.timeout(15000)});
+ const response=await request(BASE+'/releases?per_page=100',{headers:{Accept:'application/vnd.github+json','User-Agent':'Ad-Overlay-Studio','Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('GitHub release check failed');
  const releases=await response.json();if(!Array.isArray(releases))throw Error('Unexpected GitHub response');
  const r=selectRelease(releases,channel);

@@ -29,3 +29,17 @@ with patch.object(module, "ancestor", return_value=True), patch.object(module, "
     sections = module.make_sections(current, [run(55), run(54, conclusion="failure"), run(53, branch="dev"), run(52, status="in_progress"), run(51)])
     assert [section["heading"] for section in sections] == ["Nightly #56 · since #55", "Nightly #55 · since #51"]
 print("Local filtering of workflow history passed.")
+
+# Request fresh workflow metadata without changing authentication or artifact validation.
+import json
+import tempfile
+with tempfile.TemporaryDirectory() as directory:
+    output = Path(directory) / "notes.json"
+    with patch.dict(module.os.environ, {"GITHUB_RUN_NUMBER": "57", "GITHUB_SHA": "current", "GITHUB_REPOSITORY": "owner/repo", "GH_TOKEN": "test-token"}), patch.object(module.sys, "argv", ["nightly-notes.py", str(output)]), patch.object(module.urllib.request, "urlopen") as open_url:
+        open_url.return_value.__enter__.return_value.read.return_value = json.dumps({"workflow_runs": []})
+        module.main()
+        request = open_url.call_args.args[0]
+        assert request.get_header("Cache-control") == "no-cache"
+        assert request.full_url.endswith("/runs?per_page=100")
+        assert json.loads(output.read_text(encoding="utf-8"))[0]["heading"] == "Nightly #57"
+print("Nightly history cache revalidation passed.")

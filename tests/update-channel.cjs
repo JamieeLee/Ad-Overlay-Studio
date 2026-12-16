@@ -6,7 +6,7 @@ const releases=[mk('v1.0',false,false),mk('v1.1.0-ptr.2',true),mk('v1.1.0-ptr.10
 assert.equal(selectRelease(releases,'release').tag_name,'v1.1.0');
 assert.equal(selectRelease(releases,'ptr').tag_name,'v1.1.0-ptr.10');
 assert.equal(selectRelease([releases[0]],'release'),null);assert.equal(selectRelease(releases,'nightly'),null);assert.equal(selectRelease([{...mk('v1.2.0',false),assets:[{name:'latest.yml'},{name:'Ad_Overlay_Studio_Setup_1.1.0.exe'}]}],'release'),null);
-feedFor('ptr',async()=>({ok:true,json:async()=>releases})).then(f=>{assert.match(f.url,/v1\.1\.0-ptr\.10\/$/);assert.equal(expectedFeedVersion(f),'1.1.0-ptr.10');console.log('Update channels isolated; newest complete PTR selected.')}).catch(e=>{console.error(e);process.exitCode=1});
+feedFor('ptr',async(url,options)=>{assert.match(url,/\/releases\?per_page=100$/);assert.equal(options.headers['Cache-Control'],'no-cache');return {ok:true,json:async()=>releases}}).then(f=>{assert.match(f.url,/v1\.1\.0-ptr\.10\/$/);assert.equal(expectedFeedVersion(f),'1.1.0-ptr.10');console.log('Update channels isolated; newest complete PTR selected.')}).catch(e=>{console.error(e);process.exitCode=1});
 
 const staged={channel:'release',verified:true,stagedVersion:'1.2.0',expectedReleaseVersion:'1.2.0'};
 assert(canInstallStaged(staged));assert(!canInstallStaged({...staged,verified:false}));assert(!canInstallStaged({...staged,expectedReleaseVersion:'1.2.1'}));assert(!canInstallStaged({...staged,channel:'ptr'}));

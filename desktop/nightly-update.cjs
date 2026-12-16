@@ -30,10 +30,10 @@ function selectRuns(runs,current){
 }
 async function findNightly(version,command=gh){
  // GitHub's filtered workflow listing can lag behind completed runs.
- const {workflow_runs:runs}=JSON.parse(await command(['api','repos/'+REPO+'/actions/workflows/nightly.yml/runs?per_page=100'],30000));
+ const {workflow_runs:runs}=JSON.parse(await command(['api','repos/'+REPO+'/actions/workflows/nightly.yml/runs?per_page=100','-H','Cache-Control: no-cache'],30000));
  if(!Array.isArray(runs))throw Error('Invalid Nightly workflow response.');
  for(const run of selectRuns(runs,numberOf(version))){
-  const {artifacts}=JSON.parse(await command(['api','repos/'+REPO+'/actions/runs/'+run.id+'/artifacts?per_page=100'],30000));
+  const {artifacts}=JSON.parse(await command(['api','repos/'+REPO+'/actions/runs/'+run.id+'/artifacts?per_page=100','-H','Cache-Control: no-cache'],30000));
   if(!Array.isArray(artifacts))throw Error('Invalid Nightly artifact response.');
   if(artifacts.some(a=>a.name===ARTIFACT&&!a.expired&&a.size_in_bytes>0))return {id:run.id,number:run.run_number,sha:run.head_sha};
  }
