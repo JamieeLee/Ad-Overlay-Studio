@@ -4,7 +4,7 @@
 
 Ad Overlay Studio lets you design scrolling or stationary ad messages, preview them, and test them directly in OBS. Once Twitch is connected in OBS, you do not need to keep Studio open.
 
-[Download latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest) · [All releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases) · [What's new](CHANGELOG.md)
+[Download latest stable release](https://github.com/JamieeLee/Ad-Overlay-Studio/releases/latest) · [All releases](https://github.com/JamieeLee/Ad-Overlay-Studio/releases) · [What's new](CHANGELOG.md)
 
 > **Version 1.2.0 development guide:** Studio is distributed as a Windows desktop application. Previous HTML editor releases remain available in release history. Existing generated OBS overlay HTML files are supported. Some controls in this guide may not be available in older releases.
 
@@ -159,7 +159,7 @@ Never share your generated private HTML, pairing codes, tokens or OBS password. 
 
 Designed by [Jamie Linux](https://www.twitch.tv/jamielinux).
 
-[Report a problem](https://github.com/JamieeLee/Twitch-Ad-Overlay/issues) · [Support the project](https://streamlabs.com/JamieLinux/tip) · [Development and testing](DEVELOPMENT.md)
+[Report a problem](https://github.com/JamieeLee/Ad-Overlay-Studio/issues) · [Support the project](https://streamlabs.com/JamieLinux/tip) · [Development and testing](DEVELOPMENT.md)
 
 MIT licensed.
 
