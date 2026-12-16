@@ -64,4 +64,21 @@ function activeBackend(renderer){
  if(/Metal/i.test(value))return 'metal';
  return 'unknown';
 }
-module.exports={modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection};
+function featureLabel(status){
+ const labels={
+  enabled:'Hardware accelerated',enabled_on:'Hardware accelerated',enabled_force:'Hardware accelerated (forced)',
+  enabled_readback:'Hardware accelerated · CPU readback',disabled_software:'Software fallback · CPU',unavailable_software:'Software fallback · CPU',
+  disabled_off:'Disabled',unavailable_off:'Unavailable / off',disabled:'Disabled',software:'Software · CPU',
+  unavailable:'Unavailable',unknown:'Not reported'
+ };
+ return labels[status]||'Not reported';
+}
+function renderingSummary(enabled,active,features){
+ if(!enabled)return 'Software rendering · GPU acceleration off';
+ if(active==='software')return 'Software renderer detected · GPU acceleration requested';
+ const statuses=[features.gpu_compositing,features.webgl,features.rasterization];
+ const mixed=statuses.some(s=>['disabled_software','unavailable_software','software','enabled_readback'].includes(s));
+ const accelerated=active!=='unknown'||statuses.some(s=>['enabled','enabled_on','enabled_force','enabled_readback'].includes(s));
+ return accelerated?(mixed?'Hardware acceleration active · mixed GPU/CPU rendering':'Hardware acceleration active'):'Hardware acceleration enabled · active renderer not confirmed';
+}
+module.exports={featureLabel,renderingSummary,modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection};

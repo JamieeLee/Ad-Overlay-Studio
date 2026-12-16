@@ -36,7 +36,7 @@ Notable user-facing changes are recorded here. Published versions are retained i
 
 ### Graphics and stability
 - Add Studio-only graphics backend preferences, diagnostics and startup recovery. Automatic prefers ANGLE Vulkan on a single detected NVIDIA GeForce RTX 40- or 50-series adapter on Windows; other configurations retain Chromium's automatic selection.
-- Offer manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering.
+- Offer manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering; explain active GPU, CPU fallback and mixed rendering in plain-language diagnostics.
 - Preserve live design changes when OBS requests overlap and improve consistency between the editor preview and exported overlay.
 
 ## 1.1.0 — Desktop 1.0 REL / HTML 1.1.0 — 2026-12-15

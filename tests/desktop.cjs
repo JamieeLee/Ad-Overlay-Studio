@@ -71,7 +71,7 @@ console.log('Native window close requires confirmation, explicit update remains 
 const {normalizeFamilies}=require('../desktop/font-catalog.cjs');
 assert.deepEqual(normalizeFamilies([' Arial ','arial','Coiny','',null,'Bad\nName']),['Arial','Coiny']);
 
-const {normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection}=require('../desktop/graphics.cjs');
+const {normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,featureLabel,renderingSummary}=require('../desktop/graphics.cjs');
 assert.equal(normalizePreferences({hardwareAcceleration:false}).graphicsBackend,'software');
 assert.equal(normalizePreferences({graphicsBackend:'vulkan',hardwareAcceleration:false}).hardwareAcceleration,true);
 assert.equal(normalizeBackend('bogus'), 'auto');
@@ -108,6 +108,15 @@ assert.equal(activeBackend('ANGLE (Google, Vulkan SwiftShader)'),'software');
 assert.equal(activeBackend('ANGLE (NVIDIA, Vulkan 1.3)'),'vulkan');
 assert.equal(activeBackend('ANGLE (NVIDIA, D3D11on12)'),'d3d11on12');
 assert.equal(activeBackend('NVIDIA GeForce'),'unknown');
+assert.equal(featureLabel('disabled_software'),'Software fallback · CPU');
+assert.equal(featureLabel('enabled_readback'),'Hardware accelerated · CPU readback');
+assert.equal(featureLabel('unavailable_off'),'Unavailable / off');
+assert.equal(featureLabel('new_future_status'),'Not reported');
+assert.equal(renderingSummary(true,'vulkan',{gpu_compositing:'disabled_software',webgl:'enabled_readback',rasterization:'unavailable_off'}),'Hardware acceleration active · mixed GPU/CPU rendering');
+assert.equal(renderingSummary(false,'unknown',{}),'Software rendering · GPU acceleration off');
+assert.equal(renderingSummary(true,'software',{}),'Software renderer detected · GPU acceleration requested');
+assert.equal(renderingSummary(true,'unknown',{}),'Hardware acceleration enabled · active renderer not confirmed');
+assert.equal(renderingSummary(true,'d3d11',{webgl:'enabled'}),'Hardware acceleration active');
 const syncfs=require('node:fs'),guardRoot=syncfs.mkdtempSync(path.join(require('node:os').tmpdir(),'studio-gpu-'));
 try{const guard=startupGuard(guardRoot);assert.equal(guard.read(),null);assert(guard.begin('vulkan'));assert.equal(guard.read(),'vulkan');guard.clear();assert.equal(guard.read(),null)}finally{syncfs.rmSync(guardRoot,{recursive:true,force:true})}
 console.log('Graphics backend migration, launch flags, recovery and detection passed.');

@@ -1,7 +1,9 @@
 'use strict';
 const {createHash}=require('node:crypto');
-const {createReadStream}=require('node:fs');
-const fs=require('node:fs/promises');
+// Electron's patched fs treats app.asar as a virtual directory. Hash the physical archive instead.
+const disk=process.versions.electron?require('original-fs'):require('node:fs');
+const {createReadStream}=disk;
+const fs=disk.promises;
 const path=require('node:path');
 const os=require('node:os');
 const BASE='https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/download/';

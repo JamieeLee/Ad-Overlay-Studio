@@ -24,7 +24,8 @@
   channel.disabled=busy||blocked;
   const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
   message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?(s.message||'Update downloaded · ready to install'):s.kind==='installing'?'Closing Studio · continue in the Windows installer…':s.message||'';
-  if(target&&['available','downloading','ready','installing'].includes(s.kind)&&!message.textContent.includes(target))message.textContent=target+' · '+message.textContent;
+  if(target&&s.kind==='available'&&s.message==='Update available.')message.textContent=target+' is available.';
+  else if(target&&['available','downloading','ready','installing'].includes(s.kind)&&!message.textContent.includes(target))message.textContent=target+' · '+message.textContent;
   const checksum=el('installerChecksum');checksum.hidden=!s.integrity||!['ready','installing'].includes(s.kind);
   el('installerChecksumLabel').textContent=checksum.hidden?'':s.integrity.algorithm+' match — installer verified';
   el('installerChecksumValue').textContent=checksum.hidden?'':s.integrity.value;

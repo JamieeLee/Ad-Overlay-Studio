@@ -16,7 +16,7 @@ const {buildStudioMenu}=require('./menu.cjs');
 const {normalizePreferences,restoreBounds,loadPreferences,savePreferences}=require('./preferences.cjs');
 // GPU settings must be applied before Electron's ready event. Acquire the
 // single-instance lock first so a second launch cannot modify startup recovery.
-const {modes,supportedBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection}=require('./graphics.cjs');
+const {modes,supportedBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,featureLabel,renderingSummary}=require('./graphics.cjs');
 const ownsInstance=app.requestSingleInstanceLock();
 let studioPrefs=loadPreferences(app.getPath('userData'));
 const guard=startupGuard(app.getPath('userData'));
@@ -75,7 +75,7 @@ async function downloadSelected(){
   if(updateChannel==='nightly'){
    publish({kind:'downloading',version,message:'Downloading nightly artifact…'});
    nightlyDownload=await nightly.replaceNightly(nightlyCandidate,nightlyDownload);
-   stagedVersion='nightly.'+nightlyDownload.run.number;publishReady('Nightly downloaded. Close & update.');
+   stagedVersion='nightly.'+nightlyDownload.run.number;publishReady();
   }else{
    // electron-updater validates and manages its pending cache. Never invoke
    // installation using an old downloaded event after changing the feed.
@@ -113,7 +113,7 @@ async function checkForUpdates(){
     if(found&&found.number>nightlyDownload.run.number){await downloadSelected()}
     else if(found&&found.id===nightlyDownload.run.id)publishReady();
     else{ready=false;stagedVersion=null;nightlyDownload=null;await nightly.cleanNightlyCache();publish(found?{kind:'available',message:'Nightly artifact changed. Download the selected build again.',version:'nightly.'+found.number}:{kind:'current',message:'The staged nightly is no longer available. Check again for a new build.'})}
-   }else{nightlyCandidate=found;publish(found?{kind:'available',message:'New nightly build available.',version:'nightly.'+found.number}:{kind:'current',message:'Nightly is up to date.'})}
+   }else{nightlyCandidate=found;publish(found?{kind:'available',message:'Update available.',version:'nightly.'+found.number}:{kind:'current',message:'Nightly is up to date.'})}
   }else{
    const feed=await feedFor(updateChannel);
    if(!feed){ready=false;stagedVersion=null;expectedReleaseVersion=null;releaseCandidate=null;publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
@@ -158,7 +158,8 @@ function register(){
   const attributes=info.auxAttributes||{};
   const gpu=(info.gpuDevice||[]).find(g=>g.active)||(info.gpuDevice||[])[0]||{};
   const glRenderer=String(attributes.glRenderer||'');
-  return {requested:startupBackend,preference:startupPreference,automaticReason:startupPreference==='auto'?(autoPreferred==='vulkan'?'Recent NVIDIA GeForce RTX detected: '+adapters[0].Name+'.':'Chromium automatic selection (GPU not eligible or ambiguous).'):'',active:activeBackend(glRenderer),recoveryMessage,enabled:app.isHardwareAccelerationEnabled(),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
+  const active=activeBackend(glRenderer),enabled=app.isHardwareAccelerationEnabled();
+  return {requested:startupBackend,preference:startupPreference,automaticReason:startupPreference==='auto'?(autoPreferred==='vulkan'?'Automatic selected Vulkan for '+adapters[0].Name+'.':'Automatic lets Chromium choose a compatible backend.'):'',active,recoveryMessage,enabled,summary:renderingSummary(enabled,active,features),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:featureLabel(features.gpu_compositing),webgl:featureLabel(features.webgl),rasterization:featureLabel(features.rasterization),electron:process.versions.electron};
  });
  handler('restart',()=>{
   if(restarting||installing||checking||downloading||changingChannel||installingCLI)throw Error('Finish the current update or operation before restarting.');
@@ -227,10 +228,11 @@ function register(){
   await checkForUpdates();
   if(!ready||checking||downloading||installing||restarting)throw Error('Update not ready. Check for updates and retry.');
   if(!canInstallStaged({channel:updateChannel,verified:lastCheckVerified,stagedVersion,expectedReleaseVersion,nightlyDownload,nightlyCandidate}))throw Error('Staged update could not be verified. Check again to retry.');
-  if(updateChannel!=='nightly'){
-   try{await verifyRelease(releaseFile,releaseChecksum(releaseCandidate))}catch{ready=false;releaseFile=null;releaseIntegrity=null;safeError();throw Error('Installer verification failed. Download the update again.')}
-  }
+  // Lock the selected channel and installer before asynchronous file verification.
   installing=true;
+  if(updateChannel!=='nightly'){
+   try{releaseIntegrity=await verifyRelease(releaseFile,releaseChecksum(releaseCandidate))}catch{ready=false;releaseFile=null;releaseIntegrity=null;safeError();throw Error('Installer verification failed. Download the update again.')}
+  }
   const version=status.version;
   publish({kind:'installing',version,integrity:stagedIntegrity(),message:'Closing Studio. The Windows installer will show installation progress.'});
   // Let IPC acknowledge the click before destroying its renderer.
@@ -250,7 +252,7 @@ function register(){
 }
 function configureUpdater(){
  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;autoUpdater.allowPrerelease=false;autoUpdater.allowDowngrade=false;
- autoUpdater.on('update-available',info=>{if(updateChannel==='nightly'||info.version!==expectedReleaseVersion)return;releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'})});
+ autoUpdater.on('update-available',info=>{if(updateChannel==='nightly'||info.version!==expectedReleaseVersion)return;releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Update available.'})});
  autoUpdater.on('update-not-available',()=>{if(!ready)publish({kind:'current',message:'Studio is up to date.'})});
  autoUpdater.on('download-progress',p=>publish({kind:'downloading',version:releaseCandidate?.version,percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
  // The awaited download result is independently hashed before publishing Ready.

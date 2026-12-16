@@ -163,12 +163,12 @@ function canvasZoomPercent(value){return Math.max(5,Math.min(400,Math.round(valu
   if(graphicsBusy)return;graphicsBusy=true;el("refreshGraphics").disabled=true;
   try{
    const g=await native.graphicsInfo();
-   el("graphicsEnabled").textContent=g.enabled?"Enabled":"Disabled";
+   el("graphicsEnabled").textContent=g.summary||(g.enabled?"Hardware acceleration enabled":"Software rendering · GPU acceleration off");
    el("graphicsRequested").textContent=g.preference==="auto"&&g.requested!=="auto"?"Automatic → "+(backendLabels[g.requested]||g.requested):backendLabels[g.requested]||g.requested;
    el("graphicsActive").textContent=backendLabels[g.active]||"Not reported";
    if(g.recoveryMessage){el("graphicsRecovery").hidden=false;el("graphicsRecovery").textContent=g.recoveryMessage}
    for(const [id,key] of [["graphicsRenderer","renderer"],["graphicsDriver","driver"],["graphicsCompositing","compositing"],["graphicsWebGL","webgl"],["graphicsRaster","rasterization"],["graphicsElectron","electron"]])el(id).textContent=g[key]||"Not reported";
-   el("graphicsNote").textContent=g.requested!=="software"&&!g.enabled?"Acceleration was requested but is not active.":g.requested!=="auto"&&g.requested!=="software"&&g.active!=="unknown"&&g.active!==g.requested?"Detected backend differs from request; Chromium may have fallen back.":g.automaticReason||"Feature status reflects the currently running Studio process.";
+   el("graphicsNote").textContent=g.requested!=="software"&&!g.enabled?"Acceleration was requested but is not active.":g.requested!=="auto"&&g.requested!=="software"&&g.active!=="unknown"&&g.active!==g.requested?"Detected backend differs from request; Chromium may have fallen back.":(g.automaticReason?g.automaticReason+" ":"")+"Individual rendering features can use the CPU even when the GPU is active. OBS rendering is independent.";
   }catch{el("graphicsNote").textContent="Graphics diagnostics unavailable."}
   finally{graphicsBusy=false;el("refreshGraphics").disabled=false}
  }
