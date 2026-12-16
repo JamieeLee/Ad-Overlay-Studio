@@ -19,14 +19,14 @@
   const blocked=['checking','downloading','ready','installing'].includes(s.kind);
   channel.disabled=busy||blocked;
   const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
-  message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?'Update downloaded · ready to install':s.kind==='installing'?'Closing Studio · continue in the Windows installer…':s.message||'';
+  message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?(s.message||'Update downloaded · ready to install'):s.kind==='installing'?'Closing Studio · continue in the Windows installer…':s.message||'';
   percent.hidden=s.kind!=='downloading'||!Number.isFinite(s.percent);
   percent.textContent=amount+'%';
   action.hidden=!['available','ready','installing'].includes(s.kind);
   action.disabled=busy||s.kind==='installing';
   action.textContent=s.kind==='ready'?'Close & update':s.kind==='installing'?'Installing…':'Download update';
-  check.disabled=busy||blocked;
-  check.hidden=['available','downloading','ready','installing'].includes(s.kind);
+  check.disabled=busy||['checking','downloading','installing'].includes(s.kind);
+  check.hidden=['downloading','installing'].includes(s.kind);
   progress.hidden=!['downloading','ready','installing'].includes(s.kind);
   if(s.kind==='installing'||s.kind==='downloading'&&!Number.isFinite(s.percent))progress.removeAttribute('value');
   else progress.value=s.kind==='downloading'?amount:100;
@@ -38,7 +38,7 @@
    if(!await saveLinked()){message.textContent='Your marquee could not be saved. Update postponed.';return}
   }
   if(writing||loading||dirtyProject()){message.textContent='Finish your edits before updating.';return}
-  try{await native.updateInstall()}catch{message.textContent='Could not close for update. Try again.'}
+  try{await native.updateInstall()}catch{message.textContent='Update not ready or Studio could not close. Check again and retry.'}
  }
  action.onclick=async()=>{
   if(busy||!['available','ready'].includes(current.kind))return;

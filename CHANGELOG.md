@@ -45,6 +45,7 @@ Features, improvements and fixes by version, newest first.
 - Improved button styling, active preview indicators and save/discard states.
 
 ### Fixed
+- Refresh staged updates when newer eligible builds appear, including before installation; remove superseded Nightly installer cache files and retry locked-file cleanup on later checks.
 - Preserve the latest live OBS design changes when update requests overlap.
 - Detect outdated exported OBS renderers and refresh matching local sources when the saved renderer changes.
 - Keep mirrored overlay rendering consistent between Studio and OBS.

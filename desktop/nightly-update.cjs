@@ -38,6 +38,32 @@ async function downloadNightly(run,command=gh){
   return {file,dir,run,sha256:manifest.sha256};
  }catch(e){await fs.rm(dir,{recursive:true,force:true});throw e}
 }
+// Only remove files in our own generated download directories, never files
+// in Downloads or other user-selected locations. Leave locked files for the
+// next startup/poll and skip unfamiliar contents and symbolic links.
+async function cleanNightlyCache(keep=null,root=os.tmpdir()){
+ let entries;try{entries=await fs.readdir(root,{withFileTypes:true})}catch{return}
+ for(const entry of entries){
+  if(!entry.isDirectory()||!/^ad-overlay-nightly-[a-zA-Z0-9]{6}$/.test(entry.name))continue;
+  const dir=path.join(root,entry.name);
+  if(keep&&path.resolve(dir)===path.resolve(keep))continue;
+  try{
+   const stat=await fs.lstat(dir);if(!stat.isDirectory()||stat.isSymbolicLink())continue;
+   const files=await fs.readdir(dir,{withFileTypes:true});
+   if(files.some(x=>!x.isFile()||![EXE,'nightly.json'].includes(x.name)))continue;
+   // Remove the executable first. On Windows a running installer may still
+   // be locked when the new Studio process starts.
+   for(const name of [EXE,'nightly.json'])if(files.some(x=>x.name===name))await fs.unlink(path.join(dir,name));
+   await fs.rmdir(dir);
+  }catch{/* Retry on a later poll; never force removal of unrelated files. */}
+ }
+}
+async function replaceNightly(run,previous,download=downloadNightly,clean=cleanNightlyCache){
+ if(previous&&run.number<=previous.run.number)return previous;
+ const next=await download(run);
+ await clean(next.dir);
+ return next;
+}
 // The native NSIS installation page supplies real progress after Studio exits.
 function installerArgs(installDir){return ['--updated','--force-run','/D='+installDir]}
 async function installNightly(download,installDir){
@@ -46,4 +72,4 @@ async function installNightly(download,installDir){
  const child=spawn(download.file,installerArgs(installDir),{detached:true,stdio:'ignore',windowsHide:true});
  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('spawn',resolve)});child.unref();
 }
-module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs};
+module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs,cleanNightlyCache,replaceNightly};

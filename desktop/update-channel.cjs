@@ -2,6 +2,11 @@
 const BASE='https://api.github.com/repos/JamieeLee/Twitch-Ad-Overlay';
 const DOWNLOAD='https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/download/';
 const parse=tag=>{const m=/^v(\d+)\.(\d+)(?:\.(\d+))?(?:-ptr\.(\d+))?$/.exec(tag);return m?{parts:[+m[1],+m[2],+(m[3]||0),m[4]?+m[4]:Infinity],ptr:!!m[4]}:null};
+function compareVersions(a,b){
+ const x=parse('v'+a)?.parts,y=parse('v'+b)?.parts;if(!x||!y)return 0;
+ for(let i=0;i<4;i++)if(x[i]!==y[i])return x[i]>y[i]?1:-1;
+ return 0;
+}
 function selectRelease(releases,channel){
  const candidates=releases.filter(r=>{const v=parse(r.tag_name);return !r.draft&&v&&r.prerelease===(channel==='ptr')&&v.ptr===(channel==='ptr')&&Array.isArray(r.assets)&&r.assets.some(a=>a.name==='latest.yml')&&r.assets.some(a=>/^Ad_Overlay_Studio_Setup_[\w.-]+\.exe$/.test(a.name))});
  candidates.sort((a,b)=>{const x=parse(a.tag_name).parts,y=parse(b.tag_name).parts;for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]>y[i]?-1:1}return 0});
@@ -14,4 +19,4 @@ async function feedFor(channel,request=fetch){
  const r=selectRelease(releases,channel);
  return r?{provider:'generic',url:DOWNLOAD+encodeURIComponent(r.tag_name)+'/',channel:'latest'}:null
 }
-module.exports={selectRelease,feedFor};
+module.exports={selectRelease,feedFor,compareVersions};

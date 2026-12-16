@@ -9,7 +9,8 @@ const nightly=require('./nightly-update.cjs');
 const isNightly=/-nightly\./.test(app.getVersion());
 if(isNightly)app.setPath('userData',path.join(app.getPath('appData'),'Ad Overlay Studio Nightly'));
 let nightlyCandidate=null,nightlyDownload=null;
-const {feedFor}=require('./update-channel.cjs');
+const {feedFor,compareVersions}=require('./update-channel.cjs');
+let stagedVersion=null,releaseCandidate=null;
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
 const {buildStudioMenu}=require('./menu.cjs');
@@ -54,16 +55,60 @@ function handler(name,fn){ipcMain.handle('studio:'+name,async(e,...args)=>{
  if(!win||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==PAGE)throw Error('Untrusted renderer.');
  return fn(...args)
 })}
-async function checkForUpdates(){if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready||installing||restarting||changingChannel)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{
+function publishReady(message='Update downloaded. Click Close & update when ready.'){
+ ready=true;publish({kind:'ready',version:stagedVersion,message});
+}
+async function downloadSelected(){
+ downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});
+ try{
   if(isNightly){
-   try{nightlyCandidate=await nightly.findNightly(app.getVersion());publish(nightlyCandidate?{kind:'available',message:'New nightly build available.',version:'nightly'}:{kind:'current',message:'Nightly is up to date.'})}
-   catch{publish({kind:'error',message:'Nightly needs GitHub CLI. Install gh, run gh auth login, then restart Studio.'})}
-   return status;
+   publish({kind:'downloading',message:'Downloading nightly artifact…'});
+   nightlyDownload=await nightly.replaceNightly(nightlyCandidate,nightlyDownload);
+   stagedVersion='nightly.'+nightlyDownload.run.number;publishReady('Nightly downloaded. Close & update.');
+  }else{
+   // electron-updater validates and manages its pending cache. Never invoke
+   // installation using an old downloaded event after changing the feed.
+   ready=false;stagedVersion=null;await autoUpdater.downloadUpdate();
   }
-  const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status}
+ }catch{
+  if(isNightly&&nightlyDownload)publishReady('Could not replace the staged update. Check again to retry.');
+  else safeError();
+ }finally{downloading=false}
+ return status;
+}
+async function checkForUpdates(){
+ if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}
+ if(checking||downloading||installing||restarting||changingChannel)return status;
+ checking=true;const wasReady=ready;
+ if(!wasReady)publish({kind:'checking',message:'Checking GitHub…'});
+ try{
+  if(isNightly){
+   await nightly.cleanNightlyCache(nightlyDownload?.dir);
+   const found=await nightly.findNightly(app.getVersion());
+   if(wasReady){
+    if(found&&found.number>nightlyDownload.run.number){nightlyCandidate=found;await downloadSelected()}
+    else publishReady();
+   }else{nightlyCandidate=found;publish(found?{kind:'available',message:'New nightly build available.',version:'nightly.'+found.number}:{kind:'current',message:'Nightly is up to date.'})}
+  }else{
+   const feed=await feedFor(updateChannel);
+   if(!feed){if(wasReady)publishReady();else publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
+   releaseCandidate=null;autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';
+   await autoUpdater.checkForUpdates();
+   if(wasReady){
+    if(releaseCandidate&&compareVersions(releaseCandidate.version,stagedVersion)>0)await downloadSelected();
+    else publishReady();
+   }
+  }
+ }catch{
+  if(wasReady&&ready)publishReady('Could not check for a newer update. Check again to retry.');
+  else if(isNightly)publish({kind:'error',message:'Could not check Nightly. Verify GitHub CLI authentication and try again.'});
+  else safeError();
+ }finally{checking=false}
+ return status;
+}
 // The renderer keeps its existing startup check; this timer only runs while
 // the main Studio window exists, even if it is minimized.
-const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!ready&&!installing&&!restarting&&!changingChannel});
+const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!installing&&!restarting&&!changingChannel});
 function register(){
  handler('version',()=>app.getVersion());
  handler('font-families',installedFonts);
@@ -124,12 +169,14 @@ function register(){
   }finally{changingChannel=false}
  });
  handler('update-check',checkForUpdates);
- handler('update-download',async()=>{if(status.kind!=='available'||checking||downloading||ready||installing||changingChannel)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{
-  if(isNightly){publish({kind:'downloading',message:'Downloading nightly artifact…'});nightlyDownload=await nightly.downloadNightly(nightlyCandidate);ready=true;publish({kind:'ready',version:'nightly',message:'Nightly downloaded. Close & update.'})}
-  else await autoUpdater.downloadUpdate()
- }catch{safeError()}finally{downloading=false}return status});
- handler('update-install',()=>{
-  if(!ready||installing||restarting)throw Error('No downloaded update available.');
+ handler('update-download',async()=>{if(status.kind!=='available'||checking||downloading||ready||installing||changingChannel)return status;return downloadSelected()});
+ handler('update-install',async()=>{
+  if(!ready||checking||downloading||installing||restarting||changingChannel)throw Error('No downloaded update available or update check in progress.');
+  // Refresh immediately before installation as well as on the regular poll.
+  // Never close Studio while a newer installer is still downloading.
+  await checkForUpdates();
+  if(!ready||checking||downloading||installing||restarting)throw Error('Update not ready. Check for updates and retry.');
+  if(isNightly&&nightlyCandidate&&nightlyCandidate.number>nightlyDownload.run.number)throw Error('Newer nightly not downloaded. Check again to retry.');
   installing=true;
   const version=status.version;
   publish({kind:'installing',version,message:'Closing Studio. The Windows installer will show installation progress.'});
@@ -150,11 +197,11 @@ function register(){
 }
 function configureUpdater(){
  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;autoUpdater.allowPrerelease=false;autoUpdater.allowDowngrade=false;
- autoUpdater.on('update-available',info=>publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'}));
- autoUpdater.on('update-not-available',()=>publish({kind:'current',message:'Studio is up to date.'}));
+ autoUpdater.on('update-available',info=>{releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'})});
+ autoUpdater.on('update-not-available',()=>{if(!ready)publish({kind:'current',message:'Studio is up to date.'})});
  autoUpdater.on('download-progress',p=>publish({kind:'downloading',percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
- autoUpdater.on('update-downloaded',info=>{ready=true;publish({kind:'ready',version:info.version,message:'Update downloaded. Click Close & update when ready.'})});
- autoUpdater.on('error',safeError);
+ autoUpdater.on('update-downloaded',info=>{stagedVersion=info.version;publishReady()});
+ autoUpdater.on('error',()=>{if(!checking&&!downloading)safeError()});
 }
 const {installCloseGate}=require('./close-gate.cjs');
 function createWindow(){
@@ -201,7 +248,7 @@ if(!ownsInstance)app.quit();else{
  app.whenReady().then(async()=>{
   app.setAppUserModelId(isNightly?'io.github.jamieelee.adoverlaystudio.nightly':'io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();if(!isNightly)configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();if(isNightly)await nightly.cleanNightlyCache();register();if(!isNightly)configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>{if(!installing&&!restarting)app.quit()});
 }
