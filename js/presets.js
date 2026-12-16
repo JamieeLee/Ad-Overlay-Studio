@@ -3,7 +3,7 @@ const looks={
  chrome:["Liquid Chrome","#e2f4ff",{font:"Arial Black",fill:"metal",mid:"#a5bdd5",end:"#526b89",depth:3,side:"#263a50",stroke:5,outline:"#111b2b",finish:"shine",light:"#c6eaff",particles:"spark",slant:"italic",pace:5}],
  synth:["Sunset Strip","#fff2aa",{font:"Impact",tracking:3,slant:"italic",fill:"gradient",angle:180,mid:"#ff9bc0",end:"#c6a2ff",depth:4,side:"#5d286f",glow:8,light:"#f768b1",stroke:5,outline:"#271331",finish:"scan"}],
  gold:["24K Gold","#fff4b5",{font:"Georgia",fill:"metal",mid:"#e5b34e",end:"#9c601b",stroke:4,outline:"#392009",depth:4,side:"#684011",light:"#ffdd68",particles:"spark",finish:"shine",pace:5}],
- molten:["Molten Core","#ffed96",{font:"Impact",tracking:3,fill:"fire",mid:"#ff791f",end:"#b82f0a",depth:6,side:"#5a1508",glow:12,light:"#ff711f",particles:"embers",pulse:"off",stroke:5,outline:"#321009",pace:6}],
+ molten:["Molten Core","#ffe581",{font:"Impact",tracking:3,fill:"molten",mid:"#ff6819",end:"#a91e08",depth:5,side:"#641a0d",glow:15,light:"#ff4d12",particles:"embers",pulse:"off",stroke:3,outline:"#41160e",pace:7}],
  aurora:["Aurora","#a7ffff",{font:"Trebuchet MS",fill:"flow",mid:"#c4b5ff",end:"#81ffdc",glow:10,light:"#27ffcd",pulse:"off",particles:"spark",pace:8,tracking:3,stroke:3,outline:"#153b43"}],
  comic:["Pow!","#fff350",{font:"Impact",slant:"italic",tracking:5,stroke:8,outline:"#151122",rim:3,rimColor:"#fff7e3",depth:9,side:"#ec293c",dx:3,dy:5,blur:0,finish:"dots"}],
  ice:["Frostbite","#ffffff",{font:"Arial Black",fill:"gradient",angle:180,mid:"#95ebff",end:"#1d80fa",particles:"snow",light:"#c0f7ff",glow:16,depth:4,side:"#02326a",stroke:3,outline:"#ddffff"}],

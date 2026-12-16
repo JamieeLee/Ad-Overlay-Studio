@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+function element(){return {style:{setProperty(k,v){this[k]=v}},dataset:{},children:[],replaceChildren(...nodes){this.children=nodes;this.firstChild=nodes[0]},append(n){this.children.push(n)},setAttribute(){}}}
+const ctx=vm.createContext({document:{createTextNode:nodeValue=>({nodeValue}),createElement:element},line:element()});
+vm.runInContext(fs.readFileSync(path.join(root,'js/effects.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'js/presets.js'),'utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.equal(run('effects({fill:"molten"}).fill'),'molten');
+assert.equal(run('looks.molten[2].fill'),'molten');
+assert.equal(run('effects({fill:"fire"}).fill'),'fire');
+const paint=run('moltenPaint("#ffe581","#ff6819","#a91e08")');
+assert.match(paint,/^url\("data:image\/svg\+xml,/);
+const svg=decodeURIComponent(paint.slice('url("data:image/svg+xml,'.length,-2));
+assert.match(svg,/<svg/);assert.match(svg,/feTurbulence/);assert((svg.match(/<path /g)||[]).length>=40);
+assert.equal(paint,run('moltenPaint("#ffe581","#ff6819","#a91e08")'));
+assert.notEqual(paint,run('moltenPaint("#ffffff","#aaaaaa","#333333")'));
+run('setType(line,{fx:looks.molten[2],textColor:looks.molten[1],textSize:"110px",textWeight:"700",message:"ADS {remaining}"},90,"test")');
+assert.match(ctx.line.className,/\bmolten\b/);assert.equal(ctx.line.style["--paint"],paint);assert.equal(ctx.line.dataset.ink,"ADS 01:30");
+run('ink(line,{message:"ADS {remaining}"},90,12,"test")');assert.equal(ctx.line.dataset.ink,"ADS 00:12");
+run('setType(line,{fx:{fill:"fire"},textColor:"#ffffff",message:"OLD FLAME"})');assert(!ctx.line.className.includes("molten"));assert.equal(ctx.line.dataset.moltenDrips,"no");
+assert.match(fs.readFileSync(path.join(root,'Setup.html'),'utf8'),/value="molten"/);
+const bundle=fs.readFileSync(path.join(root,'js/source-bundle.js'),'utf8');
+assert(bundle.includes("function moltenPaint")&&bundle.includes("@keyframes lavaDrip"));
+console.log('Molten material, palette caching, dynamic text, legacy flame and exported runtime passed.');

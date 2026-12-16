@@ -6,9 +6,93 @@ function effects(input={}){
  for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
  for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
+}
+// Deterministic, seamless volcanic crust tile. Generated once per palette; no network or texture files.
+const moltenTiles=new Map();
+function moltenPaint(hot,middle,deep){
+ const key=[hot,middle,deep].join('/');
+ if(moltenTiles.has(key))return moltenTiles.get(key);
+ let seed=219487;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const W=240,H=120,points=[];
+ for(let y=0;y<5;y++)for(let x=0;x<10;x++){
+  points.push({x:(x+.14+random()*.72)*24,y:(y+.14+random()*.72)*24,shade:Math.floor(random()*4)});
+ }
+ const sites=[];
+ for(let tile=-1;tile<=1;tile++)for(const p of points)sites.push({...p,x:p.x+tile*W});
+ function cut(poly,nx,ny,c){
+  const next=[];
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],da=a[0]*nx+a[1]*ny-c,db=b[0]*nx+b[1]*ny-c;
+   if(da<=0)next.push(a);
+   if((da<=0)!==(db<=0)){const t=da/(da-db);next.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}
+  }
+  return next;
+ }
+ const fmt=n=>n.toFixed(2);
+ const polygons=[];
+ for(const p of sites){
+  if(p.x < -45||p.x>W+45)continue;
+  let poly=[[p.x-60,-30],[p.x+60,-30],[p.x+60,H+30],[p.x-60,H+30]];
+  for(const q of sites){
+   if(p===q||Math.abs(p.x-q.x)>65||Math.abs(p.y-q.y)>65)continue;
+   poly=cut(poly,q.x-p.x,q.y-p.y,(q.x*q.x+q.y*q.y-p.x*p.x-p.y*p.y)/2);
+   if(!poly.length)break;
+  }
+  if(!poly.length)continue;
+  // Jagged boundaries, identical on the horizontally repeated tile.
+  const d='M'+poly.map((a,i)=>{
+   const b=poly[(i+1)%poly.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+   const jag=Math.sin((mx%W+W)%W*.19+my*.37)*1.6;
+   const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+   return fmt(a[0])+','+fmt(a[1])+'L'+fmt(mx-dy/len*jag)+','+fmt(my+dx/len*jag);
+  }).join('L')+'Z';
+  polygons.push('<path d="'+d+'" fill="url(#rock'+p.shade+')" stroke="url(#edge)" stroke-width="2.1" stroke-linejoin="round"/>');
+ }
+ const shades=['#252321','#39302b','#18191b','#44332c'];
+ const gradients=shades.map((s,i)=>'<linearGradient id="rock'+i+'" x1="0" y1="0" x2=".28" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="'+s+'"/><stop offset=".33" stop-color="#171416"/><stop offset=".77" stop-color="#3b201a"/><stop offset="1" stop-color="#73200e"/></linearGradient>').join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120" preserveAspectRatio="none"><defs>'+gradients+
+ '<linearGradient id="lava" x2=".15" y2="1"><stop stop-color="'+deep+'"/><stop offset=".48" stop-color="'+middle+'"/><stop offset=".84" stop-color="'+hot+'"/><stop offset="1" stop-color="#fffbd9"/></linearGradient>'+
+ '<linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="120"><stop stop-color="#75453a"/><stop offset=".32" stop-color="'+deep+'"/><stop offset=".70" stop-color="'+middle+'"/><stop offset=".95" stop-color="'+hot+'"/><stop offset="1" stop-color="#fffad4"/></linearGradient>'+
+ '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".42 .48" numOctaves="3" seed="17" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>'+
+ '<linearGradient id="baseheat" x2="0" y2="1"><stop offset=".50" stop-color="'+middle+'" stop-opacity="0"/><stop offset=".82" stop-color="'+middle+'" stop-opacity=".32"/><stop offset=".95" stop-color="'+hot+'" stop-opacity=".72"/><stop offset="1" stop-color="#fff9cd" stop-opacity=".9"/></linearGradient></defs>'+
+ '<rect width="240" height="120" fill="url(#lava)"/>'+polygons.join('')+
+ '<rect width="240" height="120" filter="url(#grain)" opacity=".20" style="mix-blend-mode:overlay"/><rect width="240" height="120" fill="url(#baseheat)"/></svg>';
+ const paint='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+ if(moltenTiles.size>=24)moltenTiles.clear();
+ moltenTiles.set(key,paint);return paint;
+}
+// Attach a few short liquid drops to measured glyph bottoms, not to spaces or arbitrary positions.
+let moltenCanvas;
+function moltenDrops(line,text){
+ for(const node of line.querySelectorAll?.('.lava-drop')||[])node.remove();
+ if(!text||typeof getComputedStyle!=="function")return;
+ const ctx=(moltenCanvas||=document.createElement("canvas")).getContext?.("2d");
+ if(!ctx)return;
+ const s=getComputedStyle(line),size=parseFloat(s.fontSize),tracking=parseFloat(s.letterSpacing)||0;
+ ctx.font=s.fontStyle+" "+s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
+ const metrics=ctx.measureText(text),ascent=metrics.fontBoundingBoxAscent||size*.8,descent=metrics.fontBoundingBoxDescent||size*.2;
+ const baseline=((parseFloat(s.lineHeight)||size*1.15)-ascent-descent)/2+ascent;
+ const chars=Array.from(text),eligible=[];
+ let prefix="";
+ for(const char of chars){
+  const w=ctx.measureText(char).width;
+  if(/[A-Z0-9]/.test(char)&&w>size*.13){
+   const frac=/[IT1]/.test(char)?.50:/[ELFHPNRKMAB]/.test(char)?.23:.65;
+   const glyph=ctx.measureText(char);
+   eligible.push({x:ctx.measureText(prefix).width+tracking*Array.from(prefix).length+w*frac,y:baseline+(glyph.actualBoundingBoxDescent||0)-size*.026});
+  }
+  prefix+=char;
+ }
+ const stride=Math.max(4,Math.ceil(eligible.length/5));
+ for(let i=Math.min(1,eligible.length-1);i>=0&&i<eligible.length;i+=stride){
+  const d=document.createElement("i");d.className="lava-drop";d.setAttribute("aria-hidden","true");
+  Object.assign(d.style,{left:eligible[i].x+"px",top:eligible[i].y+"px",height:(.095+(i%3)*.035)+"em",animationDelay:-(i*.91)+"s"});
+  line.append(d);
+ }
 }
 function stamp(n){
  n=Math.max(0,Math.ceil(n));
@@ -16,8 +100,10 @@ function stamp(n){
 }
 function ink(line,c,total,left,channel){
  const text=c.message.replaceAll("{remaining}",stamp(left)).replaceAll("{duration}",stamp(total)).replaceAll("{channel}",channel||"channel");
+ const previous=line.dataset.ink;
  line.firstChild.nodeValue=text;
  line.dataset.ink=text;
+ if(line.dataset.moltenDrips==="yes"&&previous!==text)moltenDrops(line,text);
 }
 function setType(line,c,total=90,channel="channel",small=false){
  const f=effects(c.fx),layers=[];
@@ -29,6 +115,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  flow:"linear-gradient(90deg,"+[a,b,d,b,a].join(",")+")",
  spectrum:"linear-gradient(90deg,#ff4478,#ffaf3c,#ffff73,#6fffa5,#50dfff,#996fff,#ff5bda,#ff4478)",
  metal:"linear-gradient(180deg,"+d+" 5%,"+b+" 23%,white 38%,"+a+" 48%,"+d+" 50%,"+b+" 66%,white 76%,"+d+" 95%)",
+ molten:f.fill==="molten"?moltenPaint(a,b,d):"",
  fire:"radial-gradient(ellipse at 20% 65%,"+a+" 0%,transparent 32%),radial-gradient(ellipse at 68% 25%,#fff4bd 0%,transparent 30%),linear-gradient(115deg,"+[b,d,b,a,b,d,b].join(",")+")"};
  if(f.rim)for(let i=0;i<12;i++){
   const r=f.rim+f.stroke/2,t=i*Math.PI/6;
@@ -38,13 +125,18 @@ function setType(line,c,total=90,channel="channel",small=false){
  if(f.glow)layers.push("0 0 "+Math.ceil(f.glow/3)+"px "+f.light,"0 0 "+f.glow+"px "+f.light);
  if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
  const flow=["flow","spectrum","fire"].includes(f.fill);
- line.className=["ticker","fx",flow?"flow":"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
+ line.className=["ticker","fx",flow?"flow":"",f.fill==="molten"?"molten":"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
  Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
  line.style.setProperty("--paint",paints[f.fill]);
  line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
  line.style.setProperty("--pace",f.pace+"s");
  line.style.setProperty("--halo",f.light);
+ line.style.setProperty("--lava-hot",a);
+ line.style.setProperty("--lava-mid",b);
+ line.style.setProperty("--lava-deep",d);
+ line.dataset.moltenDrips=f.fill==="molten"&&!small?"yes":"no";
  line.replaceChildren(document.createTextNode(""));
+ delete line.dataset.ink;
  ink(line,c,total,total,channel);
  if(small)return;
  if(f.particles!=="none")for(let i=0;i<14;i++){

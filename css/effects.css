@@ -20,3 +20,34 @@
 .fx::before,.fx::after{z-index:1;padding:.18em .25em;inset:-.18em -.25em;line-height:inherit;background-origin:content-box;}
 .fx::after{z-index:2}
 .fx .mote{z-index:3}
+
+/* Volcanic material: a stable fractured crust over hot fissures; moving heat
+   is a separate clipped layer so the rock itself does not slide. */
+.fx.molten::before{
+ background-size:2.3em 1em;
+ background-repeat:repeat-x;
+ background-position:left center;
+ filter:drop-shadow(0 .012em .016em var(--lava-mid));
+}
+.fx.molten.none::after{
+ content:attr(data-ink);
+ background-image:radial-gradient(ellipse at 17% 65%,#fff9d055 0%,#ffae2820 14%,transparent 35%),radial-gradient(ellipse at 72% 38%,#ffdf7a55 0%,transparent 28%),linear-gradient(0deg,#fff4b955 0%,#ff751c15 24%,transparent 52%);
+ background-size:2.7em 100%,3.1em 100%,100% 100%;
+ background-position:0 0,0 0,0 0;
+ animation:lavaHeat var(--pace) linear infinite;
+ mix-blend-mode:screen;
+}
+.fx.molten .lava-drop{
+ position:absolute;display:block;z-index:2;width:.046em;
+ border-radius:18% 18% 55% 55%;
+ background:linear-gradient(180deg,var(--lava-mid),var(--lava-hot) 68%,#fff9d0 95%);
+ box-shadow:0 0 .035em var(--lava-mid),0 0 .075em var(--halo);
+ transform:translateX(-50%) scaleY(.7);transform-origin:center top;
+ pointer-events:none;animation:lavaDrip 3.6s ease-in-out infinite;
+}
+@keyframes lavaHeat{
+ from{background-position:0 0,0 0,0 0;opacity:.66}
+ 50%{opacity:1}
+ to{background-position:2.7em 0,-3.1em 0,0 0;opacity:.66}
+}
+@keyframes lavaDrip{0%,100%{transform:translateX(-50%) scaleY(.48);opacity:.8}48%{transform:translateX(-50%) scaleY(1.14);opacity:1}75%{transform:translateX(-50%) scaleY(.84);opacity:.94}}
