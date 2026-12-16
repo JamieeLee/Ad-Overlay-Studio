@@ -10,8 +10,9 @@ const isNightly=/-nightly\./.test(app.getVersion());
 if(isNightly)app.setPath('userData',path.join(app.getPath('appData'),'Ad Overlay Studio Nightly'));
 let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor}=require('./update-channel.cjs');
+const {createUpdatePoll}=require('./update-poll.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
-let win,store,checking=false,downloading=false,ready=false,installing=false;
+let win,store,checking=false,downloading=false,ready=false,installing=false,changingChannel=false;
 const {closeForUpdate}=require('./update-install.cjs');
 let updateChannel=isNightly?'nightly':/-ptr\./.test(app.getVersion())?'ptr':'release';
 const channelFile=()=>path.join(app.getPath('userData'),'update-channel.json');
@@ -24,6 +25,16 @@ function handler(name,fn){ipcMain.handle('studio:'+name,async(e,...args)=>{
  if(!win||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==PAGE)throw Error('Untrusted renderer.');
  return fn(...args)
 })}
+async function checkForUpdates(){if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready||installing||changingChannel)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{
+  if(isNightly){
+   try{nightlyCandidate=await nightly.findNightly(app.getVersion());publish(nightlyCandidate?{kind:'available',message:'New nightly build available.',version:'nightly'}:{kind:'current',message:'Nightly is up to date.'})}
+   catch{publish({kind:'error',message:'Nightly needs GitHub CLI. Install gh, run gh auth login, then restart Studio.'})}
+   return status;
+  }
+  const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status}
+// The renderer keeps its existing startup check; this timer only runs while
+// the main Studio window exists, even if it is minimized.
+const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!ready&&!installing&&!changingChannel});
 function register(){
  handler('version',()=>app.getVersion());
  handler('pick',async(kind,start,name)=>{
@@ -47,18 +58,15 @@ function register(){
  handler('update-status',()=>({...status,channel:updateChannel}));
  handler('update-channel',async channel=>{
   if(isNightly||!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
-  if(checking||downloading||ready||installing)throw Error('Finish the current update first.');
-  await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
-  publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
+  if(checking||downloading||ready||installing||changingChannel)throw Error('Finish the current update first.');
+  changingChannel=true;
+  try{
+   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
+   publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
+  }finally{changingChannel=false}
  });
- handler('update-check',async()=>{if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}if(checking||downloading||ready)return status;checking=true;publish({kind:'checking',message:'Checking GitHub…'});try{
-  if(isNightly){
-   try{nightlyCandidate=await nightly.findNightly(app.getVersion());publish(nightlyCandidate?{kind:'available',message:'New nightly build available.',version:'nightly'}:{kind:'current',message:'Nightly is up to date.'})}
-   catch{publish({kind:'error',message:'Nightly needs GitHub CLI. Install gh, run gh auth login, then restart Studio.'})}
-   return status;
-  }
-  const feed=await feedFor(updateChannel);if(!feed){publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';await autoUpdater.checkForUpdates()}catch{safeError()}finally{checking=false}return status});
- handler('update-download',async()=>{if(status.kind!=='available'||downloading||ready)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{
+ handler('update-check',checkForUpdates);
+ handler('update-download',async()=>{if(status.kind!=='available'||checking||downloading||ready||installing||changingChannel)return status;downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});try{
   if(isNightly){publish({kind:'downloading',message:'Downloading nightly artifact…'});nightlyDownload=await nightly.downloadNightly(nightlyCandidate);ready=true;publish({kind:'ready',version:'nightly',message:'Nightly downloaded. Close & update.'})}
   else await autoUpdater.downloadUpdate()
  }catch{safeError()}finally{downloading=false}return status});
@@ -96,8 +104,9 @@ function createWindow(){
  win.webContents.setWindowOpenHandler(({url})=>{if(url==='about:blank'||url===''){return {action:'allow',overrideBrowserWindowOptions:{autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}}}}if(allowedLink(url))void shell.openExternal(url);return {action:'deny'}});
  win.webContents.on('did-create-window',child=>{child.webContents.on('will-navigate',e=>e.preventDefault());child.webContents.setWindowOpenHandler(()=>({action:'deny'}))});
  win.webContents.on('will-prevent-unload',e=>{const choice=dialog.showMessageBoxSync(win,{type:'warning',buttons:['Keep editing','Discard unsaved changes'],defaultId:0,cancelId:0,message:'There are unsaved marquee changes.'});if(choice===1)e.preventDefault()});
- win.on('closed',()=>{win=null});
+ win.on('closed',()=>{updatePoll.stop();win=null});
  win.loadFile(path.join(ROOT,'Setup.html'));
+ if(app.isPackaged&&process.platform==='win32')updatePoll.start();
 }
 if(!app.requestSingleInstanceLock())app.quit();else{
  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
