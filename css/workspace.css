@@ -182,7 +182,7 @@
 .studio-desktop #preferencesDialog{width:min(620px,94vw);max-width:none;padding:14px;border-radius:7px;font-size:13px}
 .studio-desktop #preferencesDialog h2{font-size:18px;margin:0}
 .studio-desktop #preferencesDialog button:not(.inlineLink){font-size:13px;padding:5px 8px}
-.studio-desktop #preferencesDialog .preferencesTabs{margin:7px 0}
+.studio-desktop #preferencesDialog .preferencesTabs{margin:7px 0;background:transparent;border:0;padding:0;gap:4px}
 .studio-desktop #prefsInterface>label:first-child{display:flex;align-items:center;gap:10px}
 .studio-desktop #interfaceScale{width:200px;margin:0;font-size:13px;padding:5px}
 .studio-desktop #preferencesDialog #desktopUpdate{margin:0;padding:6px;border:0}
