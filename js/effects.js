@@ -6,7 +6,7 @@ function effects(input={}){
  for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
  for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
 }
@@ -65,10 +65,58 @@ function moltenPaint(hot,middle,deep){
  if(moltenTiles.size>=24)moltenTiles.clear();
  moltenTiles.set(key,paint);return paint;
 }
+// Small, deterministic, self-contained liquid material. The texture is
+// fixed to the text, with an independently animated gas layer in CSS.
+const sludgeTiles=new Map();
+function sludgePaint(hot,middle,deep){
+ const key=[hot,middle,deep].join('/');
+ if(sludgeTiles.has(key))return sludgeTiles.get(key);
+ let seed=76291;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const bubbles=[];
+ for(let i=0;i<26;i++){
+  const x=random()*240,y=10+random()*100,r=4+random()*13;
+  for(const shift of [-240,0,240]){
+   const cx=(x+shift).toFixed(1),cy=y.toFixed(1);
+   bubbles.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+r.toFixed(1)+'" fill="url(#bubble)" stroke="'+middle+'" stroke-opacity=".7" stroke-width=".8"/>');
+   bubbles.push('<ellipse cx="'+(x+shift-r*.28).toFixed(1)+'" cy="'+(y-r*.39).toFixed(1)+'" rx="'+(r*.31).toFixed(1)+'" ry="'+(r*.12).toFixed(1)+'" fill="#f4ffe1" opacity=".72" transform="rotate(-22 '+cx+' '+cy+')"/>');
+  }
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><defs>'+
+ '<linearGradient id="liquid" x2="0" y2="1"><stop stop-color="'+deep+'"/><stop offset=".18" stop-color="'+middle+'"/><stop offset=".40" stop-color="'+hot+'"/><stop offset=".57" stop-color="'+middle+'"/><stop offset=".81" stop-color="'+deep+'"/><stop offset="1" stop-color="'+middle+'"/></linearGradient>'+
+ '<radialGradient id="bubble" cx=".32" cy=".25" r=".76"><stop stop-color="'+hot+'"/><stop offset=".22" stop-color="'+middle+'"/><stop offset=".55" stop-color="'+deep+'"/><stop offset=".82" stop-color="'+deep+'"/><stop offset=".94" stop-color="'+middle+'"/><stop offset="1" stop-color="'+hot+'"/></radialGradient>'+
+ '</defs><rect width="240" height="120" fill="url(#liquid)"/>'+
+ '<path d="M0 42 C22 42 20 13 53 18 S82 57 115 40 S150 10 181 26 S209 42 240 42 V58 C210 58 205 78 174 64 S143 49 113 64 S79 85 46 68 S18 58 0 58Z" fill="'+deep+'" opacity=".64"/>'+
+ '<path d="M0 83 C25 83 28 62 55 72 S86 104 116 91 S149 71 179 85 S213 83 240 83 V109 C215 109 201 119 176 107 S140 99 116 111 S78 117 50 102 S17 109 0 109Z" fill="'+hot+'" opacity=".42"/>'+
+ '<path d="M0 42 C22 42 20 13 53 18 S82 57 115 40 S150 10 181 26 S209 42 240 42" fill="none" stroke="'+hot+'" stroke-width="2.5" opacity=".78"/>'+
+ bubbles.join('')+'</svg>';
+ const paint='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+ if(sludgeTiles.size>=24)sludgeTiles.clear();
+ sludgeTiles.set(key,paint);return paint;
+}
+// Alternating woven bundles, with fine filaments and a satin resin finish.
+function carbonPaint(a,b,d){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><defs>'+
+ '<linearGradient id="h" x2="0" y2="1"><stop stop-color="'+d+'"/><stop offset=".24" stop-color="'+b+'"/><stop offset=".47" stop-color="'+a+'"/><stop offset=".62" stop-color="'+b+'"/><stop offset="1" stop-color="'+d+'"/></linearGradient>'+
+ '<linearGradient id="v"><stop stop-color="'+d+'"/><stop offset=".27" stop-color="'+b+'"/><stop offset=".48" stop-color="'+a+'"/><stop offset=".66" stop-color="'+b+'"/><stop offset="1" stop-color="'+d+'"/></linearGradient></defs>'+
+ '<rect width="24" height="24" fill="'+d+'"/><path d="M0 0H12V12H0ZM12 12H24V24H12Z" fill="url(#h)"/><path d="M12 0H24V12H12ZM0 12H12V24H0Z" fill="url(#v)"/>'+
+ '<path d="M0 2H12M0 5H12M0 8H12M0 11H12M12 14H24M12 17H24M12 20H24M12 23H24M14 0V12M17 0V12M20 0V12M23 0V12M2 12V24M5 12V24M8 12V24M11 12V24" stroke="'+d+'" stroke-width=".65" opacity=".75"/><path d="M0 0H24M0 12H24M0 24H24M0 0V24M12 0V24M24 0V24" stroke="'+d+'" stroke-width="1.2"/></svg>';
+ return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
+// Curved reflected bands, unlike the regular striped metal material.
+function chromePaint(a,b,d){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120"><defs>'+
+ '<linearGradient id="body" x2="0" y2="1"><stop stop-color="'+d+'"/><stop offset=".14" stop-color="'+a+'"/><stop offset=".28" stop-color="#ffffff"/><stop offset=".45" stop-color="'+b+'"/><stop offset=".56" stop-color="'+d+'"/><stop offset=".78" stop-color="'+a+'"/><stop offset="1" stop-color="'+d+'"/></linearGradient>'+
+ '<linearGradient id="reflect" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".35" stop-color="'+a+'"/><stop offset=".50" stop-color="'+d+'"/><stop offset=".73" stop-color="'+b+'"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>'+
+ '<rect width="320" height="120" fill="url(#body)"/><path d="M0 44 C39 7 65 10 108 36 S170 76 215 48 S281 7 320 44 V77 C281 40 265 64 218 87 S146 79 104 60 S43 43 0 77Z" fill="url(#reflect)"/>'+
+ '<path d="M0 44 C39 7 65 10 108 36 S170 76 215 48 S281 7 320 44" stroke="#ffffff" stroke-width="2.6" fill="none"/>'+
+ '<path d="M0 77 C43 43 62 43 104 60 S177 110 218 87 S281 40 320 77" stroke="'+d+'" stroke-width="2.3" fill="none"/></svg>';
+ return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
 // Attach a few short liquid drops to measured glyph bottoms, not to spaces or arbitrary positions.
 let moltenCanvas;
-function moltenDrops(line,text){
- for(const node of line.querySelectorAll?.('.lava-drop')||[])node.remove();
+function moltenDrops(line,text,sludge=false){
+ for(const node of line.querySelectorAll?.('.lava-drop,.sludge-drop')||[])node.remove();
  if(!text||typeof getComputedStyle!=="function")return;
  const ctx=(moltenCanvas||=document.createElement("canvas")).getContext?.("2d");
  if(!ctx)return;
@@ -89,8 +137,8 @@ function moltenDrops(line,text){
  }
  const stride=Math.max(4,Math.ceil(eligible.length/5));
  for(let i=Math.min(1,eligible.length-1);i>=0&&i<eligible.length;i+=stride){
-  const d=document.createElement("i");d.className="lava-drop";d.setAttribute("aria-hidden","true");
-  Object.assign(d.style,{left:eligible[i].x+"px",top:eligible[i].y+"px",height:(.095+(i%3)*.035)+"em",animationDelay:-(i*.91)+"s"});
+  const d=document.createElement("i");d.className=sludge?"sludge-drop":"lava-drop";d.setAttribute("aria-hidden","true");
+  Object.assign(d.style,{left:eligible[i].x+"px",top:eligible[i].y+"px",height:(sludge ? .16+(i%4)*.055 : .095+(i%3)*.035)+"em",animationDelay:-(i*.91)+"s"});
   line.append(d);
  }
 }
@@ -103,7 +151,7 @@ function ink(line,c,total,left,channel){
  const previous=line.dataset.ink;
  line.firstChild.nodeValue=text;
  line.dataset.ink=text;
- if(line.dataset.moltenDrips==="yes"&&previous!==text)moltenDrops(line,text);
+ if(previous!==text&&(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes"))moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
 }
 function setType(line,c,total=90,channel="channel",small=false){
  const f=effects(c.fx),layers=[];
@@ -116,6 +164,11 @@ function setType(line,c,total=90,channel="channel",small=false){
  spectrum:"linear-gradient(90deg,#ff4478,#ffaf3c,#ffff73,#6fffa5,#50dfff,#996fff,#ff5bda,#ff4478)",
  metal:"linear-gradient(180deg,"+d+" 5%,"+b+" 23%,white 38%,"+a+" 48%,"+d+" 50%,"+b+" 66%,white 76%,"+d+" 95%)",
  molten:f.fill==="molten"?moltenPaint(a,b,d):"",
+ sludge:f.fill==="sludge"?sludgePaint(a,b,d):"",
+ chrome:f.fill==="chrome"?chromePaint(a,b,d):"",
+ carbon:f.fill==="carbon"?carbonPaint(a,b,d):"",
+ candy:"radial-gradient(ellipse at 25% 22%,#ffffffd9 0%,transparent 23%),radial-gradient(ellipse at 75% 25%,#ffffffad 0%,transparent 18%),linear-gradient(180deg,"+d+" 0%,"+a+" 18%,"+b+" 48%,"+d+" 85%,"+a+" 100%)",
+ block:"linear-gradient(180deg,"+a+" 0%,"+a+" 48%,"+b+" 49%,"+b+" 78%,"+d+" 100%)",
  fire:"radial-gradient(ellipse at 20% 65%,"+a+" 0%,transparent 32%),radial-gradient(ellipse at 68% 25%,#fff4bd 0%,transparent 30%),linear-gradient(115deg,"+[b,d,b,a,b,d,b].join(",")+")"};
  if(f.rim)for(let i=0;i<12;i++){
   const r=f.rim+f.stroke/2,t=i*Math.PI/6;
@@ -125,7 +178,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  if(f.glow)layers.push("0 0 "+Math.ceil(f.glow/3)+"px "+f.light,"0 0 "+f.glow+"px "+f.light);
  if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
  const flow=["flow","spectrum","fire"].includes(f.fill);
- line.className=["ticker","fx",flow?"flow":"",f.fill==="molten"?"molten":"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
+ line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
  Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
  line.style.setProperty("--paint",paints[f.fill]);
  line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
@@ -135,6 +188,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  line.style.setProperty("--lava-mid",b);
  line.style.setProperty("--lava-deep",d);
  line.dataset.moltenDrips=f.fill==="molten"&&!small?"yes":"no";
+ line.dataset.sludgeDrips=f.fill==="sludge"&&!small?"yes":"no";
  line.replaceChildren(document.createTextNode(""));
  delete line.dataset.ink;
  ink(line,c,total,total,channel);

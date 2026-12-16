@@ -84,3 +84,17 @@
  70%{opacity:1}
  100%{--studio-dissolve:100%;opacity:1;mask-image:radial-gradient(circle,#000 var(--studio-dissolve),transparent calc(var(--studio-dissolve) + 3%));mask-size:11px 13px}
 }
+
+/* Distinct materials: the material stays clipped to the glyph, while liquid
+   surface detail moves independently of marquee motion. */
+.fx.sludge::before{background-size:2em 1em;background-repeat:repeat-x;background-position:left center}
+.fx.sludge.none::after{content:attr(data-ink);background-image:radial-gradient(circle at 21% 80%,transparent 0 5%,#eaffbc9c 6%,#76d42b80 8%,transparent 10%),radial-gradient(circle at 67% 43%,transparent 0 7%,#d9ffb5bb 8%,#6acb1877 10%,transparent 12%),radial-gradient(ellipse at 37% 25%,#edffd8b0 0%,transparent 15%);background-size:.73em .82em,1.13em 1.15em,1.7em .85em;background-position:0 0;animation:sludgeGas var(--pace) linear infinite}
+@keyframes sludgeGas{0%{background-position:0 0,0 0,0 0;opacity:.55}50%{opacity:1}100%{background-position:0 -.82em,0 -1.15em,1.7em 0;opacity:.55}}
+.fx.sludge .sludge-drop{position:absolute;display:block;z-index:2;width:.085em;border-radius:25% 25% 60% 60%;background:linear-gradient(90deg,var(--lava-deep),var(--lava-mid) 26%,var(--lava-hot) 55%,var(--lava-mid) 82%,var(--lava-deep));box-shadow:0 .012em .035em var(--lava-deep);transform-origin:center top;pointer-events:none;animation:sludgeStretch 4.4s ease-in-out infinite}
+@keyframes sludgeStretch{0%,100%{transform:translateX(-50%) scaleY(.45)}55%{transform:translateX(-50%) scaleY(1.2)}75%{transform:translateX(-50%) scaleY(.85)}}
+.fx.chrome::before{background-size:2.65em 1em;background-repeat:repeat-x;background-position:left center;animation:chromeFlow var(--pace) linear infinite}
+@keyframes chromeFlow{from{background-position:0 center}to{background-position:2.65em center}}
+.fx.carbon::before{background-size:.20em .20em;background-repeat:repeat;background-position:0 0}
+.fx.candy::before{background-size:.85em 100%,1.25em 100%,100% 100%;background-position:left top;background-repeat:repeat-x}
+.fx.candy.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 27% 23%,#ffffffad 0%,transparent 12%),radial-gradient(ellipse at 62% 75%,#ffeff544 0%,transparent 23%);background-size:1em 100%;animation:candyShine var(--pace) ease-in-out infinite}
+@keyframes candyShine{0%,100%{opacity:.55}50%{opacity:1}}

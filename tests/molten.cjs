@@ -22,3 +22,20 @@ assert.match(fs.readFileSync(path.join(root,'Setup.html'),'utf8'),/value="molten
 const bundle=fs.readFileSync(path.join(root,'js/source-bundle.js'),'utf8');
 assert(bundle.includes("function moltenPaint")&&bundle.includes("@keyframes lavaDrip"));
 console.log('Molten material, palette caching, dynamic text, legacy flame and exported runtime passed.');
+
+for(const [preset,fill] of [['toxic','sludge'],['chrome','chrome'],['carbon','carbon'],['vapor','candy'],['comic','block']]){
+ assert.equal(run('looks.'+preset+'[2].fill'),fill);
+ assert.equal(run('effects({fill:'+JSON.stringify(fill)+'}).fill'),fill);
+ run('setType(line,{fx:looks.'+preset+'[2],textColor:looks.'+preset+'[1],message:"ADS {remaining}",textSize:"110px",textWeight:"700"},90)');
+ assert(ctx.line.className.split(' ').includes(fill));
+ assert(ctx.line.style['--paint']);
+ assert.equal(ctx.line.dataset.ink,'ADS 01:30');
+ assert.equal(ctx.line.dataset.sludgeDrips,fill==='sludge'?'yes':'no');
+ assert(bundle.includes(fill));
+}
+const sludge=run('sludgePaint("#e7ff70","#72ce0c","#174b16")');
+assert.equal(sludge,run('sludgePaint("#e7ff70","#72ce0c","#174b16")'));
+assert.match(decodeURIComponent(sludge),/<circle/);
+assert.match(decodeURIComponent(run('carbonPaint("#777d85","#343940","#0d1014")')),/stroke-width=".65"/);
+assert.match(decodeURIComponent(run('chromePaint("#eaf6ff","#8193a5","#182634")')),/C39 7/);
+console.log('Five distinct materials, validated fill selection, dynamic text and exported runtime passed.');
