@@ -7,12 +7,14 @@
  native.version().then(v=>{
   const nightly=/-nightly\./.test(v);el('desktopVersion').textContent=nightly?'Desktop Nightly · '+v:v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v;
  }).catch(()=>{});
+ const versionLabel=v=>typeof v!=='string'?'':/^nightly\.\d+$/.test(v)?'Nightly #'+v.split('.')[1]:/-nightly\.\d+$/.test(v)?'Nightly #'+v.split('-nightly.')[1]:v==='1.1.0'?'1.0 REL':'v'+v;
  function paint(s){
+  const target=versionLabel(s.version);
   current=s;
   panel.dataset.state=s.kind;
   const shortcut=el("openPreferences"),tab=el("prefUpdates");
   shortcut.dataset.state=tab.dataset.state=s.kind;
-  shortcut.dataset.tip=s.kind==="available"?"Preferences|An update is available.":s.kind==="ready"?"Preferences|Update downloaded and ready to install.":s.kind==="downloading"?"Preferences|Downloading update.":"Preferences|Application settings.";
+  shortcut.dataset.tip=s.kind==="available"?"Preferences|"+(target?target+" is available.":"An update is available."):s.kind==="ready"?"Preferences|Update downloaded and ready to install.":s.kind==="downloading"?"Preferences|Downloading update.":"Preferences|Application settings.";
   tab.textContent=["available","ready","downloading"].includes(s.kind)?"Updates •":"Updates";
   if(s.channel){savedChannel=s.channel;channel.value=s.channel;}
   const setupBusy=s.kind==='nightly-setup'&&s.dependency==='installing';
@@ -22,6 +24,10 @@
   channel.disabled=busy||blocked;
   const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
   message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?(s.message||'Update downloaded · ready to install'):s.kind==='installing'?'Closing Studio · continue in the Windows installer…':s.message||'';
+  if(target&&['available','downloading','ready','installing'].includes(s.kind)&&!message.textContent.includes(target))message.textContent=target+' · '+message.textContent;
+  const checksum=el('installerChecksum');checksum.hidden=!s.integrity||!['ready','installing'].includes(s.kind);
+  el('installerChecksumLabel').textContent=checksum.hidden?'':s.integrity.algorithm+' match — installer verified';
+  el('installerChecksumValue').textContent=checksum.hidden?'':s.integrity.value;
   percent.hidden=s.kind!=='downloading'||!Number.isFinite(s.percent);
   percent.textContent=amount+'%';
   action.hidden=!['available','ready','installing'].includes(s.kind);
@@ -51,7 +57,22 @@
   }catch{message.textContent='Update failed. Try again.'}
   finally{busy=false;action.disabled=current.kind==='installing';channel.disabled=['checking','downloading','installing'].includes(current.kind)||current.dependency==='installing'}
  };
- check.onclick=()=>native.updateCheck().catch(()=>{message.textContent='Update check failed.'});
+ const verify=el('verifyInstalled'),verification=el('installedIntegrity'),result=el('installedIntegrityStatus'),expected=el('installedExpected'),actual=el('installedActual');
+ async function verifyInstalled(){
+  if(verify.disabled)return;
+  verify.disabled=true;verification.hidden=false;result.textContent='Checking installed files against GitHub…';result.dataset.state='checking';expected.textContent=actual.textContent='';
+  try{
+   const data=await native.verifyInstallation();result.dataset.state=data.kind;
+   const version=versionLabel(data.version);
+   if(data.kind==='match'||data.kind==='mismatch'){
+    result.textContent=data.kind==='match'?version+' · SHA-256 match ('+data.count+' packaged files) verified.':version+' · SHA-256 mismatch ('+data.changed+' of '+data.count+' packaged files differ or could not be read). Download a clean copy from GitHub.';
+    expected.textContent='GitHub: '+data.expected;actual.textContent='Installed: '+data.actual;
+   }else result.textContent=data.kind==='unavailable'?'No official installation manifest is available for this build.':'Could not verify installation against GitHub. Try again later.';
+  }catch{result.dataset.state='error';result.textContent='Could not verify installation against GitHub.'}
+  finally{verify.disabled=false}
+ }
+ verify.onclick=verifyInstalled;
+ check.onclick=()=>{void verifyInstalled();return native.updateCheck().catch(()=>{message.textContent='Update check failed.'})};
  channel.onchange=async()=>{
   if(busy){channel.value=savedChannel;return}
   const value=channel.value;

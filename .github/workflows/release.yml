@@ -30,6 +30,9 @@ jobs:
           python tests/nightly-notes.py
       - run: npm install --no-audit --no-fund
       - run: npm run dist
+      - name: Generate packaged installation checksums
+        shell: bash
+        run: python tools/install-manifest.py dist/win-unpacked dist/installation-manifest.json "$(node -p 'require("./package.json").version')"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-release
@@ -37,6 +40,7 @@ jobs:
             dist/*.exe
             dist/*.blockmap
             dist/latest.yml
+            dist/installation-manifest.json
           if-no-files-found: error
   release:
     if: github.ref == 'refs/heads/main'
@@ -67,6 +71,7 @@ jobs:
           awk -v v="$version" '/^## / {if (active) exit; if ($2==v) active=1; next} active' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
           test -s "$RUNNER_TEMP/release-notes.md"
           test -s desktop-release/latest.yml
+          test -s desktop-release/installation-manifest.json
           test -s "desktop-release/Ad_Overlay_Studio_Setup_$version.exe"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists; refusing to replace a published build."

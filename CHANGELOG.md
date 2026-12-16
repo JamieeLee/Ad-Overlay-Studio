@@ -30,6 +30,7 @@ Notable user-facing changes are recorded here. Published versions are retained i
 - Unify Release, PTR and Nightly channels under one application identity. Nightly is an advanced opt-in requiring authenticated GitHub CLI, with optional WinGet installation.
 - Check for updates automatically, revalidate GitHub update listings to reduce stale results, show bundled release notes, download installers on request and relaunch Studio after installation.
 - Validate installer manifests and selected channel versions, replace superseded staged updates and verify the selected installer again before closing Studio.
+- Display target update versions and verified installer hashes; offer on-demand installed-file SHA-256 comparison against official build manifests.
 - Preserve project files, pairing information and application settings during updates; protect unsaved edits and unrelated HTML files.
 - Document migration from the standalone HTML editor and legacy separate Nightly client.
 

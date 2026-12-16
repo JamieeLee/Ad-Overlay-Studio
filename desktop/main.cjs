@@ -8,7 +8,8 @@ const {autoUpdater}=require('electron-updater');
 const nightly=require('./nightly-update.cjs');
 let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion,canInstallStaged}=require('./update-channel.cjs');
-let stagedVersion=null,releaseCandidate=null,expectedReleaseVersion=null,lastCheckVerified=false;
+let stagedVersion=null,releaseCandidate=null,expectedReleaseVersion=null,lastCheckVerified=false,releaseFile=null,releaseIntegrity=null;
+const {verifyInstalled,fetchReleaseManifest,fetchNightlyManifest,releaseChecksum,verifyRelease}=require('./install-integrity.cjs');
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
 const {buildStudioMenu}=require('./menu.cjs');
@@ -63,21 +64,28 @@ function handler(name,fn){ipcMain.handle('studio:'+name,async(e,...args)=>{
  if(!win||e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==PAGE)throw Error('Untrusted renderer.');
  return fn(...args)
 })}
+function stagedIntegrity(){return updateChannel==='nightly'&&nightlyDownload?{algorithm:'SHA-256',value:nightlyDownload.sha256}:releaseIntegrity}
 function publishReady(message='Update downloaded. Click Close & update when ready.'){
- ready=true;publish({kind:'ready',version:stagedVersion,message});
+ ready=true;publish({kind:'ready',version:stagedVersion,message,integrity:stagedIntegrity()});
 }
 async function downloadSelected(){
- downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});
+ const version=updateChannel==='nightly'?'nightly.'+nightlyCandidate?.number:releaseCandidate?.version;
+ downloading=true;publish({kind:'downloading',version,percent:0,message:'Downloading update…'});
  try{
   if(updateChannel==='nightly'){
-   publish({kind:'downloading',message:'Downloading nightly artifact…'});
+   publish({kind:'downloading',version,message:'Downloading nightly artifact…'});
    nightlyDownload=await nightly.replaceNightly(nightlyCandidate,nightlyDownload);
    stagedVersion='nightly.'+nightlyDownload.run.number;publishReady('Nightly downloaded. Close & update.');
   }else{
    // electron-updater validates and manages its pending cache. Never invoke
    // installation using an old downloaded event after changing the feed.
    if(!releaseCandidate||releaseCandidate.version!==expectedReleaseVersion)throw Error('Release manifest does not match the selected version.');
-   ready=false;stagedVersion=null;await autoUpdater.downloadUpdate();
+   ready=false;stagedVersion=null;releaseFile=null;releaseIntegrity=null;
+   const expected=releaseChecksum(releaseCandidate);
+   const files=await autoUpdater.downloadUpdate();
+   const name='Ad_Overlay_Studio_Setup_'+version+'.exe';
+   const file=Array.isArray(files)?files.find(p=>path.basename(p)===name):null;
+   releaseIntegrity=await verifyRelease(file,expected);releaseFile=file;stagedVersion=version;publishReady();
   }
  }catch{
   if(updateChannel==='nightly'&&nightlyDownload)publishReady('Could not replace the staged update. Check again to retry.');
@@ -112,6 +120,7 @@ async function checkForUpdates(){
    releaseCandidate=null;expectedReleaseVersion=expectedFeedVersion(feed);if(!expectedReleaseVersion)throw Error('Invalid release feed.');autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=channelAllowsDowngrade(app.getVersion(),updateChannel);autoUpdater.allowPrerelease=updateChannel==='ptr';
    const result=await autoUpdater.checkForUpdates();
    if(result?.updateInfo?.version&&result.updateInfo.version!==expectedReleaseVersion)throw Error('Release manifest version mismatch.');
+   if(result?.updateInfo?.version===expectedReleaseVersion)releaseCandidate=result.updateInfo;
    if(wasReady){
     if(releaseCandidate&&releaseCandidate.version!==stagedVersion)await downloadSelected();
     else if(stagedVersion===expectedReleaseVersion)publishReady();
@@ -179,6 +188,14 @@ function register(){
  handler('read',id=>store.read(id));handler('write',(id,t)=>store.write(id,t));
  handler('child',(id,n,c)=>store.child(id,n,c===true));handler('list',id=>store.list(id));
  handler('same',(a,b)=>store.same(a,b));handler('relative',(a,b)=>store.relative(a,b));
+ handler('verify-installation',async()=>{
+  const version=app.getVersion();
+  if(!app.isPackaged||process.platform!=='win32')return {kind:'unavailable',version};
+  try{
+   const manifest=installedChannel(version)==='nightly'?await fetchNightlyManifest(version,nightly.gh):await fetchReleaseManifest(version);
+   return manifest?await verifyInstalled(path.dirname(process.execPath),version,manifest):{kind:'unavailable',version};
+  }catch{return {kind:'error',version}}
+ });
  handler('update-status',()=>({...status,channel:updateChannel}));
  handler('update-channel',async channel=>{
   if(!validChannel(channel))throw Error('Invalid update channel.');
@@ -186,7 +203,7 @@ function register(){
   if(checking||downloading||installing||changingChannel||installingCLI||restarting)throw Error('Finish the current update operation first.');
   changingChannel=true;
   try{
-   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;lastCheckVerified=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;expectedReleaseVersion=null;stagedVersion=null;
+   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;lastCheckVerified=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;expectedReleaseVersion=null;stagedVersion=null;releaseFile=null;releaseIntegrity=null;
    await nightly.cleanNightlyCache();
    publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
   }finally{changingChannel=false}
@@ -210,9 +227,12 @@ function register(){
   await checkForUpdates();
   if(!ready||checking||downloading||installing||restarting)throw Error('Update not ready. Check for updates and retry.');
   if(!canInstallStaged({channel:updateChannel,verified:lastCheckVerified,stagedVersion,expectedReleaseVersion,nightlyDownload,nightlyCandidate}))throw Error('Staged update could not be verified. Check again to retry.');
+  if(updateChannel!=='nightly'){
+   try{await verifyRelease(releaseFile,releaseChecksum(releaseCandidate))}catch{ready=false;releaseFile=null;releaseIntegrity=null;safeError();throw Error('Installer verification failed. Download the update again.')}
+  }
   installing=true;
   const version=status.version;
-  publish({kind:'installing',version,message:'Closing Studio. The Windows installer will show installation progress.'});
+  publish({kind:'installing',version,integrity:stagedIntegrity(),message:'Closing Studio. The Windows installer will show installation progress.'});
   // Let IPC acknowledge the click before destroying its renderer.
   setImmediate(async()=>{
    try{
@@ -222,7 +242,7 @@ function register(){
    }catch{
     installing=false;
     if(!win||win.isDestroyed())createWindow();
-    publish({kind:'ready',version,message:'Studio could not close. Save any changes and click Close & update again.'});
+    publish({kind:'ready',version,integrity:stagedIntegrity(),message:'Studio could not close. Save any changes and click Close & update again.'});
    }
   });
   return true;
@@ -232,8 +252,8 @@ function configureUpdater(){
  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;autoUpdater.allowPrerelease=false;autoUpdater.allowDowngrade=false;
  autoUpdater.on('update-available',info=>{if(updateChannel==='nightly'||info.version!==expectedReleaseVersion)return;releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'})});
  autoUpdater.on('update-not-available',()=>{if(!ready)publish({kind:'current',message:'Studio is up to date.'})});
- autoUpdater.on('download-progress',p=>publish({kind:'downloading',percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
- autoUpdater.on('update-downloaded',info=>{if(updateChannel==='nightly'||!downloading||info.version!==expectedReleaseVersion){ready=false;safeError();return}stagedVersion=info.version;publishReady()});
+ autoUpdater.on('download-progress',p=>publish({kind:'downloading',version:releaseCandidate?.version,percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
+ // The awaited download result is independently hashed before publishing Ready.
  autoUpdater.on('error',()=>{if(!checking&&!downloading)safeError()});
 }
 const {installCloseGate}=require('./close-gate.cjs');

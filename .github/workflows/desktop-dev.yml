@@ -52,6 +52,7 @@ jobs:
           cp dist/*.blockmap ptr-release/
           if [ -f dist/latest.yml ]; then cp dist/latest.yml ptr-release/latest.yml; else cp dist/ptr.yml ptr-release/latest.yml; fi
           test -s ptr-release/latest.yml
+          python tools/install-manifest.py dist/win-unpacked ptr-release/installation-manifest.json "$(node -p 'require("./package.json").version')"
       - name: Upload development installer
         uses: actions/upload-artifact@v4
         with:

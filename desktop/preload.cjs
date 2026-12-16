@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('studioDesktop',Object.freeze({
  updateDownload:()=>call('update-download'),
  updateInstall:()=>call('update-install'),
  updateStatus:()=>call('update-status'),
+ verifyInstallation:()=>call('verify-installation'),
  updateChannel:channel=>call('update-channel',channel),
  installGithubCli:()=>call('install-github-cli'),
  onUpdate:fn=>{const h=(_e,v)=>fn(v);ipcRenderer.on('studio:update',h);return ()=>ipcRenderer.removeListener('studio:update',h)}

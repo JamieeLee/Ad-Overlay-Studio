@@ -90,4 +90,4 @@ async function installNightly(download,installDir){
  const child=spawn(download.file,installerArgs(installDir),{detached:true,stdio:'ignore',windowsHide:true});
  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('spawn',resolve)});child.unref();
 }
-module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs,cleanNightlyCache,replaceNightly,prerequisites,installCLI};
+module.exports={gh,numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs,cleanNightlyCache,replaceNightly,prerequisites,installCLI};

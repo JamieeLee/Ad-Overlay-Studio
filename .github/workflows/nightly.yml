@@ -56,3 +56,12 @@ jobs:
           path: nightly-artifact/
           retention-days: 7
           if-no-files-found: error
+      - name: Generate packaged installation checksums
+        shell: bash
+        run: python tools/install-manifest.py dist/win-unpacked dist/installation-manifest.json "$(node -p 'require("./package.json").version')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ad-Overlay-Studio-Installation-Manifest
+          path: dist/installation-manifest.json
+          retention-days: 7
+          if-no-files-found: error
