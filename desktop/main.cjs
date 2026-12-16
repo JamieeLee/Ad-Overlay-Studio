@@ -11,6 +11,7 @@ if(isNightly)app.setPath('userData',path.join(app.getPath('appData'),'Ad Overlay
 let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor}=require('./update-channel.cjs');
 const {createUpdatePoll}=require('./update-poll.cjs');
+const {installZoom}=require('./zoom.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false,installing=false,changingChannel=false;
 const {closeForUpdate}=require('./update-install.cjs');
@@ -100,6 +101,7 @@ function configureUpdater(){
 }
 function createWindow(){
  win=new BrowserWindow({width:1260,height:920,minWidth:770,minHeight:620,title:'Ad Overlay Studio',backgroundColor:'#161321',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+ installZoom(win.webContents);
  win.webContents.on('will-navigate',(e,u)=>{if(u!==PAGE){e.preventDefault();if(allowedLink(u))void shell.openExternal(u)}});
  win.webContents.setWindowOpenHandler(({url})=>{if(url==='about:blank'||url===''){return {action:'allow',overrideBrowserWindowOptions:{autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}}}}if(allowedLink(url))void shell.openExternal(url);return {action:'deny'}});
  win.webContents.on('did-create-window',child=>{child.webContents.on('will-navigate',e=>e.preventDefault());child.webContents.setWindowOpenHandler(()=>({action:'deny'}))});

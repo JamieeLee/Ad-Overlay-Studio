@@ -19,3 +19,27 @@ const {FileStore,isMarquee,assertName}=require('../desktop/file-store.cjs');
   console.log('Desktop file permissions, overwrite protection and persistence passed.');
  }finally{await fs.rm(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const {zoomCommand,installZoom}=require('../desktop/zoom.cjs');
+const key=(key,extra={})=>({type:'keyDown',control:true,key,...extra});
+for(const k of ['+','='])assert.equal(zoomCommand(key(k)),1);
+assert.equal(zoomCommand(key('Add',{code:'NumpadAdd'})),1);
+assert.equal(zoomCommand(key('-')),-1);
+assert.equal(zoomCommand(key('Subtract',{code:'NumpadSubtract'})),-1);
+assert.equal(zoomCommand(key('0')),0);
+assert.equal(zoomCommand(key('Insert',{code:'Numpad0'})),0);
+assert.equal(zoomCommand(key('+',{control:false})),null);
+assert.equal(zoomCommand(key('+',{alt:true})),null);
+assert.equal(zoomCommand(key('+',{type:'keyUp'})),null);
+let zoom=1,handle,prevented=0;
+installZoom({on(name,fn){assert.equal(name,'before-input-event');handle=fn},getZoomFactor(){return zoom},setZoomFactor(v){zoom=v}});
+const press=input=>handle({preventDefault(){prevented++}},input);
+press(key('-'));assert(zoom<1);
+press(key('+'));assert(Math.abs(zoom-1)<1e-9);
+press(key('='));assert(zoom>1);
+press(key('0'));assert.equal(zoom,1);
+for(let i=0;i<20;i++)press(key('+'));assert.equal(zoom,3);
+for(let i=0;i<20;i++)press(key('-'));assert.equal(zoom,.5);
+press(key('0'));assert.equal(zoom,1);
+const before=prevented;press(key('a'));assert.equal(prevented,before);
+console.log('Desktop zoom shortcuts, reset and limits passed.');
