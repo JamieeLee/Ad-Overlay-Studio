@@ -115,7 +115,7 @@ Function StudioUpdateSplash
   System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -20)i.r4'
   IntOp $4 $4 & 0xFFFDFCFE
   System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -20,i r4)'
-  SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:Updating Ad Overlay Studio"
+  SendMessage $HWNDPARENT 0x000C 0 "STR:Updating Ad Overlay Studio"
   ; Frame-changed, no activate, no move: retain the original desktop position.
   System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i rR2,i rR3,i 0x36)'
   ; The active page covers the entire client area, including the old header.
