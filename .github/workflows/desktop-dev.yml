@@ -51,19 +51,11 @@ jobs:
           cp dist/*.blockmap ptr-release/
           if [ -f dist/latest.yml ]; then cp dist/latest.yml ptr-release/latest.yml; else cp dist/ptr.yml ptr-release/latest.yml; fi
           test -s ptr-release/latest.yml
-          version=$(node -p 'require("./package.json").version')
-          python tools/package.py "ptr-release/Ad_Overlay_Studio_HTML_$version.zip"
       - name: Upload development installer
         uses: actions/upload-artifact@v4
         with:
           name: Ad-Overlay-Studio-Desktop-Dev
           path: ptr-release/*.exe
-          if-no-files-found: error
-      - name: Upload HTML development ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ad-Overlay-Studio-HTML-Dev
-          path: ptr-release/*.zip
           if-no-files-found: error
       - name: Publish opt-in PTR prerelease
         shell: bash
@@ -72,6 +64,6 @@ jobs:
         run: |
           set -euo pipefail
           version=$(node -p 'require("./package.json").version')
-          test -s PTR_NOTES.md
-          grep -Eq '^[-] ' PTR_NOTES.md
-          gh release create "v$version" ptr-release/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Ad Overlay Studio PTR $version" --notes-file PTR_NOTES.md
+          awk '/^## Unreleased$/{active=1;next} /^## /{if(active)exit} active' CHANGELOG.md > "$RUNNER_TEMP/ptr-notes.md"
+          grep -Eq '^[-] ' "$RUNNER_TEMP/ptr-notes.md"
+          gh release create "v$version" ptr-release/* --target "$GITHUB_SHA" --prerelease --latest=false --title "Ad Overlay Studio PTR $version" --notes-file "$RUNNER_TEMP/ptr-notes.md"

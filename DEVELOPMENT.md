@@ -16,8 +16,6 @@ python tools/build.py
 npm start
 ```
 
-For the portable editor, open Setup.html in Edge or Chrome after generating the runtime bundle.
-
 ## Test changes
 
 ```sh
@@ -30,10 +28,9 @@ See [test instructions](tests/README.txt). Automated tests use simulated environ
 
 ```sh
 npm run dist
-python tools/package.py
 ```
 
-The first command builds the Windows installer; the second packages the portable HTML edition. Local packaging does not publish a GitHub release.
+This builds the Windows installer locally without publishing a GitHub release. The generated OBS HTML runtime remains part of the desktop application.
 
 ## Build channels
 
@@ -56,13 +53,13 @@ winget install --id GitHub.cli --exact
 gh auth login
 ```
 
-Restart Studio, check for updates, and explicitly download and install the desired nightly update. Studio uses the authenticated CLI to retrieve artifacts and verifies the installer against the build manifest. For portable nightly, extract a newer artifact over the separate nightly test folder.
+Restart Studio, check for updates, and explicitly download and install the desired nightly update. Studio uses the authenticated CLI to retrieve artifacts and verifies the installer against the build manifest.
 
 ## Source layout
 
 | Path | Purpose |
 | --- | --- |
-| Setup.html | Editor interface |
+| Setup.html | Electron editor interface |
 | css/ | Editor and overlay styles |
 | js/ | Editor modules and generated bundle |
 | src/ | OBS source template and runtime |

@@ -42,7 +42,6 @@ jobs:
           set -euo pipefail
           mkdir -p nightly-artifact
           cp dist/Ad_Overlay_Studio_Nightly_Setup.exe nightly-artifact/
-          python tools/package.py nightly-artifact/Ad_Overlay_Studio_Nightly_HTML.zip
           python -c 'import hashlib,json,os,pathlib; p=pathlib.Path("nightly-artifact/Ad_Overlay_Studio_Nightly_Setup.exe"); (p.parent/"nightly.json").write_text(json.dumps(dict(runId=int(os.environ["GITHUB_RUN_ID"]),runNumber=int(os.environ["GITHUB_RUN_NUMBER"]),commit=os.environ["GITHUB_SHA"],installer=p.name,sha256=hashlib.file_digest(p.open("rb"),"sha256").hexdigest())))'
       - uses: actions/upload-artifact@v4
         with:

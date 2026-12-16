@@ -6,15 +6,20 @@ Ad Overlay Studio lets you design scrolling or stationary ad messages, preview t
 
 [Download latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest) · [All releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases) · [What's new](CHANGELOG.md)
 
-> This is the development branch guide. Some design controls described below may not yet be available in the stable download.
+> **Moving to desktop:** Future releases are Windows desktop only. Existing HTML editor releases remain available in release history, and existing OBS overlay HTML files are still supported. Some development features below may not yet be available in stable.
 
 ## 1. Install Studio
 
-| Windows desktop (recommended) | Portable HTML |
-| --- | --- |
-| Download the Windows x64 installer from Releases and run it. | Download the HTML ZIP and extract the entire archive into a permanent folder. |
-| Open Ad Overlay Studio from the Start menu. | Open Setup.html in Microsoft Edge or Google Chrome. Keep the CSS and JS folders alongside it. |
-| Manage files and updates directly in Studio. | No installation required. |
+Download the Windows x64 installer from the latest release, run it, and open Ad Overlay Studio from the Start menu. Future updates are delivered through Studio's built-in updater; no manual ZIP extraction or GitHub workflow access is needed for stable or PTR updates.
+
+### Migrating from the standalone HTML editor
+
+1. Back up your existing generated marquee HTML.
+2. Install the Windows application and open Connect.
+3. Select **Import existing marquee** and choose the exact HTML file already used by OBS (not Setup.html).
+4. Save changes and refresh the existing OBS source when needed. Keep the original file path and source; your design and pairing are preserved. Re-enter OBS WebSocket settings if needed.
+
+You do not need to pair Twitch again unless its authorization is no longer valid. OBS continues to run the overlay even when Studio is closed.
 
 The Windows installer is unsigned, so Windows may show a security warning. Download only from the official repository.
 
@@ -22,7 +27,7 @@ The Windows installer is unsigned, so Windows may show a security warning. Downl
 
 Open **Connect**.
 
-- **New overlay:** Click **Create & save marquee**. Desktop saves to Documents / Ad Overlay Studio by default; the portable edition asks for folder permission.
+- **New overlay:** Click **Create & save marquee**. Studio saves to Documents / Ad Overlay Studio by default.
 - **Existing overlay:** Click **Import existing marquee** and select your saved HTML. This preserves your design and Twitch pairing.
 - You can design, save and test without connecting Twitch. Connect later to enable automatic ad detection.
 
@@ -100,9 +105,7 @@ WebSocket is only needed for Studio's remote testing and refresh controls, not n
 
 ## 7. Update or reconnect
 
-**Desktop:** Select the Release (stable) or Development (PTR) update channel, check for updates, click **Download update**, then **Close & update** when ready. Your settings are retained.
-
-**Portable HTML:** Back up your private marquee, extract the new release, open Setup.html, and import the original marquee if necessary.
+Select the Release (stable) or Development (PTR) update channel, check for updates, click **Download update**, then **Close & update** when ready. Your settings are retained.
 
 After updating, save the linked marquee once and refresh its existing OBS browser source to apply the new runtime. You should not need to create another source or pair Twitch again.
 
@@ -128,7 +131,7 @@ If blocked, allow TCP 4455 on the streaming PC's firewall for the editing PC's I
 | Overlay restarts when switching scenes | Reuse the same source and disable shutdown and scene refresh. |
 | Text wraps or wipes unexpectedly | Disable the OBS Scroll filter and check custom CSS. |
 | Edits are not visible | Save to the exact HTML file OBS uses, wait for sync if applicable, and refresh the source. |
-| Studio cannot reopen the marquee | Import the original file or grant browser folder access again. |
+| Studio cannot reopen the marquee | Import the original marquee file again. |
 | Drag-and-drop fails | Use the manual Browser Source method. Try running OBS without administrator elevation. |
 | Twitch approval is missing | Refresh the existing source and check the pending approval instructions in Connect. |
 | WebSocket connection fails | Verify server status, address, port, password and firewall settings. |

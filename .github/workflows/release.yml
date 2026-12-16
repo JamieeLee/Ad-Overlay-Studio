@@ -54,9 +54,7 @@ jobs:
           python3 tools/build.py
           git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
           npm test
-      - name: Package public files
-        run: python3 tools/package.py
-      - name: Publish release with portable ZIP and Windows updater assets
+      - name: Publish Windows installer and updater assets
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -64,7 +62,6 @@ jobs:
           set -euo pipefail
           version=$(tr -d '\r\n' < VERSION)
           tag="v$version"
-          zip="Ad_Overlay_Studio_$tag.zip"
           awk -v v="$version" '/^## / {if (active) exit; if ($2==v) active=1; next} active' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
           test -s "$RUNNER_TEMP/release-notes.md"
           test -s desktop-release/latest.yml
@@ -74,5 +71,4 @@ jobs:
             exit 1
           fi
           title="Ad Overlay Studio $tag"
-          if [ "$version" = "1.1.0" ]; then title="Ad Overlay Studio — Desktop 1.0 REL / HTML 1.1.0"; fi
-          gh release create "$tag" "$zip" desktop-release/* --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/release-notes.md" --latest
+          gh release create "$tag" desktop-release/* --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/release-notes.md" --latest

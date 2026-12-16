@@ -4,6 +4,10 @@ Features, improvements and fixes by version, newest first.
 
 ## Unreleased
 
+### Distribution
+- Transition to Windows desktop-only editor distribution with built-in updates.
+- Add migration guidance for standalone HTML editor users; retain existing OBS HTML overlays and pairing imports.
+
 ### Added
 - Stationary overlays, nine screen positions, mirrored placements and vertical display options.
 - Configurable entrance and exit transitions with synchronized or independent settings.
