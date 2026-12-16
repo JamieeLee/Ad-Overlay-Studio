@@ -35,7 +35,7 @@ Keep the generated HTML private and in a permanent location.
 
 ## 3. Design your overlay
 
-Open **Design**, choose a preset from **Pick a look**, and customize it using the live preview and properties inspector.
+Open **Design**, choose a preset from **Materials** (hover a swatch to see its name), and customize it using the live preview and right-hand Properties inspector. The canvas stays in view while the inspector scrolls independently. Use the top toolbar to save or discard edits, and the bottom status bar to check the linked file and save status.
 
 | Control | What you can do |
 | --- | --- |

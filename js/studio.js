@@ -8,6 +8,7 @@ function switchWorkspace(name){
  el("passLength").textContent="("+config().seconds+"s)";
  if(name==="design")requestAnimationFrame(sample);else stopInlinePreview();
  try{localStorage.setItem("jamie.overlay.workspace",name)}catch{}
+ for(const panel of document.querySelectorAll("[data-panel]"))if(!panel.hidden)panel.scrollTop=0;
  window.scrollTo({top:0,behavior:"instant"});
 }
 for(const btn of document.querySelectorAll("[data-workspace]"))btn.onclick=()=>switchWorkspace(btn.dataset.workspace);

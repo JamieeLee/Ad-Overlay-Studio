@@ -21,6 +21,7 @@ Features, improvements and fixes by version, newest first.
 - Exit confirmation for both Finish editing and the native window close button.
 
 ### Changed
+- Replace the page-style desktop editor with a docked canvas, compact inspector, material swatches and project status bar.
 - Improved the responsive live preview without stretching text.
 - Redesigned the Design workspace with a contextual typography toolbar and properties inspector.
 - Improved button styling, active preview indicators and save/discard states.

@@ -3,6 +3,13 @@ const fs=require('fs'),vm=require('vm');const dir=require('path').resolve(__dirn
 // The toolbar owns the original controls, not duplicate settings.
 const ui=fs.readFileSync(dir+'Setup.html','utf8'),toolbar=ui.slice(ui.indexOf('class="typeToolbar"'),ui.indexOf('class="canvasWell"'));
 for(const id of ['font','weight','slant','size','color']){if(!toolbar.includes('id="'+id+'"')||(ui.match(new RegExp('id="'+id+'"','g'))||[]).length!==1)throw Error('Typography control moved incorrectly: '+id)}
+// Docking is layout-only; the existing renderer and controls remain the source of truth.
+for(const id of ['projectState','projectNote','saveProject','discardProject','finishProject','stage','previewCanvas','gallery','obsTest-full','dim','speed','paddingPx']){
+ if((ui.match(new RegExp('id="'+id+'"','g'))||[]).length!==1)throw Error('Workspace lost or duplicated control: '+id);
+}
+if(!ui.includes('class="propertyDock"')||!ui.includes('class="materialDock"')||!ui.includes('id="studioStatus"')||!ui.includes('css/workspace.css'))throw Error('Missing workspace layout');
+const workspaceCSS=fs.readFileSync(dir+'css/workspace.css','utf8');
+if(!workspaceCSS.includes('overflow:auto')||!workspaceCSS.includes('minmax(0,1fr) clamp(295px,30vw,365px)'))throw Error('Missing independent inspector scroll or flexible canvas');
 const elements=new Map();function element(id){return {id,value:'',checked:false,style:{setProperty(){}},dataset:{},clientWidth:900,clientHeight:140,offsetWidth:400,offsetHeight:90,addEventListener(){},setAttribute(){},append(){},replaceChildren(...nodes){this.firstChild=nodes[0]},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},click(){this.onclick?.({preventDefault(){}})}}}
 const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)},createElement:()=>element(''),createTextNode:nodeValue=>({nodeValue}),addEventListener(){},querySelectorAll(){return []}};
 const m=new Map(),ls={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
