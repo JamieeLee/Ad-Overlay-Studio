@@ -20,6 +20,7 @@ npm start
 
 ```sh
 npm test
+python tests/nightly-notes.py
 ```
 
 See [test instructions](tests/README.txt). Automated tests use simulated environments; validate real Twitch authorization, OBS source installation, scene transitions and browser file permissions separately.
@@ -40,7 +41,7 @@ This builds the Windows installer locally without publishing a GitHub release. T
 | Development (PTR) | Download an available PTR prerelease from [Releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases). |
 | Nightly | Open [Actions](https://github.com/JamieeLee/Twitch-Ad-Overlay/actions), select Nightly artifact build, and download an artifact from a successful nightly run. Sign in to GitHub if required. |
 
-The nightly workflow runs on pushes to nightly. Dev/PTR packaging requires manual dispatch with approval on dev; a dev push does not publish a build. Stable packaging runs on a VERSION change on main or an explicit manual dispatch. Nightly artifacts expire after seven days.
+The nightly workflow runs on pushes to nightly. Dev/PTR packaging requires manual dispatch with approval on dev; a dev push does not publish a build. Stable packaging runs on a VERSION change on main or an explicit manual dispatch. Nightly installer and installation-manifest artifacts expire after seven days. PTR releases are subject to the repository's retention policy. Stable releases and Git tags are retained.
 
 ## Install and update nightly
 
@@ -71,4 +72,14 @@ After editing runtime source or release notes, run `python tools/build.py` to re
 
 ## Release verification
 
-Before promotion, verify the full regression suite, generated files, Windows packaging and installer integrity. Smoke-test the installed application on Windows: upgrade in place, switch channels, preserve projects and settings, verify graphics recovery, and test OBS and Twitch behavior. Automated tests do not replace these checks. Do not republish or overwrite an existing release tag.
+Before promotion, verify the full regression suite, generated files, Windows packaging and installer integrity. Build the PTR candidate before promoting to stable. Do not republish or overwrite an existing release tag.
+
+Windows smoke-test checklist:
+
+- Install or update from the previous desktop build; confirm the linked marquee, saved design, OBS connection settings and Twitch pairing are preserved.
+- Switch from Nightly to the new PTR and verify the offered version, SHA-512 installer checksum, compact installation progress and automatic relaunch. Check that the installed version matches the target and that Verify installation reports matching SHA-256 summaries against the official manifest.
+- Confirm saved project edits and exit prompts, refresh the existing OBS source and exercise timed, endless and live preview tests. Verify an actual Twitch ad and scene continuity when available.
+- Verify graphics diagnostics and safe graphics recovery. Record hardware not tested rather than treating automated coverage as physical validation.
+- After the stable release is published, test the PTR-to-Release transition and confirm its installer, manifest and release notes are present.
+
+The installer is unsigned. File-integrity checks are not a substitute for code signing or malware scanning. The build manifest covers packaged files, not every possible file added to the installation directory. Automated tests do not replace native application testing.

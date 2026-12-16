@@ -6,7 +6,7 @@ Ad Overlay Studio lets you design scrolling or stationary ad messages, preview t
 
 [Download latest stable release](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest) · [All releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases) · [What's new](CHANGELOG.md)
 
-> **Moving to desktop:** Future releases are Windows desktop only. Existing HTML editor releases remain available in release history, and existing OBS overlay HTML files are still supported. The guide describes the current development version; controls may differ in earlier releases.
+> **Version 1.2.0 development guide:** Studio is distributed as a Windows desktop application. Previous HTML editor releases remain available in release history. Existing generated OBS overlay HTML files are supported. Some controls in this guide may not be available in older releases.
 
 ## 1. Install Studio
 
@@ -107,7 +107,11 @@ WebSocket is only needed for Studio's remote testing and refresh controls, not n
 
 ## 7. Update or reconnect
 
-Select Release (stable, default), Development (PTR), or Nightly (advanced) in Preferences → Updates. Studio checks automatically while open. When an update is offered, click **Download update**, then **Close & update** when ready. Save or discard pending edits first. Studio verifies the staged update before installation and displays its verified checksum. Use **Verify installation** to compare packaged files against the official manifest for the installed version; manual update checks also request this verification. A mismatch warrants obtaining a clean installer from GitHub. The check does not detect every possible malicious modification, inspect unrelated files, or replace publisher code signing or malware protection. Older builds and expired Nightly artifacts may lack a reference manifest. Unified builds share one Windows installation and settings. Nightly needs the official GitHub CLI (`gh`) and your own GitHub authentication (`gh auth login --hostname github.com`); Git itself is not required by the updater. Studio offers an optional WinGet installation of GitHub CLI. Switching back to Release or PTR can install an older version, and older published builds may not expose Nightly until the unified updater reaches those channels.
+Select Release (stable, default), Development (PTR), or Nightly (advanced) in Preferences → Updates. Studio checks automatically while open. When an update is offered, click **Download update**, then **Close & update** when ready. Save or discard pending edits first. Studio identifies the target version, verifies the staged installer and displays its checksum.
+
+**Installation integrity:** Use **Verify installation** to compare the installed packaged files against the official manifest for that version. Manual update checks also request this verification. The two displayed SHA-256 values summarize the expected and actual file hashes. If they differ, obtain a clean installer from the official repository. This check does not scan for malware, detect all additional files or authenticate the publisher. Older releases and expired Nightly or removed PTR assets may lack a reference manifest.
+
+**Update channels:** Unified builds share one Windows installation and settings. Nightly needs the official GitHub CLI (`gh`) and your own GitHub authentication (`gh auth login --hostname github.com`); Git itself is not required by the updater. Studio offers an optional WinGet installation of GitHub CLI. Switching back to Release or PTR can install an older version, and older published builds may not expose Nightly until the unified updater reaches those channels.
 
 **Migrating the old standalone Nightly:** close it and preserve any saved marquee HTML and its existing OBS source. Install the new unified build into the regular Ad Overlay Studio location (not the old Nightly folder). Relink your existing marquee and restore any separate Nightly preferences manually. Once verified, uninstall the old separately named Nightly application; its files and profile are not automatically deleted or merged. The old updater intentionally cannot fetch unified artifacts.
 
@@ -119,7 +123,7 @@ If Twitch authorization expires or is revoked, open **Connect → Twitch** and c
 
 In **Preferences → Interface**, adjust interface scaling, window placement and the optional fullscreen clock. Canvas zoom is separate.
 
-In **Preferences → Performance**, Automatic is recommended. On Windows, Studio prefers ANGLE Vulkan for a single detected GeForce RTX 40- or 50-series GPU; other configurations use Chromium's default selection. Manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering are available. Restart Studio to apply a backend change. Startup recovery may choose a safer backend after a failed launch. These settings do not change OBS rendering.
+In **Preferences → Performance**, Automatic is recommended. On Windows, Studio prefers ANGLE Vulkan for a single detected GeForce RTX 40- or 50-series GPU; other configurations use Chromium's default selection. Manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering are available. Restart Studio to apply a backend change. Startup recovery may choose a safer backend after a failed launch. Diagnostics report the active backend, GPU name and individual rendering features in plain language. A CPU fallback for page compositing does not necessarily mean all GPU acceleration is disabled. These settings do not change OBS rendering.
 
 ## Two-PC streaming
 
