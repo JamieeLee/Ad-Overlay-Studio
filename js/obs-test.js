@@ -17,7 +17,8 @@ function queueLiveOBS(force=false){
  liveTimer=setTimeout(()=>void updateLiveOBS(force),force?0:180);
 }
 async function updateLiveOBS(force=false){
- const test=activeOBSTest;if(!test||test.updating)return;
+ const test=activeOBSTest;if(!test)return;
+ if(test.updating){test.pending=true;test.pendingForce=!!test.pendingForce||force;return}
  if(test.target!==imported?.id){clearOBSTest();el("obsState").textContent="Marquee changed. Previous endless test will expire automatically.";return}
  if(!test.endless&&Date.now()>=test.startedAt+test.duration*1000){clearOBSTest();return}
  const live=el("liveOBSTest").checked,design=live?config():test.design;
@@ -27,7 +28,13 @@ async function updateLiveOBS(force=false){
   if(activeOBSTest!==test)return;
   await obsEmit("JamieLinuxOverlayTestV3_Live",{id:test.id,startedAt:test.startedAt,duration:test.duration,endless:test.endless,design},test.target);
   lastLiveDesign=serialized;
- })}catch(e){if(activeOBSTest===test){clearOBSTest();el("obsState").textContent="Live test connection lost. Endless test expires automatically. "+e.message}}finally{test.updating=false}
+ })}catch(e){if(activeOBSTest===test){clearOBSTest();el("obsState").textContent="Live test connection lost. Endless test expires automatically. "+e.message}}finally{
+  test.updating=false;
+  if(activeOBSTest===test&&test.pending){
+   const pendingForce=test.pendingForce;test.pending=false;test.pendingForce=false;
+   queueLiveOBS(pendingForce);
+  }
+ }
 }
 async function sendOBS(seconds,fullPass=false){
  const generation=++obsGeneration;clearOBSTest();
@@ -45,11 +52,13 @@ async function sendOBS(seconds,fullPass=false){
    await obsEmit("JamieLinuxOverlayTestV3_Start",test,test.target);
    if(generation!==obsGeneration)return;
    activeOBSTest=test;lastLiveDesign=JSON.stringify(design);
+   // Edits during the initial OBS request must not be lost.
+   if(el("liveOBSTest").checked&&JSON.stringify(config())!==lastLiveDesign)queueLiveOBS();
    if(endless)liveHeartbeat=setInterval(()=>void updateLiveOBS(true),5000);
   });
   if(generation!==obsGeneration)return;
   el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";
-  report(seconds===null?"OBS connection authenticated.":seconds===0?"Stop request sent to OBS.":seconds==="endless"?"Endless test sent · Stop to finish. Live updates follow the checkbox.": "Test sent to OBS. If nothing appears, save and refresh the source once.");
+  report(seconds===null?"OBS connection authenticated.":seconds===0?"Stop request sent to OBS.":seconds==="endless"?"Endless test sent · Stop to finish. Design changes update live without saving.": "Test sent to OBS. Design changes update live without saving. OBS must have a compatible source runtime.");
  }catch(e){if(generation===obsGeneration){clearOBSTest();el("obsTestConnection").textContent="OBS connection not confirmed.";report(e.message)}}
 }
 el("liveOBSTest").onchange=()=>{if(activeOBSTest){activeOBSTest.design=config();if(el("liveOBSTest").checked)queueLiveOBS(true)}};
