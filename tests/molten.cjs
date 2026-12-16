@@ -51,7 +51,9 @@ for(const [preset,fill] of [['ice','frost'],['ocean','ocean']]){
 }
 assert.equal(run('looks.ice[2].particles'),'snow');
 assert.equal(run('gumCycleSeconds(()=>0)'),7);
-assert.equal(run('gumCycleSeconds(()=>.999)'),11.995);
+// Decimal durations need a tolerance for IEEE-754 rounding.
+assert(Math.abs(run('gumCycleSeconds(()=>.999)')-11.995)<1e-9);
+assert.equal(run('gumCycleSeconds(()=>1)'),12);
 assert.equal(run('looks.vapor[2].font'),'Coiny');
 assert.equal(run('effects({font:"My Installed Font"}).font'),'My Installed Font');
 assert.equal(run('effects({font:""}).font'),'Arial');
