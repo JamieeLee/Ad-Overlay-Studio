@@ -14,11 +14,29 @@ const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
 const {buildStudioMenu}=require('./menu.cjs');
 const {normalizePreferences,restoreBounds,loadPreferences,savePreferences}=require('./preferences.cjs');
-// GPU mode must be applied before Electron's ready event.
+// GPU settings must be applied before Electron's ready event. Acquire the
+// single-instance lock first so a second launch cannot modify startup recovery.
+const {modes,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend}=require('./graphics.cjs');
+const ownsInstance=app.requestSingleInstanceLock();
 let studioPrefs=loadPreferences(app.getPath('userData'));
-const startupHardwareAcceleration=studioPrefs.hardwareAcceleration;
-if(!startupHardwareAcceleration)app.disableHardwareAcceleration();
-const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,hardwareAcceleration:studioPrefs.hardwareAcceleration,restartRequired:studioPrefs.hardwareAcceleration!==startupHardwareAcceleration});
+const guard=startupGuard(app.getPath('userData'));
+const safeGraphics=process.argv.includes('--studio-safe-graphics');
+const requestedAtStartup=studioPrefs.graphicsBackend;
+let startupBackend=nextBackend(requestedAtStartup,guard.read(),process.platform,safeGraphics);
+let recoveryMessage='',startupTimer=null,startupStable=false,startupGPUFailure=false;
+if(ownsInstance){
+ if(startupBackend!==requestedAtStartup){
+  recoveryMessage=safeGraphics?'Safe graphics launch: software rendering.':'Previous graphics startup did not complete or the backend is unsupported. Using '+startupBackend+' instead.';
+  studioPrefs=normalizePreferences({...studioPrefs,graphicsBackend:startupBackend});
+  try{savePreferences(app.getPath('userData'),studioPrefs)}catch{}
+ }
+ if(startupBackend!=='auto'&&startupBackend!=='software'&&!guard.begin(startupBackend)){
+  startupBackend='software';
+  recoveryMessage='Could not write graphics startup protection. Using software rendering for this launch.';
+ }else if(startupBackend==='auto'||startupBackend==='software')guard.clear();
+ applyBackend(app,startupBackend);
+}
+const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,hardwareAcceleration:studioPrefs.hardwareAcceleration,graphicsBackend:studioPrefs.graphicsBackend,activeRequest:startupBackend,recoveryMessage,platform:process.platform,restartRequired:studioPrefs.graphicsBackend!==startupBackend});
 let restarting=false;
 const persistPrefs=()=>savePreferences(app.getPath('userData'),studioPrefs);
 const {installedFonts}=require('./font-catalog.cjs');
@@ -51,7 +69,7 @@ function register(){
  handler('font-families',installedFonts);
  handler('preferences-get',publicPrefs);
  handler('preferences-set',value=>{
-  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow,hardwareAcceleration:typeof value?.hardwareAcceleration==='boolean'?value.hardwareAcceleration:studioPrefs.hardwareAcceleration});
+  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow,graphicsBackend:modes.includes(value?.graphicsBackend)?supportedBackend(value.graphicsBackend,process.platform):studioPrefs.graphicsBackend});
   if(!next.rememberWindow){next.bounds=null;next.maximized=false}
   const previous=studioPrefs;studioPrefs=next;
   try{persistPrefs()}catch(e){studioPrefs=previous;throw e}
@@ -63,13 +81,14 @@ function register(){
   let info={};try{info=await app.getGPUInfo('complete')}catch{}
   const attributes=info.auxAttributes||{};
   const gpu=(info.gpuDevice||[]).find(g=>g.active)||(info.gpuDevice||[])[0]||{};
-  return {requested:startupHardwareAcceleration,enabled:app.isHardwareAccelerationEnabled(),renderer:String(attributes.glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
+  const glRenderer=String(attributes.glRenderer||'');
+  return {requested:startupBackend,active:activeBackend(glRenderer),recoveryMessage,enabled:app.isHardwareAccelerationEnabled(),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
  });
  handler('restart',()=>{
   if(restarting||installing||checking||downloading||changingChannel)throw Error('Finish the current update or operation before restarting.');
   restarting=true;
   setImmediate(async()=>{
-   try{await closeForUpdate(BrowserWindow.getAllWindows());app.relaunch();app.quit()}
+   try{await closeForUpdate(BrowserWindow.getAllWindows());app.relaunch({args:process.argv.slice(1).filter(arg=>arg!=='--studio-safe-graphics')});app.quit()}
    catch{restarting=false;if(!win||win.isDestroyed())createWindow();else win.webContents.send('studio:restart-cancelled')}
   });
   return true;
@@ -143,7 +162,14 @@ function createWindow(){
  Menu.setApplicationMenu(Menu.buildFromTemplate(buildStudioMenu(send,()=>win?.close())));
  installZoom(win.webContents,send);
  win.webContents.setZoomFactor(studioPrefs.scale);
- win.webContents.on('did-finish-load',()=>{if(win&&!win.isDestroyed())win.webContents.setZoomFactor(studioPrefs.scale)});
+ win.webContents.on('did-finish-load',()=>{
+  if(win&&!win.isDestroyed())win.webContents.setZoomFactor(studioPrefs.scale);
+  if(!startupStable&&!startupTimer)startupTimer=setTimeout(()=>{
+   startupTimer=null;
+   if(startupGPUFailure)return;
+   startupStable=true;guard.clear();
+  },15000);
+ });
  if(studioPrefs.rememberWindow&&studioPrefs.maximized)win.maximize();
  win.on('close',()=>{
   if(!studioPrefs.rememberWindow)return;
@@ -159,12 +185,21 @@ function createWindow(){
  win.loadFile(path.join(ROOT,'Setup.html'));
  if(app.isPackaged&&process.platform==='win32')updatePoll.start();
 }
-if(!app.requestSingleInstanceLock())app.quit();else{
+if(!ownsInstance)app.quit();else{
+ app.on('child-process-gone',(_event,details)=>{
+  if(details.type==='GPU'&&!['clean-exit','normal-exit'].includes(details.reason)&&!startupStable&&startupBackend!=='auto'&&startupBackend!=='software'){
+   startupGPUFailure=true;
+   recoveryMessage='Graphics process failed during startup. The next launch will try a safer backend.';
+  }
+ });
+ // A normal quit is not a crash, unless GPU startup itself failed.
+ app.on('will-quit',()=>{if(!startupGPUFailure)guard.clear();if(startupTimer)clearTimeout(startupTimer)});
+
  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
  app.whenReady().then(async()=>{
   app.setAppUserModelId(isNightly?'io.github.jamieelee.adoverlaystudio.nightly':'io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();studioPrefs=loadPreferences(app.getPath('userData'));register();if(!isNightly)configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();if(!isNightly)configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>{if(!installing&&!restarting)app.quit()});
 }

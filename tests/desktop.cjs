@@ -68,3 +68,25 @@ console.log('Native window close requires confirmation, explicit update remains 
 
 const {normalizeFamilies}=require('../desktop/font-catalog.cjs');
 assert.deepEqual(normalizeFamilies([' Arial ','arial','Coiny','',null,'Bad\nName']),['Arial','Coiny']);
+
+const {normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend}=require('../desktop/graphics.cjs');
+assert.equal(normalizePreferences({hardwareAcceleration:false}).graphicsBackend,'software');
+assert.equal(normalizePreferences({graphicsBackend:'vulkan',hardwareAcceleration:false}).hardwareAcceleration,true);
+assert.equal(normalizeBackend('bogus'), 'auto');
+assert.equal(supportedBackend('d3d11','linux'),'auto');
+assert.equal(nextBackend('vulkan','vulkan','win32'),'d3d11');
+assert.equal(nextBackend('d3d11','d3d11','win32'),'software');
+assert.equal(nextBackend('vulkan','d3d11','win32'),'vulkan');
+assert.equal(nextBackend('auto',null,'win32',true),'software');
+const flags=[];const fakeApp={disableHardwareAcceleration(){flags.push('software')},commandLine:{appendSwitch:(k,v)=>flags.push([k,v])}};
+applyBackend(fakeApp,'auto');assert.deepEqual(flags,[]);
+applyBackend(fakeApp,'d3d11on12');assert.deepEqual(flags,[['use-gl','angle'],['use-angle','d3d11on12']]);
+applyBackend(fakeApp,'software');assert.equal(flags.at(-1),'software');
+assert.equal(activeBackend('ANGLE (NVIDIA, Direct3D11 vs_5_0)'),'d3d11');
+assert.equal(activeBackend('ANGLE (Google, Vulkan SwiftShader)'),'software');
+assert.equal(activeBackend('ANGLE (NVIDIA, Vulkan 1.3)'),'vulkan');
+assert.equal(activeBackend('ANGLE (NVIDIA, D3D11on12)'),'d3d11on12');
+assert.equal(activeBackend('NVIDIA GeForce'),'unknown');
+const syncfs=require('node:fs'),guardRoot=syncfs.mkdtempSync(path.join(require('node:os').tmpdir(),'studio-gpu-'));
+try{const guard=startupGuard(guardRoot);assert.equal(guard.read(),null);assert(guard.begin('vulkan'));assert.equal(guard.read(),'vulkan');guard.clear();assert.equal(guard.read(),null)}finally{syncfs.rmSync(guardRoot,{recursive:true,force:true})}
+console.log('Graphics backend migration, launch flags, recovery and detection passed.');

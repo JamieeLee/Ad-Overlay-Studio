@@ -11,7 +11,7 @@ function selectSetupPage(name){
  const root=document.documentElement,edit=el("edit"),well=el("canvasWell"),stage=el("stage");
  const key="jamie.overlay.layout.v2";let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
  let dockWidth=Math.max(275,Math.min(560,Number(saved.width)||350)),dock=saved.dock==="materials"?"materials":"properties",collapsed=saved.collapsed===true;
- let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true,hardwareAcceleration:true,restartRequired:false},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
+ let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true,graphicsBackend:'auto',restartRequired:false},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({width:dockWidth,dock,collapsed,page:el("propertyPage").value}))}catch{}};
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
  function layoutCanvas(){
@@ -128,13 +128,18 @@ function selectSetupPage(name){
  for(const [id,cmd] of [["canvasFit","canvas-fit"],["canvasActual","canvas-actual"],["canvasZoomIn","canvas-in"],["canvasZoomOut","canvas-out"]])el(id).onclick=()=>setZoom(cmd);
  function prefTab(name){for(const k of ["Interface","Performance","Updates","About"]){el("prefs"+k).hidden=k!==name;el("pref"+k).setAttribute("aria-pressed",String(k===name))}if(name==="Performance")refreshGraphics()}
  let graphicsBusy=false,restartBusy=false;
+ const backendLabels={auto:"Automatic",d3d11:"Direct3D 11",d3d11on12:"Direct3D 11-on-12",vulkan:"Vulkan",software:"Software rendering",opengl:"OpenGL",metal:"Metal",unknown:"Not reported"};
+ const backendHints={auto:"Let Chromium choose a graphics backend and its normal fallback. Studio only; OBS is unaffected.",d3d11:"Established Windows ANGLE backend for compatibility. Restart required.",d3d11on12:"Experimental: ANGLE translates Direct3D 11 to Direct3D 12. Restart required.",vulkan:"Experimental: request ANGLE Vulkan. This does not force Chromium's entire compositor to Vulkan. Restart required.",software:"Disable GPU hardware acceleration. Useful for flickering and driver troubleshooting. Restart required."};
  async function refreshGraphics(){
   if(graphicsBusy)return;graphicsBusy=true;el("refreshGraphics").disabled=true;
   try{
    const g=await native.graphicsInfo();
    el("graphicsEnabled").textContent=g.enabled?"Enabled":"Disabled";
+   el("graphicsRequested").textContent=backendLabels[g.requested]||g.requested;
+   el("graphicsActive").textContent=backendLabels[g.active]||"Not reported";
+   if(g.recoveryMessage){el("graphicsRecovery").hidden=false;el("graphicsRecovery").textContent=g.recoveryMessage}
    for(const [id,key] of [["graphicsRenderer","renderer"],["graphicsDriver","driver"],["graphicsCompositing","compositing"],["graphicsWebGL","webgl"],["graphicsRaster","rasterization"],["graphicsElectron","electron"]])el(id).textContent=g[key]||"Not reported";
-   el("graphicsNote").textContent=g.requested&&!g.enabled?"Acceleration was requested but is not active.":"Feature status reflects the currently running Studio process.";
+   el("graphicsNote").textContent=g.requested!=="software"&&!g.enabled?"Acceleration was requested but is not active.":g.requested!=="auto"&&g.requested!=="software"&&g.active!=="unknown"&&g.active!==g.requested?"Detected backend differs from request; Chromium may have fallen back.":"Feature status reflects the currently running Studio process.";
   }catch{el("graphicsNote").textContent="Graphics diagnostics unavailable."}
   finally{graphicsBusy=false;el("refreshGraphics").disabled=false}
  }
@@ -154,16 +159,19 @@ function selectSetupPage(name){
  native.onRestartCancelled(()=>{restartBusy=false;paintPrefs();el("graphicsRestartNote").textContent="Restart cancelled. Your graphics preference will apply on the next launch."});
  function paintPrefs(){
   el("interfaceScale").value=String(prefs.scale);el("rememberWindow").checked=prefs.rememberWindow;
-  el("hardwareAcceleration").checked=prefs.hardwareAcceleration!==false;
+  el("graphicsBackend").value=prefs.graphicsBackend||"auto";
+  for(const option of el("graphicsBackend").options)if(["d3d11","d3d11on12"].includes(option.value))option.disabled=!!prefs.platform&&prefs.platform!=="win32";
+  el("graphicsBackendHint").textContent=backendHints[prefs.graphicsBackend]||backendHints.auto;
+  el("graphicsRecovery").hidden=!prefs.recoveryMessage;el("graphicsRecovery").textContent=prefs.recoveryMessage||"";
   el("graphicsRestartNote").textContent=prefs.restartRequired?"Restart required to apply graphics settings.":"Graphics preference is up to date.";
   el("restartStudio").disabled=!prefs.restartRequired||restartBusy||prefBusy;
  }
  async function savePrefs(value){
   if(prefBusy)return;prefBusy=true;
-  el("hardwareAcceleration").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
+  el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
   try{prefs=await native.setPreferences(value);paintPrefs();el("preferencesStatus").textContent="Preferences saved.";requestAnimationFrame(layoutCanvas)}
   catch{paintPrefs();el("preferencesStatus").textContent="Could not save preferences."}
-  finally{prefBusy=false;el("hardwareAcceleration").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false;el("restartStudio").disabled=!prefs.restartRequired||restartBusy}
+  finally{prefBusy=false;el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false;el("restartStudio").disabled=!prefs.restartRequired||restartBusy}
  }
  function openPrefs(name="Interface"){prefTab(name);if(!el("preferencesDialog").open)el("preferencesDialog").showModal();native.preferences().then(value=>{prefs=value;paintPrefs()}).catch(()=>{})}
  for(const k of ["Interface","Performance","Updates","About"])el("pref"+k).onclick=()=>prefTab(k);
@@ -171,7 +179,7 @@ function selectSetupPage(name){
  el("interfaceScale").onchange=()=>savePrefs({...prefs,scale:Number(el("interfaceScale").value)});
  el("rememberWindow").onchange=()=>savePrefs({...prefs,rememberWindow:el("rememberWindow").checked});
  el("resetPreferences").onclick=()=>savePrefs({...prefs,scale:1,rememberWindow:true});
- el("hardwareAcceleration").onchange=()=>savePrefs({...prefs,hardwareAcceleration:el("hardwareAcceleration").checked});
+ el("graphicsBackend").onchange=()=>savePrefs({...prefs,graphicsBackend:el("graphicsBackend").value});
  el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("overview");paintDock();setZoom("canvas-fit");persist()};
  for(const k of ["Twitch","Files","OBS","Approval"])el("setup"+k).onclick=()=>selectSetupPage(k);
  native.onCommand(cmd=>{

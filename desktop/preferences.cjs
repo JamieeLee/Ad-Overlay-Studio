@@ -1,12 +1,14 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
+const {normalizeBackend}=require('./graphics.cjs');
 const scales=[1,1.1,1.25,1.5,1.75,2];
 function normalizePreferences(raw={}){
  const r=raw&&typeof raw==='object'?raw:{};
  const b=r.bounds;
  const bounds=b&&['x','y','width','height'].every(k=>Number.isInteger(b[k]))&&b.width>=770&&b.height>=620&&b.width<=10000&&b.height<=10000?{x:b.x,y:b.y,width:b.width,height:b.height}:null;
- return {scale:scales.includes(r.scale)?r.scale:1,rememberWindow:r.rememberWindow!==false,hardwareAcceleration:r.hardwareAcceleration!==false,bounds,maximized:r.maximized===true};
+ const graphicsBackend=normalizeBackend(r.graphicsBackend,r.hardwareAcceleration);
+ return {scale:scales.includes(r.scale)?r.scale:1,rememberWindow:r.rememberWindow!==false,hardwareAcceleration:graphicsBackend!=='software',graphicsBackend,bounds,maximized:r.maximized===true};
 }
 function restoreBounds(pref,displays){
  if(!pref.rememberWindow||!pref.bounds)return {};
