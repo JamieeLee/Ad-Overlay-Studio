@@ -15,16 +15,12 @@ function sample(){
  setType(text,c,90,displayChannel(c,{channel:val("channel")}));
  area.style.background=val("back");
  el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
- const vertical=c.position==="left"||c.position==="right",w=area.clientWidth,h=area.clientHeight;
- const p=c.padding*Math.min(w/1920,h/1080);
- const scale=Math.max(.001,Math.min(1,((vertical?h:w)-24)/Math.max(text.offsetWidth,1),((vertical?w:h)-2*p-8)/Math.max(text.offsetHeight,1)));
- const half=text.offsetHeight*scale/2;
- const x=c.position==="left"?Math.min(w/2,p+half):c.position==="right"?Math.max(w/2,w-p-half):w/2;
- const y=c.position==="top"?Math.min(h/2,p+half):c.position==="bottom"?Math.max(h/2,h-p-half):h/2;
- text.style.left=x+"px";text.style.top=y+"px";
- text.style.transform="translate(-50%,-50%) rotate("+(vertical?(c.position==="left"?-90:90):0)+"deg) scale("+scale+")";
+ const layout=anchorLayout(c,area.clientWidth,area.clientHeight,text.offsetWidth,text.offsetHeight,true);
+ text.style.left=layout.x+"px";text.style.top=layout.y+"px";
+ text.style.transform="translate(-50%,-50%) rotate("+layout.angle+"deg) scale("+layout.scale+")";
  el("paddingPx").disabled=el("paddingRange").disabled=c.position==="center";
  el("passLength").textContent="("+c.seconds+"s)";
+ syncDisplayControls(c);
  queueLiveOBS();
  if(imported)prepareSave(false);
  if(latest)attach("save",latest);
@@ -105,21 +101,33 @@ for(const name of names){
 document.addEventListener("input",e=>{
  if(e.target.closest("#edit")){
   const id=e.target.id;
-  if(id==="position"){syncDirections()}
+  if(["position","displayMotion","direction","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id)){syncDisplayControls(config())}
   if(id==="paddingRange")el("paddingPx").value=el("paddingRange").value;
   if(id==="paddingPx")el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);
-  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest"].includes(id))selectLook("");
+  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest","displayMotion","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id))selectLook("");
   sample()
  }
 });
 el("cssExample").onclick=()=>{el("cssEnabled").checked=true;el("customCSS").value=".ticker { letter-spacing: 6px !important; }\n.ticker::before { filter: saturate(1.6); }";selectLook("");sample()};
 el("cssClear").onclick=()=>{el("customCSS").value="";el("cssEnabled").checked=false;sample()};
-function syncDirections(){
- const p=placement({position:val("position"),direction:val("direction")});
- for(const option of Array.from(el("direction").options||[])){option.hidden=(p.position==="left"||p.position==="right")?!["up","down"].includes(option.value):!["rtl","ltr"].includes(option.value);option.disabled=option.hidden}
- el("direction").value=p.direction;
+function syncDisplayControls(c){
+ el("direction").disabled=c.motion==="static";
+ el("scrollDirectionRow").hidden=c.motion==="static";
+ el("speedLabel").textContent=c.motion==="static"?"Test duration (seconds)":"Seconds per full pass";
+ el("fullPassLabel").textContent=c.motion==="static"?"Full test":"Full pass";
+ el("exitControls").hidden=c.syncTransitions;
+ el("enterLabel").textContent=c.syncTransitions?"Entrance & exit effect":"Entrance effect";
+ el("enterSeconds").disabled=c.enterEffect==="none";
+ el("exitSeconds").disabled=c.exitEffect==="none";
+ for(const pos of screenAnchors)el("anchor-"+pos).setAttribute("aria-pressed",String(pos===c.position));
 }
-function loadPlacement(c){const p=placement(c);el("position").value=p.position;el("direction").value=p.direction;el("paddingPx").value=el("paddingRange").value=String(p.padding);syncDirections()}
+function loadPlacement(c){
+ const p=placement(c);
+ for(const [id,v] of Object.entries({position:p.position,direction:p.direction,displayMotion:p.motion,enterEffect:p.enterEffect,enterSeconds:p.enterSeconds,exitEffect:p.exitEffect,exitSeconds:p.exitSeconds,paddingPx:p.padding,paddingRange:p.padding}))el(id).value=String(v);
+ el("syncTransitions").checked=p.syncTransitions;
+ syncDisplayControls(p);
+}
+for(const pos of screenAnchors)el("anchor-"+pos).onclick=()=>{el("position").value=pos;sample()};
 el("paddingPx").onchange=()=>{el("paddingPx").value=el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);sample()};
 loadPlacement({});
 window.addEventListener("resize",sample);

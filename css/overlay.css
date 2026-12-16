@@ -21,3 +21,17 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
  from{transform:translate3d(-50%,calc(0px - var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
  to{transform:translate3d(-50%,calc(100vh + var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
 }
+
+/* Text transitions use individual transform properties, leaving the scroll transform intact.
+   Entry only fills backwards and exit only fills forwards, preventing inactive animations
+   from masking each other. A recovered ad uses elapsed-time animation delays. */
+@keyframes studioFade{from{opacity:0}to{opacity:1}}
+@keyframes studioSlide{from{opacity:0;translate:0 -.75em}to{opacity:1;translate:0 0}}
+@keyframes studioZoom{from{opacity:0;scale:.45}to{opacity:1;scale:1}}
+@keyframes studioReveal{from{clip-path:inset(-.3em 100% -.3em -.3em);opacity:0}to{clip-path:inset(-.3em);opacity:1}}
+@property --studio-dissolve{syntax:"<percentage>";inherits:false;initial-value:100%}
+@keyframes studioDissolve{
+ 0%{--studio-dissolve:0%;opacity:0;mask-image:radial-gradient(circle,#000 var(--studio-dissolve),transparent calc(var(--studio-dissolve) + 3%));mask-size:11px 13px}
+ 70%{opacity:1}
+ 100%{--studio-dissolve:100%;opacity:1;mask-image:radial-gradient(circle,#000 var(--studio-dissolve),transparent calc(var(--studio-dissolve) + 3%));mask-size:11px 13px}
+}

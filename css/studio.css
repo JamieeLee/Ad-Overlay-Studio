@@ -141,3 +141,11 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 #releaseNotesContent ul{padding-left:21px;font-size:14px;line-height:1.5;color:#d4d2e1}
 #releaseNotesContent li{margin:7px 0}
 #releaseNotesDialog .releaseNotesActions{justify-content:flex-end;border-top:1px solid #414359;padding-top:12px;margin-top:16px}
+
+/* Nine-point placement and independent transitions. */
+.anchorGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.anchorChoice{min-height:38px;padding:8px 4px;font-size:12px;line-height:1.2;text-align:center}
+.anchorChoice[aria-pressed="true"]{border-color:#ba9cff;background:#503775;color:#fff;box-shadow:inset 0 0 0 1px #ba9cff}
+.transitionSync{display:flex;align-items:center;gap:9px;margin:14px 0 10px}
+.transitionSync input{width:auto;margin:0}
+#position[hidden],#scrollDirectionRow[hidden],#exitControls[hidden]{display:none!important}

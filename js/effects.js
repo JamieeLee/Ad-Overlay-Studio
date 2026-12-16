@@ -150,11 +150,51 @@ function setType(line,c,total=90,channel="channel",small=false){
 }
 
 // Shared placement and display-name helpers used by the editor and generated runtime.
+const screenAnchors=["top-left","top","top-right","left","center","right","bottom-left","bottom","bottom-right"];
+const transitionNames=["none","fade","dissolve","slide","zoom","reveal"];
 function placement(c={}){
- const position=["top","center","bottom","left","right"].includes(c.position)?c.position:"center";
- const vertical=position==="left"||position==="right";
- const directions=vertical?["up","down"]:["rtl","ltr"];
- return {position,direction:directions.includes(c.direction)?c.direction:directions[0],padding:Math.max(0,Math.min(500,Number.isFinite(Number(c.padding))?Number(c.padding):24))};
+ const position=screenAnchors.includes(c.position)?c.position:"center";
+ const motion=c.motion==="static"?"static":"scroll";
+ const direction=["rtl","ltr","up","down"].includes(c.direction)?c.direction:(position==="left"||position==="right"?"up":"rtl");
+ const duration=n=>Math.max(.2,Math.min(10,Number.isFinite(Number(n))&&n!==""&&n!==null&&n!==undefined?Number(n):2));
+ const enterEffect=transitionNames.includes(c.enterEffect)?c.enterEffect:"none";
+ const enterSeconds=duration(c.enterSeconds);
+ const syncTransitions=c.syncTransitions!==false;
+ return {position,direction,motion,padding:Math.max(0,Math.min(500,Number.isFinite(Number(c.padding))?Number(c.padding):24)),syncTransitions,enterEffect,enterSeconds,exitEffect:syncTransitions?enterEffect:transitionNames.includes(c.exitEffect)?c.exitEffect:"none",exitSeconds:syncTransitions?enterSeconds:duration(c.exitSeconds)};
+}
+function anchorAxes(position){
+ const i=Math.max(0,screenAnchors.indexOf(position));
+ return {x:i%3-1,y:Math.floor(i/3)-1};
+}
+function scrollGeometry(p){
+ const {x,y}=anchorAxes(p.position),vertical=["up","down"].includes(p.direction);
+ // Preserve legacy side marquee orientation. Other vertical scrolls remain horizontal text.
+ return {x,y,vertical,angle:vertical&&x!==0&&y===0?x*90:0};
+}
+function anchorLayout(p,width,height,textWidth,textHeight,preview=false){
+ const {x,y}=anchorAxes(p.position);
+ const rotate=p.motion==="scroll"?scrollGeometry(p).angle:0;
+ const tw=Math.max(1,rotate?textHeight:textWidth),th=Math.max(1,rotate?textWidth:textHeight);
+ const padding=p.padding*(preview?Math.min(width/1920,height/1080):1);
+ const px=x===0?0:Math.min(padding,Math.max(0,width/2-4));
+ const py=y===0?0:Math.min(padding,Math.max(0,height/2-4));
+ // Fit text on screen without changing its configured font size or material.
+ const scale=Math.max(.001,Math.min(1,Math.max(1,width-2*px-8)/tw,Math.max(1,height-2*py-8)/th));
+ return {x:width/2+x*Math.max(0,width/2-px-4-tw*scale/2),y:height/2+y*Math.max(0,height/2-py-4-th*scale/2),scale,angle:rotate};
+}
+function transitionTiming(p,full,endless=false){
+ let enter=p.enterEffect==="none"?0:p.enterSeconds,exit=endless||p.exitEffect==="none"?0:p.exitSeconds;
+ if(endless)return {enter,exit:0};
+ const budget=Math.max(0,full),sum=enter+exit;
+ if(sum>budget&&sum>0){const ratio=budget/sum;enter*=ratio;exit*=ratio}
+ return {enter,exit};
+}
+function transitionAnimations(p,full,elapsed,endless=false){
+ const {enter,exit}=transitionTiming(p,full,endless),out=[];
+ const name=effect=>"studio"+effect[0].toUpperCase()+effect.slice(1);
+ if(enter>0&&elapsed<enter)out.push(name(p.enterEffect)+" "+enter+"s ease-in-out "+(-elapsed)+"s 1 normal backwards");
+ if(exit>0)out.push(name(p.exitEffect)+" "+exit+"s ease-in-out "+(full-exit-elapsed)+"s 1 reverse forwards");
+ return out;
 }
 function displayChannel(c,t={},verified=""){
  return c.channelDisplay||t.channelDisplay||verified||t.channel||"yourchannel";
