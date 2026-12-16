@@ -157,8 +157,18 @@ document.addEventListener("input",e=>{
 el("cssExample").onclick=()=>{el("cssEnabled").checked=true;el("customCSS").value=".ticker { letter-spacing: 6px !important; }\n.ticker::before { filter: saturate(1.6); }";selectLook("");sample()};
 el("cssClear").onclick=()=>{el("customCSS").value="";el("cssEnabled").checked=false;sample()};
 function syncDisplayControls(c){
- el("direction").disabled=c.motion==="static";
- el("scrollDirectionRow").hidden=c.motion==="static";
+ el("direction").disabled=false;
+ el("scrollDirectionRow").hidden=false;
+ el("directionLabel").textContent=c.motion==="static"?"Text orientation":"Scroll direction";
+ // Preserve the saved direction across motion changes. Stationary text has
+ // one readable horizontal orientation and two vertical orientations.
+ const options=el("direction").options;
+ if(options){
+  options[0].textContent=c.motion==="static"?"Horizontal":"Right to left";
+  options[1].textContent=c.motion==="static"?"Horizontal":"Left to right";
+  options[0].hidden=c.motion==="static"&&c.direction==="ltr";
+  options[1].hidden=c.motion==="static"&&c.direction!=="ltr";
+ }
  el("speedLabel").textContent=c.motion==="static"?"Test duration (seconds)":"Seconds per full pass";
  el("fullPassLabel").textContent=c.motion==="static"?"Full test":"Full pass";
  el("exitControls").hidden=c.syncTransitions;

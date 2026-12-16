@@ -14,7 +14,7 @@ function openPreview(duration){
  }catch(e){w.close();report("Could not open preview: "+e.message);if(activeWorkspace!=="design")switchWorkspace("design")}
 }
 // Independent from public release numbering: identifies the exported OBS runtime.
-const RENDERER_MARKER="<!-- Studio renderer: mirrored-v1 -->";
+const RENDERER_MARKER="<!-- Studio renderer: mirrored-v2 -->";
 function render(ticket,c){
  const safe=o=>JSON.stringify(o).replaceAll("<","\\u003c");
  return template.replace("__TICKET__",()=>safe(ticket)).replace("__CONFIG__",()=>safe(c)).replace("<!doctype html>","<!doctype html>\n<!-- Twitch Ad Overlay Studio 1.1 -->\n"+RENDERER_MARKER);

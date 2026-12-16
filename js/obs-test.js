@@ -3,7 +3,31 @@ async function digest64(text){
  return btoa(String.fromCharCode(...new Uint8Array(buf)));
 }
 let activeOBSTest=null,liveTimer,liveHeartbeat,obsQueue=Promise.resolve(),obsGeneration=0,lastLiveDesign="";
-function clearOBSTest(){clearTimeout(liveTimer);clearInterval(liveHeartbeat);activeOBSTest=null;lastLiveDesign=""}
+let testIndicator=null,testIndicatorClock,stopFlashTimer;
+const testButtons=["10","60","full","showcase","endless"];
+function clearTestIndicator(){
+ clearInterval(testIndicatorClock);testIndicatorClock=null;testIndicator=null;
+ for(const id of testButtons)el("obsTest-"+id).setAttribute("aria-pressed","false");
+}
+function paintTestIndicator(){
+ if(!testIndicator)return;
+ const t=testIndicator,left=t.endless?Infinity:Math.max(0,Math.ceil((t.endsAt-Date.now())/1000));
+ if(!left){clearTestIndicator();el("obsState").textContent="Test duration complete.";return}
+ for(const id of testButtons)el("obsTest-"+id).setAttribute("aria-pressed",String(id===t.id));
+ el("obsState").textContent=t.label+" · "+(t.endless?"Endless — running until Stop":left+"s remaining")+(t.showcase?"":" · "+(el("liveOBSTest").checked?"Live design updates enabled.":"Live design updates paused."));
+}
+function startTestIndicator(id,startedAt,duration,endless=false){
+ clearTestIndicator();
+ testIndicator={id,label:({"10":"10s test","60":"60s test",full:"Full pass",showcase:"Showcase",endless:"Endless test"})[id],endsAt:startedAt+duration*1000,endless,showcase:id==="showcase"};
+ paintTestIndicator();
+ if(testIndicator)testIndicatorClock=setInterval(paintTestIndicator,250);
+}
+function flashStop(){
+ const button=el("obsTest-stop");clearTimeout(stopFlashTimer);
+ button.setAttribute("data-flash","true");
+ stopFlashTimer=setTimeout(()=>button.setAttribute("data-flash","false"),350);
+}
+function clearOBSTest(){clearTimeout(liveTimer);clearInterval(liveHeartbeat);activeOBSTest=null;lastLiveDesign="";clearTestIndicator()}
 function obsEmit(event_name,event_data,target=imported?.id){
  return withOBSRequests(async request=>{
   const result=await request("CallVendorRequest",{vendorName:"obs-browser",requestType:"emit_event",requestData:{event_name,event_data:{...event_data,target}}});
@@ -37,7 +61,14 @@ async function updateLiveOBS(force=false){
  }
 }
 async function sendOBS(seconds,fullPass=false){
+ // Connection checks should not cancel an already-running test.
+ if(seconds===null){
+  try{await enqueueOBS(()=>withOBSRequests(async()=>{}));el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";el("obsConnectState").textContent="OBS connection authenticated."}
+  catch(e){el("obsTestConnection").textContent="OBS connection not confirmed.";el("obsConnectState").textContent=e.message}
+  return;
+ }
  const generation=++obsGeneration;clearOBSTest();
+ if(seconds===0)flashStop();
  const report=msg=>{if(generation!==obsGeneration)return;el("obsState").textContent=msg;if(seconds===null)el("obsConnectState").textContent=msg};
  el("obsTestConnection").textContent="Checking OBS connection…";
  try{
@@ -47,18 +78,24 @@ async function sendOBS(seconds,fullPass=false){
    if(seconds===0){await obsEmit("JamieLinuxOverlayTestV1_0",{});return}
    const endless=seconds==="endless",duration=endless?0:Number(seconds),design=config(),startedAt=Date.now();
    if(!endless&&(!Number.isFinite(duration)||duration<2||duration>300))throw Error("Invalid test duration.");
-   if(seconds===96&&!fullPass){await obsEmit("JamieLinuxOverlayTestV1_96",{design});return}
+   if(seconds===96&&!fullPass){
+    await obsEmit("JamieLinuxOverlayTestV1_96",{design});
+    if(generation===obsGeneration)startTestIndicator("showcase",startedAt,names.length*6);
+    return;
+   }
    const test={id:crypto.randomUUID(),startedAt,duration,endless,design,target:imported?.id};
    await obsEmit("JamieLinuxOverlayTestV3_Start",test,test.target);
    if(generation!==obsGeneration)return;
    activeOBSTest=test;lastLiveDesign=JSON.stringify(design);
+   startTestIndicator(endless?"endless":fullPass?"full":String(seconds),startedAt,duration,endless);
    // Edits during the initial OBS request must not be lost.
    if(el("liveOBSTest").checked&&JSON.stringify(config())!==lastLiveDesign)queueLiveOBS();
    if(endless)liveHeartbeat=setInterval(()=>void updateLiveOBS(true),5000);
   });
   if(generation!==obsGeneration)return;
   el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";
-  report(seconds===null?"OBS connection authenticated.":seconds===0?"Stop request sent to OBS.":seconds==="endless"?"Endless test sent · Stop to finish. Design changes update live without saving.": "Test sent to OBS. Design changes update live without saving. OBS must have a compatible source runtime.");
+  if(seconds===0)report("Stop request sent to OBS.");
+  else if(testIndicator)paintTestIndicator();
  }catch(e){if(generation===obsGeneration){clearOBSTest();el("obsTestConnection").textContent="OBS connection not confirmed.";report(e.message)}}
 }
-el("liveOBSTest").onchange=()=>{if(activeOBSTest){activeOBSTest.design=config();if(el("liveOBSTest").checked)queueLiveOBS(true)}};
+el("liveOBSTest").onchange=()=>{if(activeOBSTest){activeOBSTest.design=config();if(el("liveOBSTest").checked)queueLiveOBS(true)}paintTestIndicator()};

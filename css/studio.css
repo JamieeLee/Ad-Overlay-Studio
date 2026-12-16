@@ -198,3 +198,8 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
  #edit #work>section:last-child{grid-column:2;grid-row:1/span 2}
 }
 @media(max-width:550px){#edit .placementControls{grid-template-columns:100px minmax(0,1fr);gap:6px}#edit .transitionRows>.grid{flex-basis:100%}}
+
+/* Keep the running test distinct from the momentary Stop action. */
+#edit .designTest .testGrid button[aria-pressed=true]{background:#85f1d6;color:#10221d;border-color:#a5ffe6;box-shadow:inset 0 1px 0 #ffffff50,0 0 9px #85f1d644}
+#edit .designTest .stopTest:active,#edit .designTest .stopTest[data-flash=true]{background:#fa829a;color:#24101a;border-color:#ffbdca!important;box-shadow:0 0 10px #fa829a66}
+#obsState{font-variant-numeric:tabular-nums}

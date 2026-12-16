@@ -173,7 +173,7 @@ function scrollGeometry(p){
 }
 function anchorLayout(p,width,height,textWidth,textHeight,preview=false){
  const {x,y}=anchorAxes(p.position);
- const rotate=p.motion==="scroll"?scrollGeometry(p).angle:0;
+ const rotate=p.motion==="scroll"?scrollGeometry(p).angle:p.direction==="down"?90:p.direction==="up"?-90:0;
  const tw=Math.max(1,rotate?textHeight:textWidth),th=Math.max(1,rotate?textWidth:textHeight);
  const padding=p.padding*(preview?Math.min(width/1920,height/1080):1);
  const px=x===0?0:Math.min(padding,Math.max(0,width/2-4));
@@ -205,7 +205,7 @@ function mirroredPlacements(c){
   const x=h?-a.x:a.x,y=v?-a.y:a.y;
   const position=screenAnchors[(y+1)*3+x+1];
   if(seen.has(position))continue;seen.add(position);
-  result.push({...p,position,direction:p.motion==="scroll"&&h!==v?reverse[p.direction]:p.direction});
+  result.push({...p,position,direction:h!==v?reverse[p.direction]:p.direction});
  }
  // A horizontal scroll has only three horizontal lanes; likewise vertical.
  // Deduplicate equivalent lanes moving in the same direction.
@@ -223,7 +223,7 @@ function layoutTicker(line,p,width,height,textSize){
  if(p.motion==="static"){
   const a=anchorLayout(p,width,height,tw,th);
   line.style.left=a.x+"px";line.style.top=a.y+"px";
-  line.style.transform="translate(-50%,-50%) scale("+a.scale+")";
+  line.style.transform="translate(-50%,-50%) rotate("+a.angle+"deg) scale("+a.scale+")";
  }else{
   line.style.transform="";
   const half=g.angle?th/2:g.vertical?tw/2:th/2;

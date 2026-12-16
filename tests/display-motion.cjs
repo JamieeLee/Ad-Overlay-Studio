@@ -48,3 +48,12 @@ for(const [w,h] of [[900,240],[400,240],[1200,300],[320,480]]){
 }
 assert.equal(run('previewViewport(0,100)'),null);
 console.log('Responsive preview fills arbitrary box dimensions without nonuniform scaling.');
+
+for(const [direction,angle] of [['down',90],['up',-90],['rtl',0],['ltr',0]]){
+ const p='placement({motion:"static",position:"left",direction:'+JSON.stringify(direction)+'})';
+ assert.equal(run('anchorLayout('+p+',1920,1080,400,100).angle'),angle);
+ assert.equal(run('tickerAnimations('+p+',50,90,0)'),'none');
+}
+assert.equal(run('anchorLayout(placement({motion:"static",position:"left",direction:"down",padding:24}),1920,1080,400,100).x'),78);
+assert.equal(run('mirroredPlacements({motion:"static",position:"left",direction:"down",mirrorHorizontal:true})[1].direction'),'up');
+console.log('Stationary orientation, vertical fitting and mirrored orientation passed.');
