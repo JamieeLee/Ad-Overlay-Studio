@@ -16,7 +16,7 @@ const {buildStudioMenu}=require('./menu.cjs');
 const {normalizePreferences,restoreBounds,loadPreferences,savePreferences}=require('./preferences.cjs');
 // GPU settings must be applied before Electron's ready event. Acquire the
 // single-instance lock first so a second launch cannot modify startup recovery.
-const {modes,supportedBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,featureLabel,renderingSummary}=require('./graphics.cjs');
+const {modes,supportedBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,gpuIdentity,featureLabel,renderingSummary}=require('./graphics.cjs');
 const ownsInstance=app.requestSingleInstanceLock();
 let studioPrefs=loadPreferences(app.getPath('userData'));
 const guard=startupGuard(app.getPath('userData'));
@@ -159,7 +159,8 @@ function register(){
   const gpu=(info.gpuDevice||[]).find(g=>g.active)||(info.gpuDevice||[])[0]||{};
   const glRenderer=String(attributes.glRenderer||'');
   const active=activeBackend(glRenderer),enabled=app.isHardwareAccelerationEnabled();
-  return {requested:startupBackend,preference:startupPreference,automaticReason:startupPreference==='auto'?(autoPreferred==='vulkan'?'Automatic selected Vulkan for '+adapters[0].Name+'.':'Automatic lets Chromium choose a compatible backend.'):'',active,recoveryMessage,enabled,summary:renderingSummary(enabled,active,features),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:featureLabel(features.gpu_compositing),webgl:featureLabel(features.webgl),rasterization:featureLabel(features.rasterization),electron:process.versions.electron};
+  const identity=gpuIdentity(gpu,glRenderer,adapters.length===1?adapters[0]:{});
+  return {requested:startupBackend,preference:startupPreference,gpuName:identity.name,gpuVendor:identity.vendor,active,recoveryMessage,enabled,summary:renderingSummary(enabled,active,features),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:featureLabel(features.gpu_compositing),webgl:featureLabel(features.webgl),rasterization:featureLabel(features.rasterization),electron:process.versions.electron};
  });
  handler('restart',()=>{
   if(restarting||installing||checking||downloading||changingChannel||installingCLI)throw Error('Finish the current update or operation before restarting.');

@@ -64,6 +64,20 @@ function activeBackend(renderer){
  if(/Metal/i.test(value))return 'metal';
  return 'unknown';
 }
+function gpuIdentity(gpu={},renderer='',fallback={}){
+ const clean=value=>String(value||'').trim().replace(/^(NVIDIA|AMD|Intel)\s+\1\s+/i,'$1 ');
+ const raw=clean(renderer);
+ const software=activeBackend(raw)==='software';
+ let name=clean(gpu.deviceString);
+ // ANGLE commonly repeats the vendor before the device name, especially on Vulkan.
+ const match=raw.match(/\b(?:NVIDIA\s+)?(GeForce\s+[^,(]+)|\b((?:AMD\s+)?Radeon\s+[^,(]+)|\b(Intel(?:\(R\))?\s+(?:Arc|UHD|HD|Iris)[^,(]*)/i);
+ const reported=match?clean(match[1]?'NVIDIA '+match[1]:match[2]||match[3]).replace(/\s+(?:Direct3D|D3D|vs_\d|ps_\d).*$/i,'').trim():'';
+ if(!name||/^(NVIDIA|AMD|Intel|unknown|Not reported)$/i.test(name))name=software?'':reported||clean(fallback.Name);
+ if(!name&&software)name=clean(fallback.Name);
+ const id=Number(gpu.vendorId);
+ const vendor=id===0x10de||/NVIDIA|GeForce/i.test(name)?'nvidia':id===0x1002||id===0x1022||/AMD|Radeon/i.test(name)?'amd':id===0x8086||/Intel/i.test(name)?'intel':'unknown';
+ return {name:name||'Not reported',vendor:name?vendor:'unknown'};
+}
 function featureLabel(status){
  const labels={
   enabled:'Hardware accelerated',enabled_on:'Hardware accelerated',enabled_force:'Hardware accelerated (forced)',
@@ -81,4 +95,4 @@ function renderingSummary(enabled,active,features){
  const accelerated=active!=='unknown'||statuses.some(s=>['enabled','enabled_on','enabled_force','enabled_readback'].includes(s));
  return accelerated?(mixed?'Hardware acceleration active · mixed GPU/CPU rendering':'Hardware acceleration active'):'Hardware acceleration enabled · active renderer not confirmed';
 }
-module.exports={featureLabel,renderingSummary,modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection};
+module.exports={gpuIdentity,featureLabel,renderingSummary,modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection};

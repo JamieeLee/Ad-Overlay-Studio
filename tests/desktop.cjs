@@ -71,7 +71,7 @@ console.log('Native window close requires confirmation, explicit update remains 
 const {normalizeFamilies}=require('../desktop/font-catalog.cjs');
 assert.deepEqual(normalizeFamilies([' Arial ','arial','Coiny','',null,'Bad\nName']),['Arial','Coiny']);
 
-const {normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,featureLabel,renderingSummary}=require('../desktop/graphics.cjs');
+const {normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection,gpuIdentity,featureLabel,renderingSummary}=require('../desktop/graphics.cjs');
 assert.equal(normalizePreferences({hardwareAcceleration:false}).graphicsBackend,'software');
 assert.equal(normalizePreferences({graphicsBackend:'vulkan',hardwareAcceleration:false}).hardwareAcceleration,true);
 assert.equal(normalizeBackend('bogus'), 'auto');
@@ -108,6 +108,10 @@ assert.equal(activeBackend('ANGLE (Google, Vulkan SwiftShader)'),'software');
 assert.equal(activeBackend('ANGLE (NVIDIA, Vulkan 1.3)'),'vulkan');
 assert.equal(activeBackend('ANGLE (NVIDIA, D3D11on12)'),'d3d11on12');
 assert.equal(activeBackend('NVIDIA GeForce'),'unknown');
+assert.deepEqual(gpuIdentity({vendorId:0x10de},'ANGLE (NVIDIA, Vulkan 1.4.357 (NVIDIA NVIDIA GeForce RTX 4070 SUPER (0x00002783)), NVIDIA-621.47.0.0)'),{name:'NVIDIA GeForce RTX 4070 SUPER',vendor:'nvidia'});
+assert.deepEqual(gpuIdentity({deviceString:'AMD Radeon RX 9070 XT',vendorId:0x1002}),{name:'AMD Radeon RX 9070 XT',vendor:'amd'});
+assert.deepEqual(gpuIdentity({deviceString:'Intel Arc B580',vendorId:0x8086}),{name:'Intel Arc B580',vendor:'intel'});
+assert.deepEqual(gpuIdentity(),{name:'Not reported',vendor:'unknown'});
 assert.equal(featureLabel('disabled_software'),'Software fallback · CPU');
 assert.equal(featureLabel('enabled_readback'),'Hardware accelerated · CPU readback');
 assert.equal(featureLabel('unavailable_off'),'Unavailable / off');
