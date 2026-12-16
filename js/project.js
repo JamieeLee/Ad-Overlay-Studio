@@ -48,7 +48,7 @@ function applyDesign(c){
  selectLook("");loadPlacement(c);el("channelDisplay").value=typeof c.channelDisplay==="string"?c.channelDisplay.slice(0,25):"";loadCSS(c);loadEffects(c.fx);
 }
 async function readSource(file,handle=null){
- if(file.size>200000)throw Error("Source is too large");
+ if(file.size>MAX_MARQUEE_BYTES)throw Error("Source is too large");
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{

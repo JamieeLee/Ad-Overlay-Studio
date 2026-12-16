@@ -1,3 +1,5 @@
+// Allow embedded redistributable fonts while retaining a finite import limit.
+const MAX_MARQUEE_BYTES=2*1024*1024;
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 function config(){

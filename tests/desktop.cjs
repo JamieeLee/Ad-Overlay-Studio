@@ -13,6 +13,12 @@ const {FileStore,isMarquee,assertName}=require('../desktop/file-store.cjs');
   const src='const ticket='+JSON.stringify({id:'11111111-1111-1111-1111-111111111111',client:'dummy',device:'',channel:'demo'})+';\nconst CONFIG='+JSON.stringify({message:'ADS IN PROGRESS',seconds:50})+';';
   assert(isMarquee(src));assert(!isMarquee('<html>unrelated</html>'));
   const f=await store.child(folder.id,'Custom Marquee.html',true);await store.write(f.id,src);assert.equal((await store.read(f.id)).text,src);assert.deepEqual(store.relative(folder.id,f.id),['Custom Marquee.html']);
+  // A font-bearing overlay must round-trip, while oversized and unrelated files remain blocked.
+  const fontSource=src+'\n<!--'+ 'x'.repeat(300000) +'-->';
+  assert(isMarquee(fontSource));await store.write(f.id,fontSource);assert.equal((await store.read(f.id)).text,fontSource);
+  const oversized=src+'\n<!--'+ 'x'.repeat(2*1024*1024) +'-->';
+  assert(!isMarquee(oversized));await assert.rejects(store.write(f.id,oversized));
+  await store.write(f.id,src);
   await assert.rejects(store.write(f.id,'unrelated'));await assert.rejects(store.read('unknown'));
   await fs.writeFile(path.join(tmp,'unrelated.html'),'keep me');const unrelated=await store.child(folder.id,'unrelated.html');await assert.rejects(store.write(unrelated.id,src));assert.equal(await fs.readFile(path.join(tmp,'unrelated.html'),'utf8'),'keep me');
   const reopened=new FileStore(path.join(tmp,'state'));await reopened.init();assert.equal((await reopened.read(f.id)).text,src);assert.equal((await reopened.list(folder.id)).length,2);
