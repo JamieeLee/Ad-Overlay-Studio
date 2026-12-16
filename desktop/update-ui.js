@@ -28,7 +28,7 @@
   action.disabled=busy||s.kind==='installing';
   action.textContent=s.kind==='ready'?'Close & update':s.kind==='installing'?'Installing…':'Download update';
   check.disabled=busy||setupBusy||['checking','downloading','installing'].includes(s.kind);
-  check.hidden=['downloading','installing'].includes(s.kind);
+  check.hidden=['downloading','ready','installing'].includes(s.kind);
   progress.hidden=!['downloading','ready','installing'].includes(s.kind);
   if(s.kind==='installing'||s.kind==='downloading'&&!Number.isFinite(s.percent))progress.removeAttribute('value');
   else progress.value=s.kind==='downloading'?amount:100;

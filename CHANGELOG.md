@@ -41,6 +41,7 @@ Features, improvements and fixes by version, newest first.
 - Unify Release, PTR and advanced Nightly under one Windows application identity with selectable channels, explicit rollback warnings and optional GitHub CLI setup.
 - Require a linked marquee for OBS testing, preserve the original test target when stopping, and validate release installer names and update manifest versions against the selected channel.
 - Require successful final update validation before closing Studio, discard withdrawn staged releases, and guard channel changes during installation or restart.
+- Hide the manual Check for updates button once an installer is ready, while retaining automatic update checks and final validation.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
 - Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.
