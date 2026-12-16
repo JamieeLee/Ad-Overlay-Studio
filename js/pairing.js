@@ -11,6 +11,7 @@ function rememberPairing(ticket,name){
  try{localStorage.setItem(PAIRING_SUMMARY,JSON.stringify({channel:ticket.channelDisplay||ticket.channel||"",name,unpaired:ticket.unpaired===true}))}catch{}
 }
 function updatePairingUI(){
+ window.studioUX?.approval();
  const old=rememberedPairing(), known=imported?imported.unpaired!==true:!!(old&&!old.unpaired);
  el("twitchOptional").textContent=imported?.unpaired?"Marquee saved · Twitch not connected. OBS tests work now.":"Twitch is optional for design, saving and OBS tests; connect it for automatic ad detection.";
  el("pairingSaved").hidden=!known;

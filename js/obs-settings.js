@@ -1,5 +1,8 @@
 const OBS_PREF="jamie.overlay.obs.connection.v1",OBS_SESSION="jamie.overlay.obs.session.v1";
+let obsConnectionRevision=0;
 function resetOBSConnection(){
+ obsConnectionRevision++;
+ window.studioUX?.scheduleOBSCheck();
  el("obsConnectState").textContent="Settings changed. Check connection.";
  el("obsTestConnection").textContent="OBS connection not checked.";
 }

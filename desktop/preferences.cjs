@@ -8,7 +8,7 @@ function normalizePreferences(raw={}){
  const b=r.bounds;
  const bounds=b&&['x','y','width','height'].every(k=>Number.isInteger(b[k]))&&b.width>=770&&b.height>=620&&b.width<=10000&&b.height<=10000?{x:b.x,y:b.y,width:b.width,height:b.height}:null;
  const graphicsBackend=normalizeBackend(r.graphicsBackend,r.hardwareAcceleration);
- return {scale:scales.includes(r.scale)?r.scale:1,rememberWindow:r.rememberWindow!==false,hardwareAcceleration:graphicsBackend!=='software',graphicsBackend,bounds,maximized:r.maximized===true};
+ return {scale:scales.includes(r.scale)?r.scale:1,rememberWindow:r.rememberWindow!==false,showFullscreenClock:r.showFullscreenClock!==false,hardwareAcceleration:graphicsBackend!=='software',graphicsBackend,bounds,maximized:r.maximized===true};
 }
 function restoreBounds(pref,displays){
  if(!pref.rememberWindow||!pref.bounds)return {};

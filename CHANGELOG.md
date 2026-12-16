@@ -24,7 +24,13 @@ Features, improvements and fixes by version, newest first.
 
 ### Changed
 - Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.
-- Move update controls into Preferences with a compact update indicator.
+- Combine Preferences and Updates with a subtle update-available glow and direct navigation to the Updates tab.
+- Add an optional fullscreen clock in the status bar, using local time and date.
+- Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
+- Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.
+- Show explicit Twitch pairing/authorization states rather than an empty Approval page; do not infer verified authorization from saved pairing data.
+- Compact material swatches, center labels, hide unnecessary pagination, and simplify canvas and OBS test toolbars with themed hover tips.
+- Trim the branded update progress window to its essential controls, hiding wizard navigation during updates.
 - Show branded native Windows installation progress in Studio’s dark, mint-accented palette and automatically relaunch Studio after in-app updates without the installation wizard.
 - Group common inspector controls into a responsive overview, use spare dock space for named material swatches, and unify readable button states.
 - Replace the page-style desktop editor with a docked canvas, compact inspector, material swatches and project status bar.

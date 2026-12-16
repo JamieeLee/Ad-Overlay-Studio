@@ -98,12 +98,15 @@ function selectSetupPage(name){
   const theme=el("themeTransfer"),shelf=materials.dataset.shelf==="true";
   // Measure real rows including the tallest named swatch. No page scroll.
   const top=gallery.getBoundingClientRect().top-materials.getBoundingClientRect().top;
-  const reserved=pager.offsetHeight+(shelf?0:theme.offsetHeight)+14;
+  pager.hidden=false;
+  const reserved=pager.offsetHeight+(shelf?0:theme.offsetHeight)+10;
   const columns=Math.max(1,getComputedStyle(gallery).gridTemplateColumns.split(" ").length);
   for(const tile of tiles)tile.hidden=false;
-  const row=Math.max(27,...tiles.map(t=>t.offsetHeight))+4;
+  const row=Math.max(22,...tiles.map(t=>t.offsetHeight))+3;
   materialCapacity=Math.max(1,Math.min(tiles.length,Math.floor((materials.clientHeight-top-reserved)/row)*columns));
-  const pages=Math.ceil(tiles.length/materialCapacity);
+  const allFit=Math.floor((materials.clientHeight-top-reserved+pager.offsetHeight)/row)*columns>=tiles.length;
+  if(allFit)materialCapacity=tiles.length;
+  const pages=Math.ceil(tiles.length/materialCapacity);pager.hidden=pages<=1;
   materialPage=clamp(materialPage,0,Math.max(0,pages-1));
   const start=materialPage*materialCapacity,end=Math.min(start+materialCapacity,tiles.length);
   tiles.forEach((t,i)=>t.hidden=i<start||i>=end);
@@ -158,7 +161,7 @@ function selectSetupPage(name){
  };
  native.onRestartCancelled(()=>{restartBusy=false;paintPrefs();el("graphicsRestartNote").textContent="Restart cancelled. Your graphics preference will apply on the next launch."});
  function paintPrefs(){
-  el("interfaceScale").value=String(prefs.scale);el("rememberWindow").checked=prefs.rememberWindow;
+  el("interfaceScale").value=String(prefs.scale);el("rememberWindow").checked=prefs.rememberWindow;el("showFullscreenClock").checked=prefs.showFullscreenClock!==false;window.studioUX?.clock();
   el("graphicsBackend").value=prefs.graphicsBackend||"auto";
   for(const option of el("graphicsBackend").options)if(["d3d11","d3d11on12"].includes(option.value))option.disabled=!!prefs.platform&&prefs.platform!=="win32";
   el("graphicsBackendHint").textContent=backendHints[prefs.graphicsBackend]||backendHints.auto;
@@ -168,17 +171,18 @@ function selectSetupPage(name){
  }
  async function savePrefs(value){
   if(prefBusy)return;prefBusy=true;
-  el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
+  el("showFullscreenClock").disabled=el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
   try{prefs=await native.setPreferences(value);paintPrefs();el("preferencesStatus").textContent="Preferences saved.";requestAnimationFrame(layoutCanvas)}
   catch{paintPrefs();el("preferencesStatus").textContent="Could not save preferences."}
-  finally{prefBusy=false;el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false;el("restartStudio").disabled=!prefs.restartRequired||restartBusy}
+  finally{prefBusy=false;el("showFullscreenClock").disabled=el("graphicsBackend").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false;el("restartStudio").disabled=!prefs.restartRequired||restartBusy}
  }
  function openPrefs(name="Interface"){prefTab(name);if(!el("preferencesDialog").open)el("preferencesDialog").showModal();native.preferences().then(value=>{prefs=value;paintPrefs()}).catch(()=>{})}
  for(const k of ["Interface","Performance","Updates","About"])el("pref"+k).onclick=()=>prefTab(k);
- el("openPreferences").onclick=()=>openPrefs();el("updateShortcut").onclick=()=>openPrefs("Updates");el("closePreferences").onclick=()=>el("preferencesDialog").close();
+ el("openPreferences").onclick=()=>openPrefs(["available","downloading","ready","error"].includes(el("openPreferences").dataset.state)?"Updates":"Interface");el("closePreferences").onclick=()=>el("preferencesDialog").close();
  el("interfaceScale").onchange=()=>savePrefs({...prefs,scale:Number(el("interfaceScale").value)});
  el("rememberWindow").onchange=()=>savePrefs({...prefs,rememberWindow:el("rememberWindow").checked});
- el("resetPreferences").onclick=()=>savePrefs({...prefs,scale:1,rememberWindow:true});
+ el("resetPreferences").onclick=()=>savePrefs({...prefs,scale:1,rememberWindow:true,showFullscreenClock:true});
+ el("showFullscreenClock").onchange=()=>savePrefs({...prefs,showFullscreenClock:el("showFullscreenClock").checked});
  el("graphicsBackend").onchange=()=>savePrefs({...prefs,graphicsBackend:el("graphicsBackend").value});
  el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("overview");paintDock();setZoom("canvas-fit");persist()};
  for(const k of ["Twitch","Files","OBS","Approval"])el("setup"+k).onclick=()=>selectSetupPage(k);
@@ -192,7 +196,7 @@ function selectSetupPage(name){
    case "connect":switchWorkspace("connect");selectSetupPage("OBS");break;
    case "properties":case "materials":switchWorkspace("design");showDock(cmd);break;
    case "toggle-dock":collapsed=!collapsed;paintDock();persist();break;
-   case "preferences":openPrefs();break;
+   case "preferences":el("openPreferences").click();break;
    case "updates":openPrefs("Updates");el("desktopUpdateCheck").click();break;
    case "notes":el("studioVersionLink").click();break;
    case "guide":el("studioGuide").click();break;

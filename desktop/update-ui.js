@@ -5,15 +5,16 @@
  const channel=el('desktopChannel');
  let savedChannel='release',current={kind:'idle'},busy=false;
  native.version().then(v=>{
-  const nightly=/-nightly\./.test(v);el('desktopVersion').textContent=nightly?'Desktop Nightly':v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v;
+  const nightly=/-nightly\./.test(v);el('desktopVersion').textContent=nightly?'Desktop Nightly · '+v:v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v;
   if(nightly){channel.hidden=true;el('desktopReleaseNotes').hidden=true;}
  }).catch(()=>{});
  function paint(s){
   current=s;
   panel.dataset.state=s.kind;
-  const shortcut=el("updateShortcut");
-  shortcut.hidden=false;shortcut.dataset.state=s.kind;
-  shortcut.textContent=s.kind==="available"?"Update available":s.kind==="downloading"?"Updating…":s.kind==="ready"?"Install update":s.kind==="error"?"Update issue":"Updates";
+  const shortcut=el("openPreferences"),tab=el("prefUpdates");
+  shortcut.dataset.state=tab.dataset.state=s.kind;
+  shortcut.dataset.tip=s.kind==="available"?"Preferences|An update is available.":s.kind==="ready"?"Preferences|Update downloaded and ready to install.":s.kind==="downloading"?"Preferences|Downloading update.":"Preferences|Application settings.";
+  tab.textContent=["available","ready","downloading"].includes(s.kind)?"Updates •":"Updates";
   if(s.channel){savedChannel=s.channel;channel.value=s.channel;}
   const blocked=['checking','downloading','ready','installing'].includes(s.kind);
   channel.disabled=busy||blocked;

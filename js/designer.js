@@ -142,7 +142,7 @@ for(const name of names){
  const [title,textColor,fx]=looks[name];
  const b=document.createElement("button");b.id="look-"+name;b.className="tile";b.title=title;b.setAttribute("aria-label",title);b.onclick=()=>preset(name);
  const chip=document.createElement("span");chip.style.background="linear-gradient(115deg,"+textColor+","+(fx.mid||fx.light||fx.outline||"#a3aab8")+","+(fx.end||fx.side||fx.shadow||"#555b6a")+")";
- b.append(chip,document.createTextNode(title));el("gallery").append(b);
+ const label=document.createElement("span");label.className="materialName";label.textContent=title;b.append(chip,label);el("gallery").append(b);
 }
 document.addEventListener("input",e=>{
  if(e.target.closest?.("[data-ui-only]"))return;

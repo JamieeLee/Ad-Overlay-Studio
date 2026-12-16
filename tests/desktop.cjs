@@ -44,6 +44,8 @@ press(key('-'));press(key('+'));press(key('0'));press(key('a'));
 assert.deepEqual(commands,['canvas-out','canvas-in','canvas-fit']);assert.equal(prevented,3);
 const {normalizePreferences,restoreBounds}=require('../desktop/preferences.cjs');
 assert.equal(normalizePreferences({scale:99}).scale,1);
+assert.equal(normalizePreferences().showFullscreenClock,true);
+assert.equal(normalizePreferences({showFullscreenClock:false}).showFullscreenClock,false);
 assert.equal(normalizePreferences().hardwareAcceleration,true);
 assert.equal(normalizePreferences({hardwareAcceleration:false}).hardwareAcceleration,false);
 assert.equal(normalizePreferences({hardwareAcceleration:'false'}).hardwareAcceleration,true);

@@ -2,6 +2,7 @@ async function digest64(text){
  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
  return btoa(String.fromCharCode(...new Uint8Array(buf)));
 }
+let obsConnectionChecking=false;
 let activeOBSTest=null,liveTimer,liveHeartbeat,obsQueue=Promise.resolve(),obsGeneration=0,lastLiveDesign="";
 let testIndicator=null,testIndicatorClock,stopFlashTimer;
 const testButtons=["10","60","full","showcase","endless"];
@@ -12,7 +13,7 @@ function clearTestIndicator(){
 function paintTestIndicator(){
  if(!testIndicator)return;
  const t=testIndicator,left=t.endless?Infinity:Math.max(0,Math.ceil((t.endsAt-Date.now())/1000));
- if(!left){clearTestIndicator();el("obsState").textContent="Test duration complete.";return}
+ if(!left){if(activeOBSTest&&!activeOBSTest.endless)clearOBSTest();else clearTestIndicator();el("obsState").textContent="Test duration complete.";return}
  for(const id of testButtons)el("obsTest-"+id).setAttribute("aria-pressed",String(id===t.id));
  el("obsState").textContent=t.label+" · "+(t.endless?"Endless — running until Stop":left+"s remaining")+(t.showcase?"":" · "+(el("liveOBSTest").checked?"Live design updates enabled.":"Live design updates paused."));
 }
@@ -63,8 +64,15 @@ async function updateLiveOBS(force=false){
 async function sendOBS(seconds,fullPass=false){
  // Connection checks should not cancel an already-running test.
  if(seconds===null){
-  try{await enqueueOBS(()=>withOBSRequests(async()=>{}));el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";el("obsConnectState").textContent="OBS connection authenticated."}
-  catch(e){el("obsTestConnection").textContent="OBS connection not confirmed.";el("obsConnectState").textContent=e.message}
+  if(obsConnectionChecking)return;
+  obsConnectionChecking=true;
+  const revision=obsConnectionRevision;
+  try{
+   await enqueueOBS(async()=>{if(revision!==obsConnectionRevision)return;await withOBSRequests(async()=>{})});
+   if(revision===obsConnectionRevision){el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";el("obsConnectState").textContent="OBS connection authenticated."}
+  }
+  catch(e){if(revision===obsConnectionRevision){el("obsTestConnection").textContent="OBS connection not confirmed.";el("obsConnectState").textContent=e.message}}
+  finally{obsConnectionChecking=false}
   return;
  }
  const generation=++obsGeneration;clearOBSTest();

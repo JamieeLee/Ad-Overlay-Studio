@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('studioDesktop',Object.freeze({
  version:()=>call('version'),
  fontFamilies:()=>call('font-families'),
  preferences:()=>call('preferences-get'),
+ fullscreen:()=>call('fullscreen'),
+ onFullscreen:fn=>{const h=(_e,v)=>fn(v);ipcRenderer.on('studio:fullscreen',h);return ()=>ipcRenderer.removeListener('studio:fullscreen',h)},
  setPreferences:value=>call('preferences-set',value),
  graphicsInfo:()=>call('graphics-info'),
  restart:()=>call('restart'),

@@ -51,6 +51,55 @@
       System::Call 'uxtheme::SetWindowTheme(p r0, w " ", w " ")'
       SendMessage $0 0x409 0 0x00D4EBA1
       SendMessage $0 0x2001 0 0x00434334
+
+      ; Keep real error dialogs available, but remove wizard controls from
+      ; the normal update progress page. Fit the window to the bar at its
+      ; current DPI, rather than assuming fixed pixel dimensions.
+      Push $2
+      Push $3
+      Push $4
+      Push $5
+      Push $6
+      Push $7
+      System::Call '*(i,i,i,i) p.r2'
+      System::Call 'user32::GetWindowRect(p r0,p r2)'
+      System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
+      System::Free $2
+      Push $6
+      System::Call '*(i,i,i,i) p.r2'
+      System::Call 'user32::GetWindowRect(p $HWNDPARENT,p r2)'
+      System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
+      System::Free $2
+      Pop $7
+      ; Existing window width and progress-bottom relative to window top.
+      IntOp $5 $5 - $3
+      IntOp $7 $7 - $4
+      ; Preserve bottom padding proportional to the original window height.
+      IntOp $6 $6 - $4
+      IntOp $6 $6 / 15
+      IntOp $7 $7 + $6
+      GetDlgItem $0 $HWNDPARENT 1
+      ShowWindow $0 0
+      GetDlgItem $0 $HWNDPARENT 2
+      ShowWindow $0 0
+      GetDlgItem $0 $HWNDPARENT 3
+      ShowWindow $0 0
+      GetDlgItem $0 $HWNDPARENT 1256
+      ShowWindow $0 0
+      GetDlgItem $0 $HWNDPARENT 1028
+      ShowWindow $0 0
+      GetDlgItem $0 $HWNDPARENT 1035
+      ShowWindow $0 0
+      System::Call 'user32::GetSystemMenu(p $HWNDPARENT, i 0) p.r0'
+      System::Call 'user32::EnableMenuItem(p r0, i 0xF060, i 1)'
+      System::Call 'user32::DrawMenuBar(p $HWNDPARENT)'
+      System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i r5,i r7,i 0x16)'
+      Pop $7
+      Pop $6
+      Pop $5
+      Pop $4
+      Pop $3
+      Pop $2
       Pop $1
       Pop $0
     ${endIf}

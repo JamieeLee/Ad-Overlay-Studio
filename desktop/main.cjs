@@ -36,7 +36,7 @@ if(ownsInstance){
  }else if(startupBackend==='auto'||startupBackend==='software')guard.clear();
  applyBackend(app,startupBackend);
 }
-const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,hardwareAcceleration:studioPrefs.hardwareAcceleration,graphicsBackend:studioPrefs.graphicsBackend,activeRequest:startupBackend,recoveryMessage,platform:process.platform,restartRequired:studioPrefs.graphicsBackend!==startupBackend});
+const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,showFullscreenClock:studioPrefs.showFullscreenClock,hardwareAcceleration:studioPrefs.hardwareAcceleration,graphicsBackend:studioPrefs.graphicsBackend,activeRequest:startupBackend,recoveryMessage,platform:process.platform,restartRequired:studioPrefs.graphicsBackend!==startupBackend});
 let restarting=false;
 const persistPrefs=()=>savePreferences(app.getPath('userData'),studioPrefs);
 const {installedFonts}=require('./font-catalog.cjs');
@@ -68,8 +68,9 @@ function register(){
  handler('version',()=>app.getVersion());
  handler('font-families',installedFonts);
  handler('preferences-get',publicPrefs);
+ handler('fullscreen',()=>!!win?.isFullScreen());
  handler('preferences-set',value=>{
-  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow,graphicsBackend:modes.includes(value?.graphicsBackend)?supportedBackend(value.graphicsBackend,process.platform):studioPrefs.graphicsBackend});
+  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow,showFullscreenClock:typeof value?.showFullscreenClock==='boolean'?value.showFullscreenClock:studioPrefs.showFullscreenClock,graphicsBackend:modes.includes(value?.graphicsBackend)?supportedBackend(value.graphicsBackend,process.platform):studioPrefs.graphicsBackend});
   if(!next.rememberWindow){next.bounds=null;next.maximized=false}
   const previous=studioPrefs;studioPrefs=next;
   try{persistPrefs()}catch(e){studioPrefs=previous;throw e}
@@ -161,6 +162,7 @@ function createWindow(){
  const send=command=>{if(win&&!win.isDestroyed())win.webContents.send('studio:command',command)};
  Menu.setApplicationMenu(Menu.buildFromTemplate(buildStudioMenu(send,()=>win?.close())));
  installZoom(win.webContents,send);
+ for(const event of ['enter-full-screen','leave-full-screen'])win.on(event,()=>{if(!win.isDestroyed())win.webContents.send('studio:fullscreen',win.isFullScreen())});
  win.webContents.setZoomFactor(studioPrefs.scale);
  win.webContents.on('did-finish-load',()=>{
   if(win&&!win.isDestroyed())win.webContents.setZoomFactor(studioPrefs.scale);
