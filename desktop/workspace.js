@@ -5,32 +5,59 @@ function selectSetupPage(name){
   el("setup"+key).setAttribute("aria-pressed",String(key===name));
  }
 }
+// Adaptive Fit uses the entire available surface at a uniform scale.
+// Exact mode preserves the OBS artboard's native aspect ratio.
+function canvasGeometry(width,height,zoom=0,exact=false){
+ const fit=exact?Math.min(width/1920,height/1080):width/1920;
+ const scale=zoom||fit,logicalHeight=exact?1080:height/fit;
+ return {fit,scale,w:1920*scale,h:logicalHeight*scale};
+}
+function canvasZoomPercent(value){return Math.max(5,Math.min(400,Math.round(value)))}
 (()=>{
  const native=window.studioDesktop;if(!native?.preferences)return;
  const root=document.documentElement,edit=el("edit"),well=el("canvasWell"),stage=el("stage");
  const key="jamie.overlay.layout.v2";let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
  let dockWidth=Math.max(275,Math.min(560,Number(saved.width)||350)),dock=saved.dock==="materials"?"materials":"properties",collapsed=saved.collapsed===true;
- let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true,graphicsBackend:'auto',restartRequired:false},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
+ let zoom=0,exactCanvas=false,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true,graphicsBackend:'auto',restartRequired:false},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({width:dockWidth,dock,collapsed,page:el("propertyPage").value}))}catch{}};
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
  function layoutCanvas(){
   if(edit.hidden||!well.clientWidth||!well.clientHeight)return;
-  const fit=Math.min(well.clientWidth/1920,well.clientHeight/1080);
-  const scale=zoom||fit,w=1920*scale,h=1080*scale;
+  const {scale,w,h}=canvasGeometry(well.clientWidth,well.clientHeight,zoom,exactCanvas);
   panX=clamp(panX,-Math.max(0,(w-well.clientWidth)/2),Math.max(0,(w-well.clientWidth)/2));
   panY=clamp(panY,-Math.max(0,(h-well.clientHeight)/2),Math.max(0,(h-well.clientHeight)/2));
   Object.assign(stage.style,{width:w+"px",height:h+"px",left:"calc(50% + "+panX+"px)",top:"calc(50% + "+panY+"px)"});
   well.dataset.pannable=String(w>well.clientWidth+.5||h>well.clientHeight+.5);
-  el("canvasZoomReadout").textContent=(zoom?"":"Fit · ")+Math.round(scale*100)+"%";
+  const percent=Math.round(scale*100);
+  el("canvasActual").textContent=percent+"%";
+  el("canvasZoomReadout").textContent=zoom?(exactCanvas?"16:9":""):(exactCanvas?"Fit 16:9":"Fit");
+  el("canvasZoomSlider").value=String(canvasZoomPercent(percent));
+  if(document.activeElement!==el("canvasZoomValue"))el("canvasZoomValue").value=String(percent);
  }
  function setZoom(cmd){
   if(activeWorkspace!=="design")switchWorkspace("design");
-  const fit=Math.min(well.clientWidth/1920,well.clientHeight/1080)||.4;
-  if(cmd==="canvas-fit"){zoom=0;panX=panY=0}
-  else if(cmd==="canvas-actual"){zoom=1;panX=panY=0}
-  else zoom=clamp((zoom||fit)*(cmd==="canvas-in"?1.2:1/1.2),.05,4);
+  const fit=canvasGeometry(well.clientWidth||768,well.clientHeight||432,0,exactCanvas).fit;
+  if(cmd==="canvas-fit"||cmd==="canvas-fit-exact"){zoom=0;exactCanvas=cmd==="canvas-fit-exact";panX=panY=0}
+  else if(cmd==="canvas-actual"){zoom=1;exactCanvas=true;panX=panY=0}
+  else if(cmd==="canvas-in"||cmd==="canvas-out")zoom=canvasZoomPercent((zoom||fit)*100+(cmd==="canvas-in"?5:-5))/100;
   layoutCanvas();
  }
+ function setZoomPercent(value){
+  if(!Number.isFinite(value))return;
+  zoom=canvasZoomPercent(value)/100;
+  layoutCanvas();
+ }
+ const zoomPanel=el("canvasZoomPanel"),zoomButton=el("canvasActual"),zoomValue=el("canvasZoomValue");
+ function closeZoom(focus=false){zoomPanel.hidden=true;zoomButton.setAttribute("aria-expanded","false");if(focus)zoomButton.focus()}
+ zoomButton.onclick=()=>{if(!zoomPanel.hidden){closeZoom();return}layoutCanvas();zoomPanel.hidden=false;zoomButton.setAttribute("aria-expanded","true")};
+ el("canvasZoomDone").onclick=()=>closeZoom(true);
+ el("canvasZoomSlider").oninput=()=>{setZoomPercent(Number(el("canvasZoomSlider").value));zoomValue.value=el("canvasZoomSlider").value};
+ zoomValue.onchange=()=>{if(zoomValue.value.trim())setZoomPercent(Number(zoomValue.value));zoomValue.value=String(Math.round((zoom||canvasGeometry(well.clientWidth,well.clientHeight,0,exactCanvas).fit)*100))};
+ zoomValue.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();zoomValue.onchange();closeZoom(true)}});
+ el("canvasFitExact").onclick=()=>{setZoom("canvas-fit-exact");closeZoom(true)};
+ el("canvasResetActual").onclick=()=>{setZoom("canvas-actual");closeZoom(true)};
+ document.addEventListener("pointerdown",e=>{if(!zoomPanel.hidden&&!zoomPanel.contains(e.target)&&!zoomButton.contains(e.target))closeZoom()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!zoomPanel.hidden){e.preventDefault();closeZoom(true)}});
  function showDock(name){
   dock=name;collapsed=false;paintDock();persist();
  }
@@ -127,7 +154,7 @@ function selectSetupPage(name){
  well.addEventListener("pointerdown",e=>{if(e.button!==0||well.dataset.pannable!=="true")return;drag={x:e.clientX,y:e.clientY,px:panX,py:panY};well.setPointerCapture(e.pointerId);e.preventDefault()});
  well.addEventListener("pointermove",e=>{if(drag){panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;layoutCanvas()}});
  for(const event of ["pointerup","pointercancel","lostpointercapture"])well.addEventListener(event,()=>{drag=null});
- for(const [id,cmd] of [["canvasFit","canvas-fit"],["canvasActual","canvas-actual"],["canvasZoomIn","canvas-in"],["canvasZoomOut","canvas-out"]])el(id).onclick=()=>setZoom(cmd);
+ for(const [id,cmd] of [["canvasFit","canvas-fit"],["canvasZoomIn","canvas-in"],["canvasZoomOut","canvas-out"]])el(id).onclick=()=>setZoom(cmd);
  function prefTab(name){for(const k of ["Interface","Performance","Updates","About"]){el("prefs"+k).hidden=k!==name;el("pref"+k).setAttribute("aria-pressed",String(k===name))}if(name==="Performance")refreshGraphics()}
  let graphicsBusy=false,restartBusy=false;
  const backendLabels={auto:"Automatic",d3d11:"Direct3D 11",d3d11on12:"Direct3D 11-on-12",vulkan:"Vulkan",software:"Software rendering",opengl:"OpenGL",metal:"Metal",unknown:"Not reported"};

@@ -88,7 +88,7 @@
    node.removeAttribute("title");
   }
  }
- const tips={canvasFit:"Fit canvas|Fit the entire 1920 × 1080 artboard. Ctrl+0",canvasActual:"Actual size|Show the artboard at 100%. Ctrl+1",canvasZoomOut:"Zoom out|Ctrl+−",canvasZoomIn:"Zoom in|Ctrl++","obsTest-10":"10-second OBS test|Real Twitch ads take priority.","obsTest-60":"60-second OBS test|Real Twitch ads take priority.","obsTest-full":"Full test|Run one complete configured pass.","obsTest-showcase":"Showcase|Preview the material library in OBS.","saveProject":"Save|Write changes to the linked marquee. Ctrl+S",discardProject:"Discard edits|Restore the last saved design.",finishProject:"Finish editing|Close Studio. OBS continues independently."};
+ const tips={canvasFit:"Fit canvas|Fill the preview area without stretching text. Ctrl+0",canvasActual:"Canvas zoom|Open slider, percentage entry and exact 16:9 or actual-size options.",canvasZoomOut:"Zoom out|Decrease by 5 percentage points. Ctrl+−",canvasZoomIn:"Zoom in|Increase by 5 percentage points. Ctrl++","obsTest-10":"10-second OBS test|Real Twitch ads take priority.","obsTest-60":"60-second OBS test|Real Twitch ads take priority.","obsTest-full":"Full test|Run one complete configured pass.","obsTest-showcase":"Showcase|Preview the material library in OBS.","saveProject":"Save|Write changes to the linked marquee. Ctrl+S",discardProject:"Discard edits|Restore the last saved design.",finishProject:"Finish editing|Close Studio. OBS continues independently."};
  for(const [id,value] of Object.entries(tips))el(id).dataset.tip=value;
  migrateTitles();obsStatus();approval();scheduleOBSCheck();obsPoll=setInterval(()=>{approval();void checkOBS()},15000);
  const approvalPoll=setInterval(approval,1000);
