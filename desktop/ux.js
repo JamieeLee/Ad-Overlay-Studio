@@ -52,7 +52,7 @@
   await sendOBS(null);obsStatus();
  }
  function scheduleOBSCheck(){clearTimeout(obsTimer);obsTimer=setTimeout(()=>void checkOBS(),900)}
- const observer=new MutationObserver(()=>{obsStatus();const detail=el("obsState").textContent||"Real Twitch ads take priority.";el("obsTestInfo").dataset.tip="OBS test status|"+detail;const error=/lost|failed|could not|not confirmed|error|configure|rejected|timed out/i.test(detail);el("obsTestInfo").dataset.attention=String(error);const brief=testIndicator?(testIndicator.endless?"Endless":Math.max(0,Math.ceil((testIndicator.endsAt-Date.now())/1000))+"s left"):error?"Test issue":detail.startsWith("Stop request")?"Stopped":"Idle";text("obsTestBrief",brief);});
+ const observer=new MutationObserver(()=>{obsStatus();const detail=el("obsState").textContent||"Real Twitch ads take priority.";el("obsTestInfo").dataset.tip="OBS test status|"+detail;const error=/lost|failed|could not|not confirmed|error|configure|rejected|timed out/i.test(detail);el("obsTestInfo").dataset.attention=String(error);const brief=testIndicator?(testIndicator.endless?"Endless":Math.max(0,Math.ceil((testIndicator.endsAt-Date.now())/1000))+"s left"):error?"Test issue":detail.startsWith("Stop request")?"Stopped":"Idle";text("obsTestBrief",brief==="Idle"?"":brief);el("obsTestInfo").hidden=brief==="Idle";});
  for(const id of ["obsTestConnection","obsState"])observer.observe(el(id),{childList:true,characterData:true,subtree:true});
  el("obsTestInfo").onclick=()=>{const detail=el("obsState").textContent;showTip(el("obsTestInfo"),"OBS test status|"+detail)};
  function hideTip(){clearTimeout(tipTimer);tipTimer=null;tipTarget=null;if(tip)tip.hidden=true}

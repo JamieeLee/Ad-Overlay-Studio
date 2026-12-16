@@ -345,3 +345,5 @@
 .studio-desktop #edit #gallery .tile>.materialName{display:block;width:auto;height:auto;max-width:none;border:0!important;box-shadow:none!important;background:none!important;border-radius:0;text-align:center;font-weight:600;color:inherit}
 .studio-desktop #edit #gallery .tile>span:first-child{width:15px;height:15px}
 .studio-desktop #setupSourcePage #manualOBSSetup{margin-top:12px}
+
+.studio-desktop #edit .studioTransport #obsTestInfo[hidden]{display:none!important}
