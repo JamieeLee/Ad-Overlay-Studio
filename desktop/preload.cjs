@@ -3,6 +3,8 @@ const {contextBridge,ipcRenderer}=require('electron');
 const call=(name,...args)=>ipcRenderer.invoke('studio:'+name,...args);
 contextBridge.exposeInMainWorld('studioDesktop',Object.freeze({
  version:()=>call('version'),
+ confirmExit:()=>call('confirm-exit'),
+ onCloseRequested:fn=>{const h=()=>fn();ipcRenderer.on('studio:close-requested',h);return ()=>ipcRenderer.removeListener('studio:close-requested',h)},
  pick:(kind,start,name)=>call('pick',kind,start,name),
  defaultFolder:()=>call('default-folder'),
  read:id=>call('read',id),

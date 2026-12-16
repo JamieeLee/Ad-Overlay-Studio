@@ -26,7 +26,7 @@
 <div id="releaseNotesContent"></div>
 <div class="actions releaseNotesActions"><a id="releaseNotesGitHub" class="action" href="https://github.com/JamieeLee/Twitch-Ad-Overlay/releases" target="_blank" rel="noopener noreferrer">View release on GitHub ↗</a><button class="alt" type="button" id="doneReleaseNotes">Done</button></div>
 </dialog>
-<dialog id="finishDialog"><h2>Finish editing?</h2><p id="finishNote">Save your changes or discard them.</p><button id="finishSave">Save & finish</button><button id="finishDiscard" class="alt">Discard & finish</button><button id="finishCancel" class="alt">Keep editing</button></dialog>
+<dialog id="finishDialog" aria-labelledby="finishTitle"><h2 id="finishTitle">Exit Ad Overlay Studio?</h2><p id="finishNote">Are you sure you want to exit?</p><div class="finishActions"><button type="button" id="finishSave" hidden>Save &amp; exit</button><button type="button" id="finishDiscard" class="alt" hidden>Discard &amp; exit</button><button type="button" id="finishExit" hidden>Exit Studio</button><button type="button" id="finishCancel" class="alt" autofocus>Keep editing</button></div></dialog>
 <div id="edit" data-panel="design" hidden>
 <div id="live">
 <div class="bar canvasHeader"><div class="panelHeading"><span class="panelKicker">CANVAS / LIVE PREVIEW</span><strong id="lookTitle"></strong></div><select style="max-width:55%" aria-label="Preview background" id="back"><option value="radial-gradient(ellipse at 40% 70%,#252446,#0a0c17)">Midnight</option><option value="#eeeeec">Daylight</option><option value="#5d7057">Forest</option><option value="#777">Neutral</option><option value="#000">Black</option></select></div>

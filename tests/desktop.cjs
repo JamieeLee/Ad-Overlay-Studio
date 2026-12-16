@@ -43,3 +43,14 @@ for(let i=0;i<20;i++)press(key('-'));assert.equal(zoom,.5);
 press(key('0'));assert.equal(zoom,1);
 const before=prevented;press(key('a'));assert.equal(prevented,before);
 console.log('Desktop zoom shortcuts, reset and limits passed.');
+
+const {installCloseGate}=require('../desktop/close-gate.cjs');
+let closeHook,closeRequests=0,closed=0,installing=false;
+const fakeWindow={webContents:{isDestroyed:()=>false,send:name=>{assert.equal(name,'studio:close-requested');closeRequests++}},on(name,fn){assert.equal(name,'close');closeHook=fn},close(){let prevented=false;closeHook({preventDefault(){prevented=true}});if(!prevented)closed++}};
+installCloseGate(fakeWindow,()=>installing);
+fakeWindow.close();assert.equal(closed,0);assert.equal(closeRequests,1);
+fakeWindow.close();assert.equal(closed,0);assert.equal(closeRequests,2);
+fakeWindow.confirmStudioExit();assert.equal(closed,1);
+fakeWindow.close();assert.equal(closed,1);assert.equal(closeRequests,3);
+installing=true;fakeWindow.close();assert.equal(closed,2);
+console.log('Native window close requires confirmation, explicit update remains supported.');
