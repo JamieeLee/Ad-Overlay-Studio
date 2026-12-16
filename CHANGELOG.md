@@ -28,6 +28,9 @@ Features, improvements and fixes by version, newest first.
 - Consolidate Add to OBS into Connect and show manual installation instructions by default.
 - Rebuild compact preview and OBS test strips; show connection information only in the bottom status bar with address and port in its hover tip.
 - Remove swatch decoration from material names and compact the palette further.
+- Align inspector labels, dropdowns and numeric fields; replace routine guidance with hover tips while keeping validation errors visible.
+- Keep a visible restore arrow at the right edge of the canvas toolbar when the inspector is collapsed.
+- Move OBS test guidance into the Live sync hover tip.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
 - Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.

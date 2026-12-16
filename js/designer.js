@@ -113,15 +113,15 @@ function toggleVar(key){
  if(input.value.includes(token))input.value=removeVar(input.value,key);
  else{
   const next=input.value.trimEnd()+(input.value.trim()?"  •  ":"")+token;
-  if(next.length>180){el("varsNote").textContent="Message is too long to add this extra (180 characters max).";return}
+  if(next.length>180){el("varsNote").dataset.state="error";el("varsNote").textContent="Message is too long to add this extra (180 characters max).";window.studioWorkspace?.scheduleReflow();return}
   input.value=next;
  }
- el("varsNote").textContent="Click to add or remove an extra.";sample();
+ el("varsNote").dataset.state="idle";el("varsNote").textContent="Click to add or remove an extra.";window.studioWorkspace?.scheduleReflow();sample();
 }
 function clearVars(){
  const input=el("message");
  for(const key of Object.keys(messageVars))input.value=removeVar(input.value,key);
- el("varsNote").textContent="Extras cleared. Your message is unchanged.";sample();
+ el("varsNote").dataset.state="idle";el("varsNote").textContent="Extras cleared. Your message is unchanged.";window.studioWorkspace?.scheduleReflow();sample();
 }
 function exportLook(){
  const data=JSON.stringify({version:1,style:config()},null,2);

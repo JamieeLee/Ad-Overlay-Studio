@@ -118,7 +118,7 @@ function selectSetupPage(name){
  el("themeTransfer").addEventListener("toggle",scheduleReflow);
  function setDockWidth(n){dockWidth=clamp(n,275,Math.max(275,Math.min(560,edit.clientWidth-220)));paintDock();persist()}
  el("showProperties").onclick=()=>showDock("properties");el("showMaterials").onclick=()=>showDock("materials");
- el("hideDock").onclick=()=>{collapsed=true;paintDock();persist()};el("restoreDock").onclick=()=>showDock(dock);
+ el("hideDock").onclick=()=>{collapsed=true;paintDock();persist();el("restoreDock").focus()};el("restoreDock").onclick=()=>{showDock(dock);el("hideDock").focus()};
  el("propertyPage").onchange=()=>selectPropertyPage(el("propertyPage").value);
  el("dockHandle").addEventListener("pointerdown",e=>{if(e.button!==0)return;split={x:e.clientX,width:dockWidth};e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault()});
  el("dockHandle").addEventListener("pointermove",e=>{if(split)setDockWidth(split.width+split.x-e.clientX)});
