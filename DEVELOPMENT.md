@@ -36,9 +36,9 @@ This builds the Windows installer locally without publishing a GitHub release. T
 
 | Channel | How to obtain a build |
 | --- | --- |
-| Stable | Download from [Releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/latest). |
-| Development (PTR) | Download an available PTR prerelease from [Releases](https://github.com/JamieeLee/Twitch-Ad-Overlay/releases). |
-| Nightly | Open [Actions](https://github.com/JamieeLee/Twitch-Ad-Overlay/actions), select Nightly artifact build, and download an artifact from a successful nightly run. Sign in to GitHub if required. |
+| Stable | Download from [Releases](https://github.com/JamieeLee/Ad-Overlay-Studio/releases/latest). |
+| Development (PTR) | Download an available PTR prerelease from [Releases](https://github.com/JamieeLee/Ad-Overlay-Studio/releases). |
+| Nightly | Open [Actions](https://github.com/JamieeLee/Ad-Overlay-Studio/actions), select Nightly artifact build, and download an artifact from a successful nightly run. Sign in to GitHub if required. |
 
 The nightly workflow runs on pushes to nightly. Dev/PTR packaging requires manual dispatch with approval on dev; a dev push does not publish a build. Stable packaging runs on a VERSION change on main or an explicit manual dispatch. Nightly artifacts expire after seven days.
 
