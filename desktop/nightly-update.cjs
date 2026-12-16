@@ -38,10 +38,12 @@ async function downloadNightly(run,command=gh){
   return {file,dir,run,sha256:manifest.sha256};
  }catch(e){await fs.rm(dir,{recursive:true,force:true});throw e}
 }
+// The native NSIS installation page supplies real progress after Studio exits.
+function installerArgs(installDir){return ['--updated','--force-run','/D='+installDir]}
 async function installNightly(download,installDir){
  if(!download||await sha256(download.file)!==download.sha256)throw Error('Nightly installer checksum mismatch.');
  // NSIS uses /D as its last argument. The installer is the separately named nightly application.
- const child=spawn(download.file,['/S','--updated','--force-run','/D='+installDir],{detached:true,stdio:'ignore',windowsHide:true});
+ const child=spawn(download.file,installerArgs(installDir),{detached:true,stdio:'ignore',windowsHide:true});
  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('spawn',resolve)});child.unref();
 }
-module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly};
+module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs};

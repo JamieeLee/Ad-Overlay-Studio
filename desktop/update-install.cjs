@@ -1,5 +1,5 @@
 'use strict';
-// Close the renderer and preview windows before starting the silent NSIS updater.
+// Close the renderer and preview windows before starting the visible NSIS updater.
 // A cancelled close must never launch the installer or bypass unsaved-edit protection.
 function closeForUpdate(windows,timeoutMs=15000){
  const open=windows.filter(w=>!w.isDestroyed());

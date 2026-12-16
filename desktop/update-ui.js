@@ -18,7 +18,7 @@
   const blocked=['checking','downloading','ready','installing'].includes(s.kind);
   channel.disabled=busy||blocked;
   const amount=Math.min(100,Math.max(0,Number(s.percent)||0));
-  message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?'Update downloaded · ready to install':s.kind==='installing'?'Closing Studio to install…':s.message||'';
+  message.textContent=s.kind==='downloading'?'Downloading update…':s.kind==='ready'?'Update downloaded · ready to install':s.kind==='installing'?'Closing Studio · continue in the Windows installer…':s.message||'';
   percent.hidden=s.kind!=='downloading'||!Number.isFinite(s.percent);
   percent.textContent=amount+'%';
   action.hidden=!['available','ready','installing'].includes(s.kind);

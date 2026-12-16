@@ -91,13 +91,13 @@ function register(){
   if(!ready||installing)throw Error('No downloaded update available.');
   installing=true;
   const version=status.version;
-  publish({kind:'installing',version,message:'Closing Studio and installing the update…'});
+  publish({kind:'installing',version,message:'Closing Studio. The Windows installer will show installation progress.'});
   // Let IPC acknowledge the click before destroying its renderer.
   setImmediate(async()=>{
    try{
     await closeForUpdate(BrowserWindow.getAllWindows());
     if(isNightly){await nightly.installNightly(nightlyDownload,path.dirname(process.execPath));app.quit()}
-    else autoUpdater.quitAndInstall(true,true);
+    else autoUpdater.quitAndInstall(false,true);
    }catch{
     installing=false;
     if(!win||win.isDestroyed())createWindow();
