@@ -162,3 +162,5 @@ Designed by [Jamie Linux](https://www.twitch.tv/jamielinux).
 [Report a problem](https://github.com/JamieeLee/Twitch-Ad-Overlay/issues) · [Support the project](https://streamlabs.com/JamieLinux/tip) · [Development and testing](DEVELOPMENT.md)
 
 MIT licensed.
+
+Independent software; not affiliated with, endorsed by, or sponsored by Twitch or OBS Studio.
