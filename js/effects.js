@@ -178,29 +178,55 @@ function frostPaint(a,b,d){
 }
 // Keep the underlying O readable; a bubble inside its counter pops briefly.
 // Restart only on animation completion, not on each countdown text update.
-function gumCycleSeconds(random=Math.random){return 7+random()*5}
-function gumBubble(line,text){
- const existing=line.querySelector?.('.gum-bubble'),index=text.search(/[Oo]/);
- if(index<0){existing?.remove();return}
- if(typeof getComputedStyle!=="function")return;
- const ctx=(moltenCanvas||=document.createElement("canvas")).getContext?.("2d");
- if(!ctx)return;
- const s=getComputedStyle(line),size=parseFloat(s.fontSize),tracking=parseFloat(s.letterSpacing)||0;
- ctx.font=s.fontStyle+" "+s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
- const glyph=ctx.measureText(text[index]),prefix=text.slice(0,index);
- const ascent=glyph.actualBoundingBoxAscent||size*.68,descent=glyph.actualBoundingBoxDescent||0;
- const fa=glyph.fontBoundingBoxAscent||size*.8,fd=glyph.fontBoundingBoxDescent||size*.2;
- const baseline=((parseFloat(s.lineHeight)||size*1.15)-fa-fd)/2+fa;
- const x=ctx.measureText(prefix).width+tracking*Array.from(prefix).length+glyph.width/2;
- const y=baseline+(descent-ascent)/2;
- const bubble=existing||document.createElement("i");
- const diameter=Math.min(glyph.width*1.15,(ascent+descent)*1.18);
- Object.assign(bubble.style,{left:x+"px",top:y+"px",width:diameter+"px",height:diameter+"px"});
- if(existing)return;
- bubble.className="gum-bubble";bubble.setAttribute("aria-hidden","true");
- const next=()=>{bubble.style.animation="none";void bubble.offsetWidth;bubble.style.animation="gumPop "+gumCycleSeconds()+"s linear 1 forwards"};
- bubble.addEventListener("animationend",e=>{if(e.target===bubble&&e.animationName==="gumPop"&&bubble.isConnected)next()});
- line.append(bubble);next();
+// One actual glyph per letter: no detached orb or duplicate O behind it.
+// CSS owns movement; no timers survive a disposed ticker or an inactive ad.
+function gumCycleSeconds(random=Math.random){return 18+random()*30}
+function gumLetterIndex(chars,random=Math.random,previous=-1){
+ const candidates=chars.map((c,i)=>/^[Oo]$/.test(c)?i:-1).filter(i=>i>=0);
+ if(candidates.length>1&&candidates.includes(previous))candidates.splice(candidates.indexOf(previous),1);
+ return candidates.length?candidates[Math.min(candidates.length-1,Math.floor(random()*candidates.length))]:-1;
+}
+function gumPose(i){
+ const tilt=[-6,3,6,-4,2,-5,5,-2][i%8],lift=[-.035,.024,-.015,.038,-.045,.012,.028,-.022][i%8];
+ return {tilt, lift, scale:[1.04,.96,1.02,.98,1.06,.97,1,.99][i%8],seconds:3.2+(i%5)*.38,delay:-((i*1.37)%4.1)};
+}
+function gumGlyphs(line,text){
+ if(typeof line.querySelector!=="function")return;
+ const chars=typeof Intl.Segmenter==="function"?Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(text),x=>x.segment):Array.from(text);
+ let wrapper=line.querySelector(".gum-letters");
+ if(!wrapper){
+  wrapper=document.createElement("span");wrapper.className="gum-letters";line.append(wrapper);
+  wrapper.popIndex=-1;
+  wrapper.schedulePop=()=>{
+   const glyphs=Array.from(wrapper.children),previous=wrapper.popIndex;
+   if(previous>=0&&glyphs[previous])glyphs[previous].firstChild.style.animation="";
+   const chosen=gumLetterIndex(glyphs.map(g=>g.firstChild.textContent),Math.random,previous);
+   wrapper.popIndex=chosen;
+   if(chosen<0)return;
+   const ink=glyphs[chosen].firstChild;
+   ink.style.animation="none";void ink.offsetWidth;
+   ink.style.animation="gumPop 2.4s ease-in-out "+gumCycleSeconds()+"s 1 both";
+  };
+  wrapper.addEventListener("animationend",e=>{
+   if(e.animationName==="gumPop"&&wrapper.isConnected&&e.target===wrapper.children[wrapper.popIndex]?.firstChild)wrapper.schedulePop();
+  });
+ }
+ // Preserve unchanged glyphs (including their animation state) when a countdown updates.
+ while(wrapper.children.length>chars.length)wrapper.lastElementChild.remove();
+ chars.forEach((char,i)=>{
+  let g=wrapper.children[i];
+  if(!g){
+   g=document.createElement("span");g.className="gum-glyph";
+   const p=gumPose(i);
+   g.style.setProperty("--gum-tilt",p.tilt+"deg");g.style.setProperty("--gum-lift",p.lift+"em");
+   g.style.setProperty("--gum-scale",String(p.scale));g.style.setProperty("--gum-bob-time",p.seconds+"s");g.style.setProperty("--gum-bob-delay",p.delay+"s");
+   const ink=document.createElement("span");ink.className="gum-ink";g.append(ink);wrapper.append(g);
+  }
+  const ink=g.firstChild;
+  if(ink.textContent!==char){ink.textContent=char;ink.dataset.glyph=char;g.className=/^\s+$/u.test(char)?"gum-glyph gum-space":"gum-glyph"}
+ });
+ line.firstChild.nodeValue="";line.dataset.gumReady="yes";
+ if(wrapper.popIndex<0||! /^[Oo]$/.test(chars[wrapper.popIndex]||""))wrapper.schedulePop();
 }
 // Attach a few short liquid drops to measured glyph bottoms, not to spaces or arbitrary positions.
 let moltenCanvas;
@@ -275,7 +301,7 @@ function ink(line,c,total,left,channel){
  line.firstChild.nodeValue=text;
  line.dataset.ink=text;
  if(previous!==text&&(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes"))moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
- if(previous!==text&&line.dataset.gumBubble==="yes")gumBubble(line,text);
+ if(line.dataset.gumBubble==="yes")gumGlyphs(line,text);
  if(previous!==text&&line.dataset.neonLetters==="yes")neonGlyphs(line,text);
 }
 function setType(line,c,total=90,channel="channel",small=false){
@@ -317,6 +343,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  line.style.setProperty("--neon-core",a);
  line.style.setProperty("--gum-face",a);
  line.style.setProperty("--gum-rim",f.outline);
+ line.style.setProperty("--gum-stroke",f.stroke+"px");
  line.style.setProperty("--lava-hot",a);
  line.style.setProperty("--lava-mid",b);
  line.style.setProperty("--lava-deep",d);
@@ -325,6 +352,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  line.dataset.gumBubble=f.fill==="candy"&&!small?"yes":"no";
  line.dataset.neonLetters=f.fill==="tube"?"yes":"no";
  line.dataset.neonReady="no";
+ line.dataset.gumReady="no";
  line.replaceChildren(document.createTextNode(""));
  delete line.dataset.ink;
  ink(line,c,total,total,channel);
@@ -454,7 +482,7 @@ function createTickerGroup(surface,primary,c,channel,full,elapsed=0,endless=fals
    if(disposed||!faces.length)return;
    for(const {line} of items){
     const text=line.dataset.ink||"";
-    if(line.dataset.gumBubble==="yes")gumBubble(line,text);
+    if(line.dataset.gumBubble==="yes")gumGlyphs(line,text);
     if(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes")moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
     if(line.dataset.neonLetters==="yes")neonGlyphs(line,text);
    }

@@ -50,15 +50,20 @@ for(const [preset,fill] of [['ice','frost'],['ocean','ocean']]){
  assert(bundle.includes(fill));
 }
 assert.equal(run('looks.ice[2].particles'),'snow');
-assert.equal(run('gumCycleSeconds(()=>0)'),7);
-// Decimal durations need a tolerance for IEEE-754 rounding.
-assert(Math.abs(run('gumCycleSeconds(()=>.999)')-11.995)<1e-9);
-assert.equal(run('gumCycleSeconds(()=>1)'),12);
+assert.equal(run('gumCycleSeconds(()=>0)'),18);
+assert.equal(run('gumCycleSeconds(()=>1)'),48);
+assert.equal(run('gumCycleSeconds(()=>.5)'),33);
+assert.equal(run('gumLetterIndex(["A","O","o"],()=>0)'),1);
+assert.equal(run('gumLetterIndex(["A","O","o"],()=>0,1)'),2);
+assert.equal(run('gumLetterIndex(["A","D","S"],()=>.5)'),-1);
+assert.notEqual(run('gumPose(0).tilt'),run('gumPose(1).tilt'));
+assert.notEqual(run('gumPose(0).lift'),run('gumPose(1).lift'));
 assert.equal(run('looks.vapor[2].font'),'Coiny');
 assert.equal(run('effects({font:"My Installed Font"}).font'),'My Installed Font');
 assert.equal(run('effects({font:""}).font'),'Arial');
 assert.match(bundle,/data:font\/ttf;base64,/);
-assert(bundle.includes('@keyframes gumPop'));
+assert(bundle.includes('@keyframes gumPop')&&bundle.includes('@keyframes gumBob'));
+assert(!bundle.includes('className=\\"gum-bubble\\"'));
 assert.match(decodeURIComponent(run('frostPaint("#ffffff","#95ebff","#1d80fa")')),/feTurbulence/);
 assert.match(decodeURIComponent(run('oceanCaustics()')),/stroke-linecap="round"/);
 run('setType(line,{fx:looks.vapor[2],textColor:looks.vapor[1],message:"PROGRESS",textSize:"110px",textWeight:"700"})');
