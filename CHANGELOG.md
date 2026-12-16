@@ -31,6 +31,7 @@ Features, improvements and fixes by version, newest first.
 - Align inspector labels, dropdowns and numeric fields; replace routine guidance with hover tips while keeping validation errors visible.
 - Use explicit Hide inspector and Show inspector controls at the upper right of the editing workspace.
 - Keep the project status concise with the linked filename in its hover tip.
+- Show bundled What’s changed notes in Updates, including recent successful Nightly build history.
 - Move OBS test guidance into the Live sync hover tip.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.

@@ -373,3 +373,6 @@
 .studio-desktop #edit #restoreDock{flex:none;margin:0 0 0 3px;padding:4px 8px;min-height:26px;font-size:12px;line-height:1.25;white-space:nowrap}
 .studio-desktop #edit #hideDock{font-size:12px;white-space:nowrap;padding:4px 8px}
 .studio-desktop #edit #restoreDock[hidden]{display:none!important}
+
+.studio-desktop #preferencesDialog #desktopReleaseNotes{margin-left:auto;white-space:nowrap;color:#c4afff}
+.studio-desktop #releaseNotesDialog{width:min(620px,94vw);max-height:80vh;border:1px solid #7862aa;background:#1b1b27;border-radius:7px;padding:16px}

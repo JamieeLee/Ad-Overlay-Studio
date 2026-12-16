@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: studio-nightly
   cancel-in-progress: true
@@ -15,6 +16,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -29,11 +32,14 @@ jobs:
           npm test
           for file in desktop/*.cjs desktop/*.js; do node --check "$file"; done
       - name: Set internal build identifier and isolate nightly installation
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           node -e 'const fs=require("fs"),p=require("./package.json");p.version=p.version.split("-")[0]+"-nightly."+process.env.GITHUB_RUN_NUMBER;p.name="ad-overlay-studio-nightly";p.productName="Ad Overlay Studio Nightly";p.build.appId+=".nightly";p.build.productName=p.productName;p.build.win.artifactName="Ad_Overlay_Studio_Nightly_Setup.exe";p.build.nsis.shortcutName=p.productName;p.build.nsis.uninstallDisplayName=p.productName;p.build.nsis.guid="fa853f74-45f8-4b7e-bab9-99f690f74b9a";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
           version=$(node -p 'require("./package.json").version')
-          python tools/build.py "$version"
+          python tools/nightly-notes.py nightly-notes.json
+          python tools/build.py "$version" nightly-notes.json
       - run: npm install --no-audit --no-fund
       - run: npm run dist
       - name: Stage artifact and integrity manifest

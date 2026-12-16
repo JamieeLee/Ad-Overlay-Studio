@@ -6,7 +6,7 @@
  let savedChannel='release',current={kind:'idle'},busy=false;
  native.version().then(v=>{
   const nightly=/-nightly\./.test(v);el('desktopVersion').textContent=nightly?'Desktop Nightly · '+v:v==='1.1.0'?'Desktop 1.0 REL':'Desktop v'+v;
-  if(nightly){channel.hidden=true;el('desktopReleaseNotes').hidden=true;}
+  if(nightly){channel.hidden=true;}
  }).catch(()=>{});
  function paint(s){
   current=s;
