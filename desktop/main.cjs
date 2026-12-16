@@ -15,18 +15,28 @@ const {buildStudioMenu}=require('./menu.cjs');
 const {normalizePreferences,restoreBounds,loadPreferences,savePreferences}=require('./preferences.cjs');
 // GPU settings must be applied before Electron's ready event. Acquire the
 // single-instance lock first so a second launch cannot modify startup recovery.
-const {modes,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend}=require('./graphics.cjs');
+const {modes,supportedBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection}=require('./graphics.cjs');
 const ownsInstance=app.requestSingleInstanceLock();
 let studioPrefs=loadPreferences(app.getPath('userData'));
 const guard=startupGuard(app.getPath('userData'));
 const safeGraphics=process.argv.includes('--studio-safe-graphics');
 const requestedAtStartup=studioPrefs.graphicsBackend;
-let startupBackend=nextBackend(requestedAtStartup,guard.read(),process.platform,safeGraphics);
+const adapters=ownsInstance&&requestedAtStartup==='auto'&&!safeGraphics?detectWindowsAdapters():[];
+const autoPreferred=automaticBackend(adapters,process.platform);
+const unfinishedBackend=guard.read();
+let startupBackend=startupSelection(requestedAtStartup,unfinishedBackend,process.platform,safeGraphics,adapters,studioPrefs.autoGraphicsFallback);
+let startupPreference=requestedAtStartup;
 let recoveryMessage='',startupTimer=null,startupStable=false,startupGPUFailure=false;
 if(ownsInstance){
- if(startupBackend!==requestedAtStartup){
+ if(requestedAtStartup==='auto'&&!safeGraphics){
+  if(autoPreferred==='vulkan'&&startupBackend!=='vulkan'){
+   recoveryMessage='Automatic graphics recovery: using '+startupBackend+' instead of Vulkan.';
+   studioPrefs=normalizePreferences({...studioPrefs,autoGraphicsFallback:startupBackend});
+   try{savePreferences(app.getPath('userData'),studioPrefs)}catch{}
+  }
+ }else if(startupBackend!==requestedAtStartup){
   recoveryMessage=safeGraphics?'Safe graphics launch: software rendering.':'Previous graphics startup did not complete or the backend is unsupported. Using '+startupBackend+' instead.';
-  studioPrefs=normalizePreferences({...studioPrefs,graphicsBackend:startupBackend});
+  studioPrefs=normalizePreferences({...studioPrefs,graphicsBackend:startupBackend});startupPreference=studioPrefs.graphicsBackend;
   try{savePreferences(app.getPath('userData'),studioPrefs)}catch{}
  }
  if(startupBackend!=='auto'&&startupBackend!=='software'&&!guard.begin(startupBackend)){
@@ -35,7 +45,7 @@ if(ownsInstance){
  }else if(startupBackend==='auto'||startupBackend==='software')guard.clear();
  applyBackend(app,startupBackend);
 }
-const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,showFullscreenClock:studioPrefs.showFullscreenClock,hardwareAcceleration:studioPrefs.hardwareAcceleration,graphicsBackend:studioPrefs.graphicsBackend,activeRequest:startupBackend,recoveryMessage,platform:process.platform,restartRequired:studioPrefs.graphicsBackend!==startupBackend});
+const publicPrefs=()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow,showFullscreenClock:studioPrefs.showFullscreenClock,hardwareAcceleration:studioPrefs.hardwareAcceleration,graphicsBackend:studioPrefs.graphicsBackend,activeRequest:startupBackend,recoveryMessage,platform:process.platform,restartRequired:studioPrefs.graphicsBackend!==startupPreference});
 let restarting=false;
 const persistPrefs=()=>savePreferences(app.getPath('userData'),studioPrefs);
 const {installedFonts}=require('./font-catalog.cjs');
@@ -119,7 +129,8 @@ function register(){
  handler('preferences-get',publicPrefs);
  handler('fullscreen',()=>!!win?.isFullScreen());
  handler('preferences-set',value=>{
-  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow,showFullscreenClock:typeof value?.showFullscreenClock==='boolean'?value.showFullscreenClock:studioPrefs.showFullscreenClock,graphicsBackend:modes.includes(value?.graphicsBackend)?supportedBackend(value.graphicsBackend,process.platform):studioPrefs.graphicsBackend});
+  const changingGraphics=modes.includes(value?.graphicsBackend)&&value.graphicsBackend!==studioPrefs.graphicsBackend;
+  const next=normalizePreferences({...studioPrefs,autoGraphicsFallback:changingGraphics?null:studioPrefs.autoGraphicsFallback,scale:value?.scale,rememberWindow:value?.rememberWindow,showFullscreenClock:typeof value?.showFullscreenClock==='boolean'?value.showFullscreenClock:studioPrefs.showFullscreenClock,graphicsBackend:modes.includes(value?.graphicsBackend)?supportedBackend(value.graphicsBackend,process.platform):studioPrefs.graphicsBackend});
   if(!next.rememberWindow){next.bounds=null;next.maximized=false}
   const previous=studioPrefs;studioPrefs=next;
   try{persistPrefs()}catch(e){studioPrefs=previous;throw e}
@@ -132,7 +143,7 @@ function register(){
   const attributes=info.auxAttributes||{};
   const gpu=(info.gpuDevice||[]).find(g=>g.active)||(info.gpuDevice||[])[0]||{};
   const glRenderer=String(attributes.glRenderer||'');
-  return {requested:startupBackend,active:activeBackend(glRenderer),recoveryMessage,enabled:app.isHardwareAccelerationEnabled(),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
+  return {requested:startupBackend,preference:startupPreference,automaticReason:startupPreference==='auto'?(autoPreferred==='vulkan'?'Recent NVIDIA GeForce RTX detected: '+adapters[0].Name+'.':'Chromium automatic selection (GPU not eligible or ambiguous).'):'',active:activeBackend(glRenderer),recoveryMessage,enabled:app.isHardwareAccelerationEnabled(),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
  });
  handler('restart',()=>{
   if(restarting||installing||checking||downloading||changingChannel)throw Error('Finish the current update or operation before restarting.');

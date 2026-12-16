@@ -158,17 +158,17 @@ function canvasZoomPercent(value){return Math.max(5,Math.min(400,Math.round(valu
  function prefTab(name){for(const k of ["Interface","Performance","Updates","About"]){el("prefs"+k).hidden=k!==name;el("pref"+k).setAttribute("aria-pressed",String(k===name))}if(name==="Performance")refreshGraphics()}
  let graphicsBusy=false,restartBusy=false;
  const backendLabels={auto:"Automatic",d3d11:"Direct3D 11",d3d11on12:"Direct3D 11-on-12",vulkan:"Vulkan",software:"Software rendering",opengl:"OpenGL",metal:"Metal",unknown:"Not reported"};
- const backendHints={auto:"Let Chromium choose a graphics backend and its normal fallback. Studio only; OBS is unaffected.",d3d11:"Established Windows ANGLE backend for compatibility. Restart required.",d3d11on12:"Experimental: ANGLE translates Direct3D 11 to Direct3D 12. Restart required.",vulkan:"Experimental: request ANGLE Vulkan. This does not force Chromium's entire compositor to Vulkan. Restart required.",software:"Disable GPU hardware acceleration. Useful for flickering and driver troubleshooting. Restart required."};
+ const backendHints={auto:"Prefer ANGLE Vulkan on a detected single NVIDIA GeForce RTX 40/50-series GPU; otherwise use Chromium automatic selection. Startup recovery can fall back to Direct3D 11 or software. Studio only; OBS is unaffected.",d3d11:"Established Windows ANGLE backend for compatibility. Restart required.",d3d11on12:"Experimental: ANGLE translates Direct3D 11 to Direct3D 12. Restart required.",vulkan:"Experimental: request ANGLE Vulkan. This does not force Chromium's entire compositor to Vulkan. Restart required.",software:"Disable GPU hardware acceleration. Useful for flickering and driver troubleshooting. Restart required."};
  async function refreshGraphics(){
   if(graphicsBusy)return;graphicsBusy=true;el("refreshGraphics").disabled=true;
   try{
    const g=await native.graphicsInfo();
    el("graphicsEnabled").textContent=g.enabled?"Enabled":"Disabled";
-   el("graphicsRequested").textContent=backendLabels[g.requested]||g.requested;
+   el("graphicsRequested").textContent=g.preference==="auto"&&g.requested!=="auto"?"Automatic → "+(backendLabels[g.requested]||g.requested):backendLabels[g.requested]||g.requested;
    el("graphicsActive").textContent=backendLabels[g.active]||"Not reported";
    if(g.recoveryMessage){el("graphicsRecovery").hidden=false;el("graphicsRecovery").textContent=g.recoveryMessage}
    for(const [id,key] of [["graphicsRenderer","renderer"],["graphicsDriver","driver"],["graphicsCompositing","compositing"],["graphicsWebGL","webgl"],["graphicsRaster","rasterization"],["graphicsElectron","electron"]])el(id).textContent=g[key]||"Not reported";
-   el("graphicsNote").textContent=g.requested!=="software"&&!g.enabled?"Acceleration was requested but is not active.":g.requested!=="auto"&&g.requested!=="software"&&g.active!=="unknown"&&g.active!==g.requested?"Detected backend differs from request; Chromium may have fallen back.":"Feature status reflects the currently running Studio process.";
+   el("graphicsNote").textContent=g.requested!=="software"&&!g.enabled?"Acceleration was requested but is not active.":g.requested!=="auto"&&g.requested!=="software"&&g.active!=="unknown"&&g.active!==g.requested?"Detected backend differs from request; Chromium may have fallen back.":g.automaticReason||"Feature status reflects the currently running Studio process.";
   }catch{el("graphicsNote").textContent="Graphics diagnostics unavailable."}
   finally{graphicsBusy=false;el("refreshGraphics").disabled=false}
  }

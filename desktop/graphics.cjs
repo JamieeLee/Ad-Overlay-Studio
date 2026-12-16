@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
+const {execFileSync}=require('node:child_process');
 const modes=['auto','d3d11','d3d11on12','vulkan','software'];
 function normalizeBackend(raw,legacy=true){
  return modes.includes(raw)?raw:legacy===false?'software':'auto';
@@ -14,6 +15,29 @@ function nextBackend(requested,unfinished,platform,safe=false){
  const mode=supportedBackend(requested,platform);
  if(mode===unfinished&&mode!=='auto'&&mode!=='software')return supportedBackend(fallbackBackend(mode),platform);
  return mode;
+}
+// Query before Electron initializes its GPU process. Never infer the active
+// adapter from NVIDIA being merely present on hybrid/multi-GPU systems.
+function detectWindowsAdapters(platform=process.platform,execute=execFileSync){
+ if(platform!=='win32')return [];
+ try{
+  const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+  const raw=execute(powershell,['-NoLogo','-NoProfile','-NonInteractive','-Command','Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object Name,PNPDeviceID,ConfigManagerErrorCode | ConvertTo-Json -Compress'],{encoding:'utf8',windowsHide:true,timeout:4000,maxBuffer:128*1024});
+  const data=JSON.parse(raw);
+  return (Array.isArray(data)?data:[data]).filter(a=>a&&typeof a.Name==='string'&&a.ConfigManagerErrorCode===0);
+ }catch{return []}
+}
+function automaticBackend(adapters,platform){
+ if(platform!=='win32'||adapters.length!==1)return 'auto';
+ const a=adapters[0];
+ return /^PCI\\VEN_10DE&/i.test(a.PNPDeviceID||'')&&/\bGeForce RTX (?:40|50)\d{2}\b/i.test(a.Name)?'vulkan':'auto';
+}
+function startupSelection(requested,unfinished,platform,safe,adapters=[],autoFallback=null){
+ if(safe||requested!=='auto')return nextBackend(requested,unfinished,platform,safe);
+ const preferred=automaticBackend(adapters,platform);
+ if(preferred==='auto')return 'auto';
+ const mode=['d3d11','software'].includes(autoFallback)?autoFallback:preferred;
+ return nextBackend(mode,unfinished,platform);
 }
 function applyBackend(app,mode){
  if(mode==='software')app.disableHardwareAcceleration();
@@ -40,4 +64,4 @@ function activeBackend(renderer){
  if(/Metal/i.test(value))return 'metal';
  return 'unknown';
 }
-module.exports={modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend};
+module.exports={modes,normalizeBackend,supportedBackend,nextBackend,applyBackend,startupGuard,activeBackend,detectWindowsAdapters,automaticBackend,startupSelection};

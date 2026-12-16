@@ -21,6 +21,7 @@ Features, improvements and fixes by version, newest first.
 - Exit confirmation for both Finish editing and the native window close button.
 - Performance preferences for Studio-only hardware acceleration, safe restart and graphics diagnostics.
 - Experimental ANGLE backend selection (Vulkan and Direct3D 11-on-12), explicit Direct3D 11 compatibility mode, software mode and startup recovery.
+- Hardware-aware Automatic graphics selection: prefer ANGLE Vulkan for a single detected NVIDIA GeForce RTX 40/50-series adapter on Windows, with persistent startup fallback and diagnostics.
 
 ### Changed
 - Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.
