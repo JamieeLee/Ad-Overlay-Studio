@@ -14,5 +14,14 @@ const {numberOf,selectRuns,validateManifest,findNightly,installerArgs}=require('
  const args=installerArgs('C:\\Program Files\\Ad Overlay Studio Nightly');
  assert.deepEqual(args,['--updated','--force-run','/D=C:\\Program Files\\Ad Overlay Studio Nightly']);
  assert(!args.includes('/S'),'Installation progress must not be hidden by silent mode');
- console.log('Nightly artifact selection, expiry, manifest validation and visible installer arguments passed.');
+ const fs=require('node:fs'),path=require('node:path');
+ const pkg=require('../package.json');
+ assert.equal(pkg.build.nsis.oneClick,false,'Manual setup retains its choices');
+ assert.equal(pkg.build.nsis.include,'desktop/installer.nsh');
+ const hooks=fs.readFileSync(path.join(__dirname,'../desktop/installer.nsh'),'utf8');
+ assert.match(hooks,/!macro customInstallMode/);
+ assert.match(hooks,/!macro customInstall\n/);
+ assert(hooks.includes('${isUpdated}')&&hooks.includes('${isForceRun}')&&hooks.includes('${Silent}'));
+ assert(hooks.includes('!insertmacro quitSuccess')&&hooks.includes('ExecShellAsUser'));
+ console.log('Nightly installer flags and update-only automatic progress/relaunch hooks passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
