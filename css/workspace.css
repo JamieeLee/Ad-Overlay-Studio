@@ -387,3 +387,7 @@
 .studio-desktop #edit #canvasZoomSlider{display:block;width:100%;height:20px;padding:0;margin:3px 0;accent-color:#85f1d6}
 .studio-desktop #edit #canvasZoomPanel .zoomLimits{color:#bdbbcd;font-size:11px}
 .studio-desktop #edit #canvasZoomPanel .zoomPresets{margin-bottom:0;justify-content:flex-start}
+
+.studio-desktop #preferencesTitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 4px;line-height:1.15}
+.studio-desktop #preferencesTitle em{color:#b099fd;font-weight:450}
+.studio-desktop #preferencesTitle .preferencesCaption{font-size:12px;font-weight:500;color:#bdbbcd;margin-left:5px}

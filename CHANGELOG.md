@@ -36,6 +36,7 @@ Features, improvements and fixes by version, newest first.
 - Start an endless live OBS preview when Live sync is enabled; disabling it or pressing Stop ends the session without launching a test at startup.
 - Mirror the OBS Showcase material sequence in the Studio canvas without modifying the saved design.
 - Restore edge-to-edge adaptive canvas Fit; add precise zoom steps, a percentage field, slider and optional exact 16:9 fit.
+- Distinguish OBS WebSocket disconnections from rejected test requests, and restore the compact Studio wordmark in Preferences.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
 - Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.

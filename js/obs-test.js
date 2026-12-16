@@ -2,7 +2,9 @@ async function digest64(text){
  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
  return btoa(String.fromCharCode(...new Uint8Array(buf)));
 }
-let obsConnectionChecking=false;
+let obsConnectionChecking=false,obsTestFailure="";
+function markOBSDisconnected(error){el("obsTestConnection").textContent="OBS disconnected.";el("obsConnectState").textContent=error.message;}
+function recordOBSTestFailure(error){obsTestFailure=error.code==="OBS_CONNECTION"?"connection":"test";if(obsTestFailure==="connection")markOBSDisconnected(error);else el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";el("obsState").textContent=error.message;}
 let activeOBSTest=null,liveTimer,liveHeartbeat,obsQueue=Promise.resolve(),obsGeneration=0,lastLiveDesign="";
 let testIndicator=null,testIndicatorClock,stopFlashTimer,pendingEndless=false;
 const testButtons=["10","60","full","showcase","endless"];
@@ -55,7 +57,7 @@ async function updateLiveOBS(force=false){
   if(activeOBSTest!==test)return;
   await obsEmit("JamieLinuxOverlayTestV3_Live",{id:test.id,startedAt:test.startedAt,duration:test.duration,endless:test.endless,design},test.target);
   lastLiveDesign=serialized;
- })}catch(e){if(activeOBSTest===test){clearOBSTest();el("liveOBSTest").checked=false;el("obsState").textContent="Live test connection lost. Endless test expires automatically. "+e.message}}finally{
+ })}catch(e){if(activeOBSTest===test){clearOBSTest();el("liveOBSTest").checked=false;recordOBSTestFailure(e)}}finally{
   test.updating=false;
   if(activeOBSTest===test&&test.pending){
    const pendingForce=test.pendingForce;test.pending=false;test.pendingForce=false;
@@ -73,11 +75,11 @@ async function sendOBS(seconds,fullPass=false){
    await enqueueOBS(async()=>{if(revision!==obsConnectionRevision)return;await withOBSRequests(async()=>{})});
    if(revision===obsConnectionRevision){el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";el("obsConnectState").textContent="OBS connection authenticated."}
   }
-  catch(e){if(revision===obsConnectionRevision){el("obsTestConnection").textContent="OBS connection not confirmed.";el("obsConnectState").textContent=e.message}}
+  catch(e){if(revision===obsConnectionRevision){markOBSDisconnected(e)}}
   finally{obsConnectionChecking=false}
   return;
  }
- const generation=++obsGeneration;clearOBSTest();pendingEndless=seconds==="endless";
+ const generation=++obsGeneration;obsTestFailure="";clearOBSTest();pendingEndless=seconds==="endless";
  if(seconds===0){el("liveOBSTest").checked=false;flashStop()}
  const report=msg=>{if(generation!==obsGeneration)return;el("obsState").textContent=msg;if(seconds===null)el("obsConnectState").textContent=msg};
  el("obsTestConnection").textContent="Checking OBS connection…";
@@ -106,7 +108,7 @@ async function sendOBS(seconds,fullPass=false){
   el("obsTestConnection").textContent="OBS authenticated at "+val("host")+":"+val("port")+".";
   if(seconds===0)report("Stop request sent to OBS.");
   else if(testIndicator)paintTestIndicator();
- }catch(e){if(generation===obsGeneration){clearOBSTest();el("liveOBSTest").checked=false;el("obsTestConnection").textContent="OBS connection not confirmed.";report(e.message)}}
+ }catch(e){if(generation===obsGeneration){clearOBSTest();el("liveOBSTest").checked=false;recordOBSTestFailure(e)}}
  finally{if(generation===obsGeneration)pendingEndless=false}
 }
 el("liveOBSTest").onchange=()=>{
