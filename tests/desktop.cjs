@@ -54,3 +54,6 @@ fakeWindow.confirmStudioExit();assert.equal(closed,1);
 fakeWindow.close();assert.equal(closed,1);assert.equal(closeRequests,3);
 installing=true;fakeWindow.close();assert.equal(closed,2);
 console.log('Native window close requires confirmation, explicit update remains supported.');
+
+const {normalizeFamilies}=require('../desktop/font-catalog.cjs');
+assert.deepEqual(normalizeFamilies([' Arial ','arial','Coiny','',null,'Bad\nName']),['Arial','Coiny']);

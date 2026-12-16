@@ -4,6 +4,10 @@ Features, improvements and fixes by version, newest first.
 
 ## Unreleased
 
+- Add installed Windows font selection and custom font-family names.
+- Bundle Coiny with its open font license and embed it in OBS overlays.
+- Redesign Bubblegum with inflated cartoon lettering and visible bubble inflation and popping.
+
 ### Distribution
 - Transition to Windows desktop-only editor distribution with built-in updates.
 - Add migration guidance for standalone HTML editor users; retain existing OBS HTML overlays and pairing imports.

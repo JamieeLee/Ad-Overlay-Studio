@@ -95,9 +95,8 @@
 .fx.chrome::before{background-size:2.65em 1em;background-repeat:repeat-x;background-position:left center;animation:chromeFlow var(--pace) linear infinite}
 @keyframes chromeFlow{from{background-position:0 center}to{background-position:2.65em center}}
 .fx.carbon::before{background-size:.20em .20em;background-repeat:repeat;background-position:0 0}
-.fx.candy::before{background-size:.85em 100%,1.25em 100%,100% 100%;background-position:left top;background-repeat:repeat-x}
-.fx.candy.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 27% 23%,#ffffffad 0%,transparent 12%),radial-gradient(ellipse at 62% 75%,#ffeff544 0%,transparent 23%);background-size:1em 100%;animation:candyShine var(--pace) ease-in-out infinite}
-@keyframes candyShine{0%,100%{opacity:.55}50%{opacity:1}}
+.fx.candy::before{background-size:100% 100%;background-position:left top;background-repeat:no-repeat}
+.fx.candy.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 31% 24%,#fff 0%,#fff 3%,transparent 8%),radial-gradient(ellipse at 43% 20%,#fff9 0%,transparent 13%);background-size:.67em 100%;background-repeat:repeat-x;animation:none;opacity:.92}
 
 /* Water: broad moving swells, refracted light and rising bubbles. */
 .fx.ocean::before{background-size:2.33em 1em;background-repeat:repeat-x;background-position:left center;animation:oceanSwell var(--pace) linear infinite}
@@ -108,11 +107,12 @@
 .fx.frost::before{background-size:2em 1em;background-repeat:repeat-x;background-position:left center}
 .fx.frost.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 20% 14%,#ffffffc0 0%,transparent 17%),radial-gradient(ellipse at 72% 58%,#e9ffff90 0%,transparent 12%);background-size:1.3em 1em,1.7em 1em;animation:frostGlint var(--pace) ease-in-out infinite}
 @keyframes frostGlint{0%,100%{opacity:.32}50%{opacity:.9}}
-/* A rounded, glossy gum bubble in one O, independent of text travel. */
-.fx.candy .gum-bubble{position:absolute;display:block;z-index:3;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 23%,#fffdf4 0%,#fff0f9 9%,#ffbcdf 26%,#ed8abb 63%,#af528a 87%,#ffe0ef 100%);box-shadow:inset -.026em -.035em .065em #89335777,0 .015em .035em #69224577;transform:translate(-50%,-50%);transform-origin:center}
-.fx.candy .gum-bubble::after{content:"";position:absolute;inset:-30%;border-radius:50%;border:.022em dotted #ffd5e8;opacity:0;animation:inherit;animation-name:gumFleck}
-@keyframes gumPop{0%,95%{transform:translate(-50%,-50%) scale(.92);opacity:1}97%{transform:translate(-50%,-50%) scale(1.20);opacity:1}97.4%,98%{transform:translate(-50%,-50%) scale(1.32);opacity:0}100%{transform:translate(-50%,-50%) scale(.92);opacity:1}}
-@keyframes gumFleck{0%,97%,100%{opacity:0;transform:scale(.6)}97.4%{opacity:.9;transform:scale(1.25)}98.4%{opacity:0;transform:scale(1.5)}}
+/* Inflating gum film over an O; the letter remains readable between pops. */
+.fx.candy .gum-bubble{position:absolute;display:block;z-index:3;border-radius:49% 51% 48% 52%;pointer-events:none;background:radial-gradient(ellipse at 29% 23%,#ffffffb0 0%,#ffffff20 22%,transparent 38%),radial-gradient(ellipse at 65% 78%,#ff63b936 0%,transparent 65%),linear-gradient(145deg,#fff0fa88,var(--gum-face) 68%,#ff8bcc99);border:.018em solid var(--gum-rim);box-shadow:inset 0 0 .035em #fff9;transform:translate(-50%,-50%) scale(.1);transform-origin:center;opacity:0;box-sizing:border-box}
+.fx.candy .gum-bubble::before{content:"";position:absolute;left:13%;top:12%;width:43%;height:29%;border-radius:50%;border-top:.026em solid #fff;border-left:.018em solid #fff9;transform:rotate(-25deg)}
+.fx.candy .gum-bubble::after{content:"";position:absolute;inset:-28%;border-radius:50%;border:.024em dashed #ffb7e8;opacity:0;animation:inherit;animation-name:gumFleck}
+@keyframes gumPop{0%,32%{transform:translate(-50%,-50%) scale(.08);opacity:0}36%{transform:translate(-50%,-50%) scale(.16);opacity:.65}57%{transform:translate(-50%,-50%) scale(.65);opacity:.9}76%{transform:translate(-50%,-50%) scale(1.15);opacity:1}87%{transform:translate(-50%,-50%) scale(1.28,.98);opacity:1}89%{transform:translate(-50%,-50%) scale(1.4);opacity:1}90%{transform:translate(-50%,-50%) scale(1.6);opacity:.85}92%,100%{transform:translate(-50%,-50%) scale(1.75);opacity:0}}
+@keyframes gumFleck{0%,89%,100%{opacity:0;transform:scale(.6)}90%{opacity:1;transform:scale(1.15)}92%{opacity:0;transform:scale(1.65)}}
 
 /* Neon sign: continuous script remains shaped as a single text run. */
 .fx.sign,.fx.tube[data-neon-ready="yes"]{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important}

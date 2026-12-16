@@ -10,7 +10,7 @@ for marker,path in [("/*__EFFECTS_JS__*/","js/effects.js"),("/*__PRESETS_JS__*/"
     assert runtime.count(marker)==1, marker
     runtime=runtime.replace(marker,read(path))
 html=read("src/overlay.html")
-for marker,value in [("/*__OVERLAY_CSS__*/",read("css/overlay.css")),("/*__EFFECTS_CSS__*/",read("css/effects.css")),("/*__OVERLAY_RUNTIME__*/",runtime)]:
+for marker,value in [("/*__BUNDLED_FONTS__*/",read("css/bundled-fonts.css")),("/*__OVERLAY_CSS__*/",read("css/overlay.css")),("/*__EFFECTS_CSS__*/",read("css/effects.css")),("/*__OVERLAY_RUNTIME__*/",runtime)]:
     assert html.count(marker)==1, marker
     html=html.replace(marker,value)
 assert html.count("__TICKET__")==1 and html.count("__CONFIG__")==1

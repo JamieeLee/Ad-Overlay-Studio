@@ -147,6 +147,7 @@ for(const name of names){
 document.addEventListener("input",e=>{
  if(e.target.closest("#edit")){
   const id=e.target.id;
+  if(id==="font")return;
   if(["position","displayMotion","direction","mirrorHorizontal","mirrorVertical","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id)){syncDisplayControls(config())}
   if(id==="paddingRange")el("paddingPx").value=el("paddingRange").value;
   if(id==="paddingPx")el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);
@@ -154,6 +155,7 @@ document.addEventListener("input",e=>{
   sample()
  }
 });
+el("font").addEventListener("change",()=>{el("font").value=validFontFamily(el("font").value)||defaults.font;selectLook("");sample()});
 el("cssExample").onclick=()=>{el("cssEnabled").checked=true;el("customCSS").value=".ticker { letter-spacing: 6px !important; }\n.ticker::before { filter: saturate(1.6); }";selectLook("");sample()};
 el("cssClear").onclick=()=>{el("customCSS").value="";el("cssEnabled").checked=false;sample()};
 function syncDisplayControls(c){

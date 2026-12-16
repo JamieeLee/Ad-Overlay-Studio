@@ -40,7 +40,7 @@ Open **Design**, choose a preset from **Pick a look**, and customize it using th
 | Control | What you can do |
 | --- | --- |
 | Content | Write your message and optionally display remaining ad time, total duration or channel name. |
-| Typography | Choose font, weight, style, size and color. |
+| Typography | Choose or type an installed font family, or use bundled Coiny; adjust weight, style, size and color. |
 | Appearance | Choose solid colors, gradients, animated materials, metallic finishes, neon and more. |
 | Display & transitions | Choose screen position, continuous scrolling or stationary text, travel direction, mirrored placements, edge padding and entrance/exit effects. |
 | Finish & motion | Adjust surface effects, particles, pulse and animation speed. |
@@ -50,6 +50,8 @@ Open **Design**, choose a preset from **Pick a look**, and customize it using th
 | Custom CSS | Enable overrides and enter your own overlay styles. |
 
 **Seconds per full pass** controls how long a complete scroll takes. Use **Replay** to preview transitions, or **Pop-out preview** for a separate preview window.
+
+Bundled fonts are embedded in generated OBS HTML and work offline. To use another font, install it in Windows (right-click the font file and choose Install), then reopen the font selector or restart Studio. For two-PC streaming, install the same system font on the OBS computer. Missing fonts fall back to Arial. Studio does not copy or redistribute your installed font files.
 
 Import or export themes to reuse your design. Theme files contain design and message settings, not Twitch pairing credentials.
 

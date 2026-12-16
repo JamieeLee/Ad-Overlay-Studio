@@ -1,12 +1,24 @@
 // Shared effect validation, text rendering and particles.
 const defaults={font:"Arial",slant:"normal",tracking:0,shadow:"#000000",opacity:100,dx:0,dy:3,blur:8,outline:"#000000",stroke:0,light:"#9a70ff",glow:0,fill:"solid",mid:"#ff73e2",end:"#59dcff",angle:90,finish:"none",pace:5,depth:0,side:"#361959",rim:0,rimColor:"#ffffff",particles:"none",pulse:"off"};
+function validFontFamily(value){
+ if(typeof value!=="string")return "";
+ const name=value.trim();
+ return name&&name.length<=200&&!/[\u0000-\u001f\u007f]/.test(name)?name:"";
+}
+function cssFontFamily(value){
+ const name=validFontFamily(value)||"Arial";
+ if(name==="Segoe Script")return '"Segoe Script","Brush Script MT","URW Chancery L",cursive';
+ if(name==="Segoe UI Light")return '"Segoe UI Light","Segoe UI",Arial,sans-serif';
+ return '"'+name.replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'",Arial,sans-serif';
+}
 function effects(input={}){
  const f={...defaults};
+ f.font=validFontFamily(input.font)||defaults.font;
  for(const k of ["shadow","outline","light","mid","end","side","rimColor"])if(/^#[a-f0-9]{6}$/i.test(input[k]))f[k]=input[k];
  for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas","Arial Rounded MT Bold","Segoe Script","Segoe UI Light"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block","ocean","frost","sign","tube"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ const choices={slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block","ocean","frost","sign","tube"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
  for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
 }
@@ -166,7 +178,7 @@ function frostPaint(a,b,d){
 }
 // Keep the underlying O readable; a bubble inside its counter pops briefly.
 // Restart only on animation completion, not on each countdown text update.
-function gumCycleSeconds(random=Math.random){return 36+random()*24}
+function gumCycleSeconds(random=Math.random){return 7+random()*5}
 function gumBubble(line,text){
  const existing=line.querySelector?.('.gum-bubble'),index=text.search(/[Oo]/);
  if(index<0){existing?.remove();return}
@@ -182,7 +194,7 @@ function gumBubble(line,text){
  const x=ctx.measureText(prefix).width+tracking*Array.from(prefix).length+glyph.width/2;
  const y=baseline+(descent-ascent)/2;
  const bubble=existing||document.createElement("i");
- const diameter=Math.min(glyph.width*.76,(ascent+descent)*.82);
+ const diameter=Math.min(glyph.width*1.15,(ascent+descent)*1.18);
  Object.assign(bubble.style,{left:x+"px",top:y+"px",width:diameter+"px",height:diameter+"px"});
  if(existing)return;
  bubble.className="gum-bubble";bubble.setAttribute("aria-hidden","true");
@@ -284,7 +296,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  carbon:f.fill==="carbon"?carbonPaint(a,b,d):"",
  ocean:f.fill==="ocean"?oceanPaint(a,b,d):"",
  frost:f.fill==="frost"?frostPaint(a,b,d):"",
- candy:"radial-gradient(ellipse at 25% 22%,#ffffffd9 0%,transparent 23%),radial-gradient(ellipse at 75% 25%,#ffffffad 0%,transparent 18%),linear-gradient(180deg,"+d+" 0%,"+a+" 18%,"+b+" 48%,"+d+" 85%,"+a+" 100%)",
+ candy:"linear-gradient(180deg,"+a+" 0%,"+a+" 58%,"+b+" 86%,"+d+" 100%)",
  block:"linear-gradient(180deg,"+a+" 0%,"+a+" 48%,"+b+" 49%,"+b+" 78%,"+d+" 100%)",
  fire:"radial-gradient(ellipse at 20% 65%,"+a+" 0%,transparent 32%),radial-gradient(ellipse at 68% 25%,#fff4bd 0%,transparent 30%),linear-gradient(115deg,"+[b,d,b,a,b,d,b].join(",")+")"};
  if(f.rim)for(let i=0;i<12;i++){
@@ -296,13 +308,15 @@ function setType(line,c,total=90,channel="channel",small=false){
  if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
  const flow=["flow","spectrum","fire"].includes(f.fill);
  line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block","ocean","frost","sign","tube"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
- Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:f.font==="Segoe Script"?'"Segoe Script","Brush Script MT","URW Chancery L",cursive':f.font==="Segoe UI Light"?'"Segoe UI Light","Segoe UI",Arial,sans-serif':'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
+ Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:cssFontFamily(f.font),fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
  line.style.setProperty("--paint",paints[f.fill]);
  line.style.setProperty("--ocean-caustics",f.fill==="ocean"?oceanCaustics():"none");
  line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
  line.style.setProperty("--pace",f.pace+"s");
  line.style.setProperty("--halo",f.light);
  line.style.setProperty("--neon-core",a);
+ line.style.setProperty("--gum-face",a);
+ line.style.setProperty("--gum-rim",f.outline);
  line.style.setProperty("--lava-hot",a);
  line.style.setProperty("--lava-mid",b);
  line.style.setProperty("--lava-deep",d);
@@ -433,6 +447,20 @@ function createTickerGroup(surface,primary,c,channel,full,elapsed=0,endless=fals
   for(const {line,p} of items)layoutTicker(line,p,width,height,c.textSize);
  };
  layout();
+ let disposed=false;
+ if(document.fonts?.load){
+  const f=effects(c.fx);
+  document.fonts.load(f.slant+" "+(c.textWeight||"400")+" "+c.textSize+" "+cssFontFamily(f.font),c.message||"ADS IN PROGRESS").then(faces=>{
+   if(disposed||!faces.length)return;
+   for(const {line} of items){
+    const text=line.dataset.ink||"";
+    if(line.dataset.gumBubble==="yes")gumBubble(line,text);
+    if(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes")moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
+    if(line.dataset.neonLetters==="yes")neonGlyphs(line,text);
+   }
+   layout();
+  }).catch(()=>{});
+ }
  for(const {line,p} of items){
   line.style.animation="none";void line.offsetWidth;
   line.style.animation=tickerAnimations(p,passSeconds,full,elapsed,endless);
@@ -440,7 +468,7 @@ function createTickerGroup(surface,primary,c,channel,full,elapsed=0,endless=fals
  return {
   layout,
   ink(left){for(const {line} of items)ink(line,c,full,left,channel);layout()},
-  dispose(){for(const {line} of items){line.style.animation="none";line.style.transform="";line.className="ticker";line.replaceChildren();if(line!==primary)line.remove?.()}}
+  dispose(){disposed=true;for(const {line} of items){line.style.animation="none";line.style.transform="";line.className="ticker";line.replaceChildren();if(line!==primary)line.remove?.()}}
  };
 }
 function displayChannel(c,t={},verified=""){

@@ -50,9 +50,13 @@ for(const [preset,fill] of [['ice','frost'],['ocean','ocean']]){
  assert(bundle.includes(fill));
 }
 assert.equal(run('looks.ice[2].particles'),'snow');
-assert.equal(run('gumCycleSeconds(()=>0)'),36);
-assert.equal(run('gumCycleSeconds(()=>.999)'),59.976);
-assert.equal(run('looks.vapor[2].font'),'Arial Rounded MT Bold');
+assert.equal(run('gumCycleSeconds(()=>0)'),7);
+assert.equal(run('gumCycleSeconds(()=>.999)'),11.995);
+assert.equal(run('looks.vapor[2].font'),'Coiny');
+assert.equal(run('effects({font:"My Installed Font"}).font'),'My Installed Font');
+assert.equal(run('effects({font:""}).font'),'Arial');
+assert.match(bundle,/data:font\/ttf;base64,/);
+assert(bundle.includes('@keyframes gumPop'));
 assert.match(decodeURIComponent(run('frostPaint("#ffffff","#95ebff","#1d80fa")')),/feTurbulence/);
 assert.match(decodeURIComponent(run('oceanCaustics()')),/stroke-linecap="round"/);
 run('setType(line,{fx:looks.vapor[2],textColor:looks.vapor[1],message:"PROGRESS",textSize:"110px",textWeight:"700"})');

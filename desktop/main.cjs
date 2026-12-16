@@ -12,6 +12,7 @@ let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor}=require('./update-channel.cjs');
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
+const {installedFonts}=require('./font-catalog.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false,installing=false,changingChannel=false;
 const {closeForUpdate}=require('./update-install.cjs');
@@ -38,6 +39,7 @@ async function checkForUpdates(){if(!app.isPackaged||process.platform!=='win32')
 const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!ready&&!installing&&!changingChannel});
 function register(){
  handler('version',()=>app.getVersion());
+ handler('font-families',installedFonts);
  handler('confirm-exit',()=>{const target=win;setImmediate(()=>{if(target&&!target.isDestroyed())target.confirmStudioExit()});return true});
  handler('pick',async(kind,start,name)=>{
   if(!['open','save','directory'].includes(kind))throw Error('Invalid picker.');
