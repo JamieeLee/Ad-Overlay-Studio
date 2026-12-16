@@ -7,19 +7,24 @@ N=256
 def rounded(x,y,x0,y0,x1,y1,r):
     dx=max(x0+r-x,0,x-(x1-r));dy=max(y0+r-y,0,y-(y1-r))
     return x0<=x<=x1 and y0<=y<=y1 and dx*dx+dy*dy<=r*r
+def segment(x,y,x0,y0,x1,y1,w):
+    dx=x1-x0;dy=y1-y0
+    t=max(0,min(1,((x-x0)*dx+(y-y0)*dy)/(dx*dx+dy*dy)))
+    return (x-x0-t*dx)**2+(y-y0-t*dy)**2<=w*w
 def inside(x,y):
-    if not rounded(x,y,6,6,250,250,48):return (0,0,0,0)
-    t=(x+y)/512
-    color=(int(26+34*t),int(19+7*t),int(53+35*t),255)
-    if rounded(x,y,30,52,226,204,24):color=(158,116,247,255)
-    if rounded(x,y,38,60,218,196,17):color=(19,17,34,255)
-    if rounded(x,y,56,82,200,170,14):color=(46,33,74,255)
-    # Three bright scrolling strokes and a mint left-facing chevron.
-    for x0,x1,yy in [(104,183,102),(104,169,122),(104,183,142)]:
-        if rounded(x,y,x0,yy,x1,yy+11,5):color=(242,235,255,255)
-    if 62<=x<=96 and abs(y-126)<=25 and abs((x-66)-abs(y-126))<7:color=(133,241,214,255)
-    for x0,x1,yy in [(30,78,218),(91,135,218),(148,226,218)]:
-        if rounded(x,y,x0,yy,x1,yy+7,3):color=(133,241,214,255)
+    if not rounded(x,y,6,6,250,250,45):return (0,0,0,0)
+    t=max(0,1-math.hypot(x-42,y-20)/300)
+    color=(int(12+35*t),int(13+19*t),int(20+54*t),255)
+    if not rounded(x,y,11,11,245,245,40):color=(121,94,181,255)
+    # A, italic S and a mint divider, large enough for taskbar sizes.
+    for line in [(39,167,79,77),(79,77,118,167),(55,137,103,137)]:
+        if segment(x,y,*line,10):color=(248,248,253,255)
+    if segment(x,y,121,176,143,74,5):color=(133,241,214,255)
+    # Simplified italic S made of rounded, continuous strokes.
+    points=[(209,84),(183,80),(168,88),(163,105),(174,117),(197,128),(203,141),(193,158),(175,166),(151,163)]
+    for p,q in zip(points,points[1:]):
+        if segment(x,y,*p,*q,10):color=(176,153,253,255)
+    if rounded(x,y,43,201,213,209,4):color=(133,241,214,255)
     return color
 raw=bytearray()
 for y in range(N):

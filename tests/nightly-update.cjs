@@ -42,6 +42,8 @@ const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNight
  assert.match(hooks,/MUI_PAGE_CUSTOMFUNCTION_SHOW StudioUpdateProgressShow/);
  assert(hooks.includes('0x00D4EBA1')&&hooks.includes('SetWindowTheme'));
  assert.equal(pkg.build.nsis.installerIcon,'desktop/icon.ico');
+ assert.match(hooks,/Call StudioBrandHeader/);
+ assert(hooks.includes('update-banner.bmp')&&pkg.scripts.dist.includes('tools/installer-brand.ps1'));
  assert(hooks.includes('${isUpdated}')&&hooks.includes('${isForceRun}')&&hooks.includes('${Silent}'));
  assert(hooks.includes('!insertmacro quitSuccess')&&hooks.includes('ExecShellAsUser'));
  console.log('Nightly installer flags and update-only automatic progress/relaunch hooks passed.');

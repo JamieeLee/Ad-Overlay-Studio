@@ -39,6 +39,7 @@ Features, improvements and fixes by version, newest first.
 - Show explicit Twitch pairing/authorization states rather than an empty Approval page; do not infer verified authorization from saved pairing data.
 - Compact material swatches, center labels, hide unnecessary pagination, and simplify canvas and OBS test toolbars with themed hover tips.
 - Trim the branded update progress window to its essential controls, hiding wizard navigation during updates.
+- Restore the original Studio wordmark in the native update window and simplify the application icon to a matching A/S mark.
 - Show branded native Windows installation progress in Studio’s dark, mint-accented palette and automatically relaunch Studio after in-app updates without the installation wizard.
 - Group common inspector controls into a responsive overview, use spare dock space for named material swatches, and unify readable button states.
 - Replace the page-style desktop editor with a docked canvas, compact inspector, material swatches and project status bar.
