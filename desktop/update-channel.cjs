@@ -19,4 +19,8 @@ async function feedFor(channel,request=fetch){
  const r=selectRelease(releases,channel);
  return r?{provider:'generic',url:DOWNLOAD+encodeURIComponent(r.tag_name)+'/',channel:'latest'}:null
 }
-module.exports={selectRelease,feedFor,compareVersions};
+const channels=['release','ptr','nightly'];
+function installedChannel(version){return /-nightly\.\d+$/.test(version)?'nightly':/-ptr\.\d+$/.test(version)?'ptr':'release'}
+function validChannel(value){return channels.includes(value)}
+function channelAllowsDowngrade(version,channel){return validChannel(channel)&&installedChannel(version)!==channel&&channel!=='nightly'}
+module.exports={selectRelease,feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade};

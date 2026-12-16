@@ -2,13 +2,28 @@
 const {execFile,spawn}=require('node:child_process');
 const {promisify}=require('node:util');
 const fs=require('node:fs/promises');
-const {createReadStream}=require('node:fs');
+const {createReadStream,existsSync}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const os=require('node:os');
-const REPO='JamieeLee/Twitch-Ad-Overlay', ARTIFACT='Ad-Overlay-Studio-Nightly', EXE='Ad_Overlay_Studio_Nightly_Setup.exe';
+const REPO='JamieeLee/Twitch-Ad-Overlay', ARTIFACT='Ad-Overlay-Studio-Unified-Nightly', EXE='Ad_Overlay_Studio_Nightly_Setup.exe';
 const execute=promisify(execFile);
-const gh=async args=>(await execute('gh',args,{windowsHide:true,timeout:600000,maxBuffer:4*1024*1024,env:{...process.env,GH_PROMPT_DISABLED:'1'}})).stdout;
+function ghExecutable(){
+ if(process.platform==='win32'){
+  for(const root of [process.env.ProgramFiles,process.env.LOCALAPPDATA&&path.join(process.env.LOCALAPPDATA,'Programs')]){
+   if(root){const file=path.join(root,'GitHub CLI','gh.exe');if(existsSync(file))return file}
+  }
+ }
+ return 'gh';
+}
+const gh=async (args,timeout=600000)=>(await execute(ghExecutable(),args,{windowsHide:true,timeout,maxBuffer:4*1024*1024,env:{...process.env,GH_PROMPT_DISABLED:'1'}})).stdout;
+async function prerequisites(command=gh){
+ try{await command(['--version'],15000)}catch{return 'missing'}
+ try{await command(['auth','status','--hostname','github.com'],15000);return 'ready'}catch{return 'auth'}
+}
+async function installCLI(command=execute){
+ await command('winget.exe',['install','--exact','--id','GitHub.cli','--source','winget','--accept-source-agreements','--accept-package-agreements','--disable-interactivity'],{windowsHide:true,timeout:600000,maxBuffer:4*1024*1024});
+}
 const numberOf=version=>Number(/-nightly\.(\d+)$/.exec(version)?.[1]||0);
 function selectRuns(runs,current){
  return runs.filter(r=>r.head_branch==='nightly'&&r.conclusion==='success'&&Number.isSafeInteger(r.id)&&r.id>0&&Number.isSafeInteger(r.run_number)&&r.run_number>current&&/^[0-9a-f]{40}$/.test(r.head_sha)).sort((a,b)=>b.run_number-a.run_number||b.id-a.id);
@@ -22,7 +37,7 @@ async function findNightly(version,command=gh){
  return null;
 }
 function validateManifest(m,run){
- if(!m||m.runId!==run.id||m.runNumber!==run.number||m.commit!==run.sha||m.installer!==EXE||!(/^[a-f0-9]{64}$/.test(m.sha256)))throw Error('Nightly manifest mismatch.');
+ if(!m||m.installIdentity!=='unified-v1'||m.runId!==run.id||m.runNumber!==run.number||m.commit!==run.sha||m.installer!==EXE||!(/^[a-f0-9]{64}$/.test(m.sha256)))throw Error('Nightly manifest mismatch.');
 }
 async function sha256(file){
  const hash=createHash('sha256');for await(const chunk of createReadStream(file))hash.update(chunk);return hash.digest('hex');
@@ -68,8 +83,8 @@ async function replaceNightly(run,previous,download=downloadNightly,clean=cleanN
 function installerArgs(installDir){return ['--updated','--force-run','/D='+installDir]}
 async function installNightly(download,installDir){
  if(!download||await sha256(download.file)!==download.sha256)throw Error('Nightly installer checksum mismatch.');
- // NSIS uses /D as its last argument. The installer is the separately named nightly application.
+ // NSIS uses /D as its last argument. Unified Nightly shares the Release/PTR installation identity.
  const child=spawn(download.file,installerArgs(installDir),{detached:true,stdio:'ignore',windowsHide:true});
  await new Promise((resolve,reject)=>{child.once('error',reject);child.once('spawn',resolve)});child.unref();
 }
-module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs,cleanNightlyCache,replaceNightly};
+module.exports={numberOf,selectRuns,validateManifest,findNightly,downloadNightly,installNightly,installerArgs,cleanNightlyCache,replaceNightly,prerequisites,installCLI};

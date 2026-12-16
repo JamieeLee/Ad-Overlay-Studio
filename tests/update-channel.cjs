@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
-const {selectRelease,feedFor}=require('../desktop/update-channel.cjs');
+const {selectRelease,feedFor,installedChannel,validChannel,channelAllowsDowngrade}=require('../desktop/update-channel.cjs');
 const mk=(tag_name,prerelease,assets=true,draft=false)=>({tag_name,prerelease,draft,assets:assets?[{name:'latest.yml'},{name:'Ad_Overlay_Studio_Setup_1.1.0.exe'}]:[]});
+assert.equal(installedChannel('1.1.0-nightly.44'),'nightly');assert(validChannel('nightly'));assert(!validChannel('main'));assert(channelAllowsDowngrade('1.1.0-nightly.44','release'));assert(!channelAllowsDowngrade('1.1.0','release'));assert(!channelAllowsDowngrade('1.1.0','nightly'));
 const releases=[mk('v1.0',false,false),mk('v1.1.0-ptr.2',true),mk('v1.1.0-ptr.10',true),mk('v1.1.0-ptr.20',true,true,true),mk('v1.1.0',false)];
 assert.equal(selectRelease(releases,'release').tag_name,'v1.1.0');
 assert.equal(selectRelease(releases,'ptr').tag_name,'v1.1.0-ptr.10');

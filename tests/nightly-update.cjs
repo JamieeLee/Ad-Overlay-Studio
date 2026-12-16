@@ -1,16 +1,18 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNightlyCache,replaceNightly}=require('../desktop/nightly-update.cjs');
+const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNightlyCache,replaceNightly,prerequisites,installCLI}=require('../desktop/nightly-update.cjs');
 (async()=>{
  const run=(number,branch='nightly',conclusion='success')=>({id:100+number,run_number:number,head_branch:branch,conclusion,head_sha:'a'.repeat(40)});
  const rows=[run(9),run(10),run(11,'dev'),run(12,'nightly','failure'),run(8)];
  assert.equal(numberOf('1.1.0-nightly.9'),9);
  assert.deepEqual(selectRuns(rows,8).map(r=>r.run_number),[10,9]);
- const calls=[];const command=async args=>{calls.push(args);return JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:rows}:{artifacts:[{name:'Ad-Overlay-Studio-Nightly',expired:args[1].includes('/110/'),size_in_bytes:100}]})};
+ const calls=[];const command=async args=>{calls.push(args);return JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:rows}:{artifacts:[{name:'Ad-Overlay-Studio-Unified-Nightly',expired:args[1].includes('/110/'),size_in_bytes:100}]})};
  const selected=await findNightly('1.1.0-nightly.8',command);
  assert.equal(selected.number,9);assert.equal(calls.length,3);
- const m={runId:109,runNumber:9,commit:'a'.repeat(40),installer:'Ad_Overlay_Studio_Nightly_Setup.exe',sha256:'b'.repeat(64)};
- validateManifest(m,selected);assert.throws(()=>validateManifest({...m,runId:110},selected));assert.throws(()=>validateManifest({...m,installer:'../other.exe'},selected));assert.throws(()=>validateManifest({...m,sha256:'bad'},selected));
+ const m={installIdentity:'unified-v1',runId:109,runNumber:9,commit:'a'.repeat(40),installer:'Ad_Overlay_Studio_Nightly_Setup.exe',sha256:'b'.repeat(64)};
+ validateManifest(m,selected);assert.throws(()=>validateManifest({...m,installIdentity:undefined},selected));
+ assert.equal(await prerequisites(async()=>{throw Error('missing')}),'missing');assert.equal(await prerequisites(async args=>{if(args[0]==='auth')throw Error('auth')}),'auth');assert.equal(await prerequisites(async()=>''),'ready');let cliArgs;await installCLI(async (exe,args)=>{assert.equal(exe,'winget.exe');cliArgs=args});assert(cliArgs.includes('GitHub.cli'));
+assert.throws(()=>validateManifest({...m,runId:110},selected));assert.throws(()=>validateManifest({...m,installer:'../other.exe'},selected));assert.throws(()=>validateManifest({...m,sha256:'bad'},selected));
  const old={run:{number:9},dir:'old'},next={run:{number:10},dir:'new'};
  let cleaned=[];
  assert.equal(await replaceNightly({number:9},old,()=>{throw Error('unnecessary download')}),old);
@@ -36,6 +38,7 @@ const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNight
  const pkg=require('../package.json');
  assert.equal(pkg.build.nsis.oneClick,false,'Manual setup retains its choices');
  assert.equal(pkg.build.nsis.include,'desktop/installer.nsh');
+ const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/nightly.yml'),'utf8');assert(workflow.includes('Ad-Overlay-Studio-Unified-Nightly')&&!workflow.includes('p.build.appId+=')&&!workflow.includes('p.name="ad-overlay-studio-nightly"'));
  const hooks=fs.readFileSync(path.join(__dirname,'../desktop/installer.nsh'),'utf8');
  assert.match(hooks,/!macro customInstallMode/);
  assert.match(hooks,/!macro customInstall\r?\n/);

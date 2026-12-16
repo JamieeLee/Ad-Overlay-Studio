@@ -6,10 +6,8 @@ const {pathToFileURL}=require('node:url');
 const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
 const nightly=require('./nightly-update.cjs');
-const isNightly=/-nightly\./.test(app.getVersion());
-if(isNightly)app.setPath('userData',path.join(app.getPath('appData'),'Ad Overlay Studio Nightly'));
 let nightlyCandidate=null,nightlyDownload=null;
-const {feedFor,compareVersions}=require('./update-channel.cjs');
+const {feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade}=require('./update-channel.cjs');
 let stagedVersion=null,releaseCandidate=null;
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
@@ -44,11 +42,11 @@ const {installedFonts}=require('./font-catalog.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false,installing=false,changingChannel=false;
 const {closeForUpdate}=require('./update-install.cjs');
-let updateChannel=isNightly?'nightly':/-ptr\./.test(app.getVersion())?'ptr':'release';
+let updateChannel=installedChannel(app.getVersion()),installingCLI=false;
 const channelFile=()=>path.join(app.getPath('userData'),'update-channel.json');
-async function loadChannel(){if(isNightly)return;try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(['release','ptr'].includes(v))updateChannel=v}catch{}}
+async function loadChannel(){try{const v=JSON.parse(await fs.readFile(channelFile(),'utf8'));if(validChannel(v))updateChannel=v}catch{}}
 let status={kind:'idle',message:'Check GitHub for updates.'};
-const publish=s=>{status=s;if(win&&!win.isDestroyed())win.webContents.send('studio:update',s)};
+const publish=s=>{status={...s,channel:updateChannel};if(win&&!win.isDestroyed())win.webContents.send('studio:update',status)};
 const safeError=()=>{if(installing){installing=false;ready=false;if(!win||win.isDestroyed())createWindow();}publish({kind:'error',message:'Could not complete the desktop update. Try again later or open GitHub Releases.'})};
 function allowedLink(raw){try{const u=new URL(raw);return u.protocol==='https:'&&['github.com','www.twitch.tv','twitch.tv','dev.twitch.tv','streamlabs.com'].includes(u.hostname)&&!u.username&&!u.password}catch{return false}}
 function handler(name,fn){ipcMain.handle('studio:'+name,async(e,...args)=>{
@@ -61,7 +59,7 @@ function publishReady(message='Update downloaded. Click Close & update when read
 async function downloadSelected(){
  downloading=true;publish({kind:'downloading',percent:0,message:'Downloading update…'});
  try{
-  if(isNightly){
+  if(updateChannel==='nightly'){
    publish({kind:'downloading',message:'Downloading nightly artifact…'});
    nightlyDownload=await nightly.replaceNightly(nightlyCandidate,nightlyDownload);
    stagedVersion='nightly.'+nightlyDownload.run.number;publishReady('Nightly downloaded. Close & update.');
@@ -71,18 +69,24 @@ async function downloadSelected(){
    ready=false;stagedVersion=null;await autoUpdater.downloadUpdate();
   }
  }catch{
-  if(isNightly&&nightlyDownload)publishReady('Could not replace the staged update. Check again to retry.');
+  if(updateChannel==='nightly'&&nightlyDownload)publishReady('Could not replace the staged update. Check again to retry.');
   else safeError();
  }finally{downloading=false}
  return status;
 }
 async function checkForUpdates(){
  if(!app.isPackaged||process.platform!=='win32'){publish({kind:'unavailable',message:'Automatic installation is available in the packaged Windows edition.'});return status}
- if(checking||downloading||installing||restarting||changingChannel)return status;
+ if(checking||downloading||installing||restarting||changingChannel||installingCLI)return status;
  checking=true;const wasReady=ready;
  if(!wasReady)publish({kind:'checking',message:'Checking GitHub…'});
  try{
-  if(isNightly){
+  if(updateChannel==='nightly'){
+   const dependency=await nightly.prerequisites();
+   if(dependency!=='ready'){
+    if(wasReady)publishReady('Nightly staged; GitHub CLI is not ready for another check.');
+    else publish({kind:'nightly-setup',dependency,message:dependency==='missing'?'Nightly requires GitHub CLI (gh). Install it, then sign in to GitHub.':'Sign in with gh auth login in a terminal, then check again.'});
+    return status;
+   }
    await nightly.cleanNightlyCache(nightlyDownload?.dir);
    const found=await nightly.findNightly(app.getVersion());
    if(wasReady){
@@ -92,7 +96,7 @@ async function checkForUpdates(){
   }else{
    const feed=await feedFor(updateChannel);
    if(!feed){if(wasReady)publishReady();else publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
-   releaseCandidate=null;autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=false;autoUpdater.allowPrerelease=updateChannel==='ptr';
+   releaseCandidate=null;autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=channelAllowsDowngrade(app.getVersion(),updateChannel);autoUpdater.allowPrerelease=updateChannel==='ptr';
    await autoUpdater.checkForUpdates();
    if(wasReady){
     if(releaseCandidate&&compareVersions(releaseCandidate.version,stagedVersion)>0)await downloadSelected();
@@ -101,14 +105,14 @@ async function checkForUpdates(){
   }
  }catch{
   if(wasReady&&ready)publishReady('Could not check for a newer update. Check again to retry.');
-  else if(isNightly)publish({kind:'error',message:'Could not check Nightly. Verify GitHub CLI authentication and try again.'});
+  else if(updateChannel==='nightly')publish({kind:'error',message:'Could not check Nightly. Verify GitHub CLI authentication and try again.'});
   else safeError();
  }finally{checking=false}
  return status;
 }
 // The renderer keeps its existing startup check; this timer only runs while
 // the main Studio window exists, even if it is minimized.
-const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!installing&&!restarting&&!changingChannel});
+const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&process.platform==='win32'&&!!win&&!win.isDestroyed()&&!checking&&!downloading&&!installing&&!restarting&&!changingChannel&&!installingCLI});
 function register(){
  handler('version',()=>app.getVersion());
  handler('font-families',installedFonts);
@@ -154,19 +158,31 @@ function register(){
   if(chosen.canceled||!chosen.filePaths.length)return null;
   const p=chosen.filePaths[0];await store.stat(p);return store.remember(p,kind==='directory'?'directory':'file')
  });
- handler('default-folder',async()=>{const folder=path.join(app.getPath('documents'),isNightly?'Ad Overlay Studio Nightly':'Ad Overlay Studio');await fs.mkdir(folder,{recursive:true});return store.remember(folder,'directory')});
+ handler('default-folder',async()=>{const folder=path.join(app.getPath('documents'),'Ad Overlay Studio');await fs.mkdir(folder,{recursive:true});return store.remember(folder,'directory')});
  handler('read',id=>store.read(id));handler('write',(id,t)=>store.write(id,t));
  handler('child',(id,n,c)=>store.child(id,n,c===true));handler('list',id=>store.list(id));
  handler('same',(a,b)=>store.same(a,b));handler('relative',(a,b)=>store.relative(a,b));
  handler('update-status',()=>({...status,channel:updateChannel}));
  handler('update-channel',async channel=>{
-  if(isNightly||!['release','ptr'].includes(channel))throw Error('Invalid update channel.');
-  if(checking||downloading||ready||installing||changingChannel)throw Error('Finish the current update first.');
+  if(!validChannel(channel))throw Error('Invalid update channel.');
+  if(channel===updateChannel)return updateChannel;
+  if(checking||downloading||installing||changingChannel||installingCLI)throw Error('Finish the current update operation first.');
   changingChannel=true;
   try{
-   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;
+   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;stagedVersion=null;
+   await nightly.cleanNightlyCache();
    publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
   }finally{changingChannel=false}
+ });
+ handler('install-github-cli',async()=>{
+  if(process.platform!=='win32'||updateChannel!=='nightly'||installingCLI||checking||downloading||installing||ready||changingChannel||status.dependency!=='missing')throw Error('GitHub CLI setup unavailable.');
+  installingCLI=true;
+  try{
+   const choice=await dialog.showMessageBox(win,{type:'question',buttons:['Install GitHub CLI','Cancel'],defaultId:1,cancelId:1,message:'Install GitHub CLI (gh) using Windows Package Manager?',detail:'This installs the official GitHub CLI package and accepts its package/source agreements. You still sign in yourself. Studio does not receive your GitHub credentials.'});
+   if(choice.response!==0)return false;
+   publish({kind:'nightly-setup',dependency:'installing',message:'Installing GitHub CLI with WinGet…'});await nightly.installCLI();return true
+  }catch{publish({kind:'nightly-setup',dependency:'missing',message:'WinGet could not install GitHub CLI. Use the official installation guide or try again.'});return false}
+  finally{installingCLI=false}
  });
  handler('update-check',checkForUpdates);
  handler('update-download',async()=>{if(status.kind!=='available'||checking||downloading||ready||installing||changingChannel)return status;return downloadSelected()});
@@ -176,7 +192,7 @@ function register(){
   // Never close Studio while a newer installer is still downloading.
   await checkForUpdates();
   if(!ready||checking||downloading||installing||restarting)throw Error('Update not ready. Check for updates and retry.');
-  if(isNightly&&nightlyCandidate&&nightlyCandidate.number>nightlyDownload.run.number)throw Error('Newer nightly not downloaded. Check again to retry.');
+  if(updateChannel==='nightly'&&(!nightlyDownload||nightlyCandidate&&nightlyCandidate.number>nightlyDownload.run.number))throw Error('Newer nightly not downloaded. Check again to retry.');
   installing=true;
   const version=status.version;
   publish({kind:'installing',version,message:'Closing Studio. The Windows installer will show installation progress.'});
@@ -184,7 +200,7 @@ function register(){
   setImmediate(async()=>{
    try{
     await closeForUpdate(BrowserWindow.getAllWindows());
-    if(isNightly){await nightly.installNightly(nightlyDownload,path.dirname(process.execPath));app.quit()}
+    if(updateChannel==='nightly'){await nightly.installNightly(nightlyDownload,path.dirname(process.execPath));app.quit()}
     else autoUpdater.quitAndInstall(false,true);
    }catch{
     installing=false;
@@ -246,9 +262,9 @@ if(!ownsInstance)app.quit();else{
 
  app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
  app.whenReady().then(async()=>{
-  app.setAppUserModelId(isNightly?'io.github.jamieelee.adoverlaystudio.nightly':'io.github.jamieelee.adoverlaystudio');
+  app.setAppUserModelId('io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();if(isNightly)await nightly.cleanNightlyCache();register();if(!isNightly)configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();await nightly.cleanNightlyCache();register();configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>{if(!installing&&!restarting)app.quit()});
 }

@@ -107,7 +107,9 @@ WebSocket is only needed for Studio's remote testing and refresh controls, not n
 
 ## 7. Update or reconnect
 
-Select the Release (stable) or Development (PTR) update channel, check for updates, click **Download update**, then **Close & update** when ready. Your settings are retained.
+Select Release (stable, default), Development (PTR), or Nightly (advanced) in Preferences → Updates. Check for updates, click **Download update**, then **Close & update** when ready. Unified builds share one Windows installation and settings. Nightly needs the official GitHub CLI (`gh`) and your own GitHub authentication (`gh auth login --hostname github.com`); Git itself is not required by the updater. Studio offers an optional WinGet installation of GitHub CLI. Switching back to Release or PTR can install an older version, and older published builds may not expose Nightly until the unified updater reaches those channels.
+
+**Migrating the old standalone Nightly:** close it and preserve any saved marquee HTML and its existing OBS source. Install the new unified build into the regular Ad Overlay Studio location (not the old Nightly folder). Relink your existing marquee and restore any separate Nightly preferences manually. Once verified, uninstall the old separately named Nightly application; its files and profile are not automatically deleted or merged. The old updater intentionally cannot fetch unified artifacts.
 
 After updating, save the linked marquee once and refresh its existing OBS browser source to apply the new runtime. You should not need to create another source or pair Twitch again.
 
