@@ -1,16 +1,41 @@
 let timer,latest;
-let popupPreview;
-function openPreview(duration){
+let popupPreview,localPreviewRun=null,localPreviewClock;
+const localPreviewButtons=["popout","10","60","full"];
+function clearLocalPreview(message){
+ clearInterval(localPreviewClock);localPreviewClock=null;localPreviewRun=null;
+ for(const id of localPreviewButtons)el("localPreview-"+id).setAttribute("aria-pressed","false");
+ if(message!==undefined)el("previewState").textContent=message;
+}
+function paintLocalPreview(){
+ const run=localPreviewRun;if(!run)return;
+ if(run.window.closed){clearLocalPreview("Local preview closed. OBS is not affected.");return}
+ const left=Math.max(0,Math.ceil((run.endsAt-Date.now())/1000));
+ if(!left){clearLocalPreview("Local preview complete. OBS is not affected.");return}
+ const label=({"popout":"Pop-out preview","10":"10s local preview","60":"60s local preview","full":"Full local preview"})[run.id];
+ const msg=label+" · "+left+"s remaining · OBS is not affected.";
+ if(el("previewState").textContent!==msg)el("previewState").textContent=msg;
+}
+function startLocalPreview(w,id,duration,startedAt=Date.now()){
+ clearLocalPreview();
+ if(!localPreviewButtons.includes(id))id="popout";
+ localPreviewRun={window:w,id,endsAt:startedAt+duration*1000};
+ el("localPreview-"+id).setAttribute("aria-pressed","true");
+ paintLocalPreview();
+ if(localPreviewRun)localPreviewClock=setInterval(paintLocalPreview,250);
+}
+function openPreview(duration,id="popout"){
  const report=msg=>{el("previewState").textContent=msg};
  const c=config();duration=Math.min(300,Math.max(2,Number(duration)||c.seconds));
+ clearLocalPreview();
  if(popupPreview&&!popupPreview.closed)popupPreview.close();
+ popupPreview=null;
  const w=window.open("","TwitchAdMarqueePreview","popup,width=1000,height=580,resizable=yes");
  if(!w){report("Pop-up blocked. Allow pop-ups for this page and try again.");if(activeWorkspace!=="design")switchWorkspace("design");return}
  try{
   const marker={duration,background:val("back")};
   const ticket={id:"studio-local-preview",client:"preview",channel:displayChannel(c,{channel:val("channel")}),device:"",expires:0,interval:5};
   const html=render(ticket,c).replace("if(window.__studioPreview){",()=>"window.__studioPreview="+JSON.stringify(marker).replaceAll("<","\\u003c")+";\nif(window.__studioPreview){");
-  w.document.open();w.document.write(html);w.document.close();w.focus();popupPreview=w;report("Local preview opened. OBS is not affected.");
+  w.document.open();w.document.write(html);w.document.close();w.focus();popupPreview=w;startLocalPreview(w,id,duration);
  }catch(e){w.close();report("Could not open preview: "+e.message);if(activeWorkspace!=="design")switchWorkspace("design")}
 }
 // Independent from public release numbering: identifies the exported OBS runtime.

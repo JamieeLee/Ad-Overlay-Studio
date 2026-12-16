@@ -238,3 +238,27 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 #edit :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #bba3ff;outline-offset:2px}
 @media(max-width:1100px){#edit .typeToolbar{grid-template-columns:repeat(6,minmax(0,1fr))}#edit .typeToolbar label:first-child{grid-column:span 3}#edit .typeToolbar label:nth-child(2){grid-column:span 3}#edit .typeToolbar label:nth-child(n+3){grid-column:span 2}}
 @media(max-width:440px){#edit #live,#edit #work>section{padding:10px}#edit .typeToolbar{padding:8px;gap:6px}#edit .typeToolbar label:first-child{grid-column:span 6}#edit .typeToolbar label:nth-child(2),#edit .typeToolbar label:nth-child(3){grid-column:span 3}#edit .typeToolbar label:nth-child(4),#edit .typeToolbar label:nth-child(5){grid-column:span 3}}
+
+/* Physical-feeling studio controls: a quiet metal face, defined lower edge,
+   and short press travel. State colors remain consistent across workspaces. */
+main :is(button:not(.inlineLink),a.action:not(#dragSource)){
+ border-radius:7px;background-image:linear-gradient(180deg,#ffffff13 0%,#ffffff03 42%,#0000001c 100%);
+ box-shadow:inset 0 1px 0 #ffffff26,inset 0 -1px 0 #0004,0 2px 0 #090a12,0 4px 7px #0003;
+ transition:filter 120ms ease,box-shadow 80ms ease,transform 80ms ease;
+}
+main :is(button:not(.inlineLink):not(:disabled),a.action:not(#dragSource):not([aria-disabled=true])):hover{filter:brightness(1.12)}
+main :is(button:not(.inlineLink):not(:disabled),a.action:not(#dragSource):not([aria-disabled=true])):active{transform:translateY(1px);box-shadow:inset 0 2px 5px #0005,0 1px 0 #080911;filter:brightness(.98)}
+main button:disabled{box-shadow:inset 0 1px 0 #ffffff0b;cursor:default}
+#studioToolbar #workspaceNav button{background-color:#292b3e;border-color:#53556c}
+#studioToolbar #workspaceNav button[aria-pressed=true]{background-color:#85f1d6;color:#10221d;border-color:#b0ffed;box-shadow:inset 0 1px 0 #ffffff65,inset 0 -2px 0 #163a2b35,0 2px 0 #102b25}
+#edit :is(.canvasActions,.designTest,#vars) button:not(.inlineLink){font-weight:650;min-height:32px;border-radius:6px;border-color:#585a75}
+#edit :is(.canvasActions,.designTest) button.alt:not(.stopTest){background-color:#303247}
+#edit :is(.canvasActions,.designTest) button[id^="localPreview-"][aria-pressed=true],
+#edit .designTest .testGrid button[aria-pressed=true]{
+ background:linear-gradient(180deg,#b3ffeb,#85f1d6 55%,#63d8bc);color:#10221d;border-color:#baffed;
+ box-shadow:inset 0 1px 0 #ffffff90,inset 0 -2px 0 #1f755347,0 2px 0 #285e51,0 0 10px #85f1d644;
+}
+#edit .designTest .stopTest:active,#edit .designTest .stopTest[data-flash=true]{background:#fa829a;color:#24101a;border-color:#ffbdca!important}
+#edit #previewState{font-variant-numeric:tabular-nums}
+#edit #previewState:empty{display:none}
+@media(prefers-reduced-motion:reduce){main :is(button,a.action){transition:none}main :is(button,a.action):active{transform:none}}
