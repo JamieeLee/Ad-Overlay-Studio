@@ -389,7 +389,7 @@
 .studio-desktop #edit #canvasZoomPanel .zoomPresets{margin-bottom:0;justify-content:flex-start}
 
 .studio-desktop #preferencesTitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 4px;line-height:1.15}
-.studio-desktop #preferencesTitle em{color:#b099fd;font-weight:450}
+.studio-desktop :is(#preferencesTitle,#finishTitle) em{color:#b099fd;font-weight:450}
 .studio-desktop #preferencesTitle .preferencesCaption{font-size:12px;font-weight:500;color:#bdbbcd;margin-left:5px}
 
 .studio-desktop #nightlySetup .hint{font-size:12px;margin:0 0 4px}
