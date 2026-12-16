@@ -33,7 +33,8 @@ def notes_between(older, newer):
 
 def make_sections(current, previous):
     chain = [current]
-    for run in sorted(previous, key=lambda x: x["run_number"], reverse=True):
+    eligible = (run for run in previous if run.get("head_branch") == "nightly" and run.get("status") == "completed" and run.get("conclusion") == "success")
+    for run in sorted(eligible, key=lambda x: x["run_number"], reverse=True):
         if run["run_number"] < chain[-1]["run_number"] and ancestor(run["head_sha"], chain[-1]["head_sha"]):
             chain.append(run)
         if len(chain) >= 9:
@@ -49,7 +50,7 @@ def make_sections(current, previous):
 def main():
     current = {"run_number": int(os.environ["GITHUB_RUN_NUMBER"]), "head_sha": os.environ["GITHUB_SHA"]}
     repo = os.environ["GITHUB_REPOSITORY"]
-    url = f"https://api.github.com/repos/{repo}/actions/workflows/nightly.yml/runs?branch=nightly&status=success&per_page=30"
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/nightly.yml/runs?per_page=100"
     request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json", "User-Agent": "Ad-Overlay-Studio-CI"})
     try:
         with urllib.request.urlopen(request, timeout=15) as response:

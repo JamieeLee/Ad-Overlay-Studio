@@ -26,13 +26,16 @@ async function installCLI(command=execute){
 }
 const numberOf=version=>Number(/-nightly\.(\d+)$/.exec(version)?.[1]||0);
 function selectRuns(runs,current){
- return runs.filter(r=>r.head_branch==='nightly'&&r.conclusion==='success'&&Number.isSafeInteger(r.id)&&r.id>0&&Number.isSafeInteger(r.run_number)&&r.run_number>current&&/^[0-9a-f]{40}$/.test(r.head_sha)).sort((a,b)=>b.run_number-a.run_number||b.id-a.id);
+ return runs.filter(r=>r.head_branch==='nightly'&&r.status==='completed'&&r.conclusion==='success'&&Number.isSafeInteger(r.id)&&r.id>0&&Number.isSafeInteger(r.run_number)&&r.run_number>current&&/^[0-9a-f]{40}$/.test(r.head_sha)).sort((a,b)=>b.run_number-a.run_number||b.id-a.id);
 }
 async function findNightly(version,command=gh){
- const {workflow_runs:runs}=JSON.parse(await command(['api','repos/'+REPO+'/actions/workflows/nightly.yml/runs?branch=nightly&status=success&per_page=20']));
- for(const run of selectRuns(runs||[],numberOf(version))){
-  const {artifacts}=JSON.parse(await command(['api','repos/'+REPO+'/actions/runs/'+run.id+'/artifacts?per_page=100']));
-  if(artifacts?.some(a=>a.name===ARTIFACT&&!a.expired&&a.size_in_bytes>0))return {id:run.id,number:run.run_number,sha:run.head_sha};
+ // GitHub's filtered workflow listing can lag behind completed runs.
+ const {workflow_runs:runs}=JSON.parse(await command(['api','repos/'+REPO+'/actions/workflows/nightly.yml/runs?per_page=100'],30000));
+ if(!Array.isArray(runs))throw Error('Invalid Nightly workflow response.');
+ for(const run of selectRuns(runs,numberOf(version))){
+  const {artifacts}=JSON.parse(await command(['api','repos/'+REPO+'/actions/runs/'+run.id+'/artifacts?per_page=100'],30000));
+  if(!Array.isArray(artifacts))throw Error('Invalid Nightly artifact response.');
+  if(artifacts.some(a=>a.name===ARTIFACT&&!a.expired&&a.size_in_bytes>0))return {id:run.id,number:run.run_number,sha:run.head_sha};
  }
  return null;
 }

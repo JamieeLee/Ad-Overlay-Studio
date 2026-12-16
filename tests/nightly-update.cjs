@@ -2,13 +2,19 @@
 const assert=require('node:assert/strict');
 const {numberOf,selectRuns,validateManifest,findNightly,installerArgs,cleanNightlyCache,replaceNightly,prerequisites,installCLI}=require('../desktop/nightly-update.cjs');
 (async()=>{
- const run=(number,branch='nightly',conclusion='success')=>({id:100+number,run_number:number,head_branch:branch,conclusion,head_sha:'a'.repeat(40)});
- const rows=[run(9),run(10),run(11,'dev'),run(12,'nightly','failure'),run(8)];
+ const run=(number,branch='nightly',conclusion='success',status='completed')=>({id:100+number,run_number:number,head_branch:branch,conclusion,status,head_sha:'a'.repeat(40)});
+ const rows=[run(9),run(10),run(11,'dev'),run(12,'nightly','failure'),run(13,'nightly',null,'in_progress'),run(14,'nightly','success','queued'),run(8)];
  assert.equal(numberOf('1.1.0-nightly.9'),9);
  assert.deepEqual(selectRuns(rows,8).map(r=>r.run_number),[10,9]);
  const calls=[];const command=async args=>{calls.push(args);return JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:rows}:{artifacts:[{name:'Ad-Overlay-Studio-Unified-Nightly',expired:args[1].includes('/110/'),size_in_bytes:100}]})};
  const selected=await findNightly('1.1.0-nightly.8',command);
  assert.equal(selected.number,9);assert.equal(calls.length,3);
+ assert.equal(calls[0][1],'repos/JamieeLee/Twitch-Ad-Overlay/actions/workflows/nightly.yml/runs?per_page=100');
+ // Reproduce a fresh run missing from GitHub's filtered listing.
+ const latest=await findNightly('1.1.0-nightly.54',async args=>JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:args[1].includes('status=')?[run(54)]:[run(56,'nightly',null,'in_progress'),run(55),run(54)]}:{artifacts:[{name:'Ad-Overlay-Studio-Unified-Nightly',expired:false,size_in_bytes:100}]}));
+ assert.equal(latest.number,55);
+ await assert.rejects(findNightly('1.1.0-nightly.54',async()=>JSON.stringify({})),/Invalid Nightly workflow response/);
+ await assert.rejects(findNightly('1.1.0-nightly.54',async args=>JSON.stringify(args[1].includes('/workflows/')?{workflow_runs:[run(55)]}:{})),/Invalid Nightly artifact response/);
  const m={installIdentity:'unified-v1',runId:109,runNumber:9,commit:'a'.repeat(40),installer:'Ad_Overlay_Studio_Nightly_Setup.exe',sha256:'b'.repeat(64)};
  validateManifest(m,selected);assert.throws(()=>validateManifest({...m,installIdentity:undefined},selected));
  assert.equal(await prerequisites(async()=>{throw Error('missing')}),'missing');assert.equal(await prerequisites(async args=>{if(args[0]==='auth')throw Error('auth')}),'auth');assert.equal(await prerequisites(async()=>''),'ready');let cliArgs;await installCLI(async (exe,args)=>{assert.equal(exe,'winget.exe');cliArgs=args});assert(cliArgs.includes('GitHub.cli'));

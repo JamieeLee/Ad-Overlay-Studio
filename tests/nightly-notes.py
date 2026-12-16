@@ -21,3 +21,11 @@ with patch.object(module, "git", side_effect=fake_git):
 with patch.object(module, "git", return_value=""):
     assert module.notes_between("old", "new") == ["Maintenance build. No new user-facing changelog entries."]
 print("Curated nightly notes and maintenance fallback passed.")
+
+current = {"run_number": 56, "head_sha": "current"}
+def run(number, branch="nightly", status="completed", conclusion="success"):
+    return {"run_number": number, "head_sha": str(number), "head_branch": branch, "status": status, "conclusion": conclusion}
+with patch.object(module, "ancestor", return_value=True), patch.object(module, "notes_between", return_value=["Verified change."]):
+    sections = module.make_sections(current, [run(55), run(54, conclusion="failure"), run(53, branch="dev"), run(52, status="in_progress"), run(51)])
+    assert [section["heading"] for section in sections] == ["Nightly #56 · since #55", "Nightly #55 · since #51"]
+print("Local filtering of workflow history passed.")
