@@ -48,6 +48,9 @@ assert.throws(()=>validateManifest({...m,runId:110},selected));assert.throws(()=
  assert.match(hooks,/Call StudioUpdateSplash/);
  assert(hooks.includes('studio-update.ico')&&hooks.includes('SetWindowLongW')&&hooks.includes('0xFF30FFFF'));
  assert(hooks.includes('splashParentLoop')&&hooks.includes('splashPageLoop')&&hooks.includes('GetDlgItem $0 $1 1004'));
+ assert(!/\brR[0-9]/.test(hooks),'Use documented System register syntax');
+ assert(hooks.includes('i r12,i r13,i 0x76)i.r3')&&hooks.includes('GetClientRect')&&hooks.includes('splashFallback')&&hooks.includes('ShowWindow $HWNDPARENT 5'));
+ assert(hooks.indexOf('splashCommit:')<hooks.indexOf('splashParentLoop:'),'Validate geometry before hiding wizard controls');
  assert(hooks.includes('${isUpdated}')&&hooks.includes('${isForceRun}')&&hooks.includes('${Silent}'));
  assert(hooks.includes('!insertmacro quitSuccess')&&hooks.includes('ExecShellAsUser'));
  console.log('Nightly installer flags and update-only automatic progress/relaunch hooks passed.');

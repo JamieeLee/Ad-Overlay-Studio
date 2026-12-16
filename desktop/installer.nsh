@@ -44,6 +44,9 @@ Function StudioUpdateSplash
   Push $R1
   Push $R2
   Push $R3
+  Push $R4
+  Push $R5
+  Push $R6
   ; Locate the live InstallFiles page and native progress bar first.
   FindWindow $1 "#32770" "" $HWNDPARENT
   StrCmp $1 0 splashRestore
@@ -59,13 +62,15 @@ Function StudioUpdateSplash
   IntOp $7 $6 * 3
   IntOp $8 $6 * 3
   IntOp $8 $8 / 4
-  IntOp $9 $7 * 2
   IntOp $R0 $8 * 3
   ; Use the existing outer width, with a compact row height.
   System::Call 'user32::GetWindowRect(p $HWNDPARENT,p r2)i.r3'
   StrCmp $3 0 splashFree
-  System::Call '*$2(i.r3,i.r4,i.r5,i.rR1)'
+  System::Call '*$2(i.r3,i.r4,i.r5,i.r11)'
   IntOp $R2 $5 - $3
+  IntOp $R6 $R1 - $4
+  IntCmp $R2 120 splashFree splashFree 0
+  IntCmp $R6 60 splashFree splashFree 0
   IntOp $R3 $7 + $8
   IntOp $R3 $R3 + $8
   IntOp $5 $R2 - $7
@@ -76,10 +81,29 @@ Function StudioUpdateSplash
   ; Load at the native splash size. If loading fails, keep standard setup UI.
   System::Call 'user32::LoadImageW(p 0,w "$PLUGINSDIR\studio-update.ico",i 1,i r7,i r7,i 0x10)p.r9'
   StrCmp $9 0 splashFree
-  System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "",i 0x50000003,i r8,i r8,i r7,i r7,p r1,p 0,p 0,p 0)p.rR1'
+  System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "",i 0x50000003,i r8,i r8,i r7,i r7,p r1,p 0,p 0,p 0)p.r11'
   StrCmp $R1 0 splashDeleteIcon
-  StrCpy $StudioSplashIcon $R1
   SendMessage $R1 0x0170 $9 0
+  ; Keep the normal installer layout until the outer window has been
+  ; successfully resized. On failure restore its original styles and size.
+  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -16)i.r14'
+  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -20)i.r15'
+  IntOp $4 $R4 & 0xFF30FFFF
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -16,i r4)'
+  IntOp $4 $R5 & 0xFFFDFCFE
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -20,i r4)'
+  System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i r12,i r13,i 0x76)i.r3'
+  StrCmp $3 0 splashFallback
+  System::Call 'user32::GetClientRect(p $HWNDPARENT,p r2)i.r3'
+  StrCmp $3 0 splashFallback
+  System::Call '*$2(i,i,i.r3,i.r4)'
+  IntOp $3 $3 - $R2
+  IntCmp $3 -8 splashCheckHeight splashFallback splashCheckHeight
+ splashCheckHeight:
+  IntOp $4 $4 - $R3
+  IntCmp $4 -8 splashCommit splashFallback splashCommit
+ splashCommit:
+  StrCpy $StudioSplashIcon $R1
   ; Hide every direct wizard child except the active page, including
   ; the header, icon, separator, Back/Next/Cancel and branding controls.
   System::Call 'user32::GetWindow(p $HWNDPARENT,i 5)p.r4'
@@ -107,19 +131,9 @@ Function StudioUpdateSplash
   System::Call 'uxtheme::SetWindowTheme(p r0,w " ",w " ")'
   SendMessage $0 0x409 0 0x00D4EBA1
   SendMessage $0 0x2001 0 0x00434334
-  ; Remove the native caption, system menu, min/max boxes and sizing frame.
-  ; Keep the window title for taskbar/accessibility and native error dialogs.
-  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -16)i.r4'
-  IntOp $4 $4 & 0xFF30FFFF
-  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -16,i r4)'
-  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -20)i.r4'
-  IntOp $4 $4 & 0xFFFDFCFE
-  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -20,i r4)'
   SendMessage $HWNDPARENT 0x000C 0 "STR:Updating Ad Overlay Studio"
-  ; Frame-changed, no activate, no move: retain the original desktop position.
-  System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i rR2,i rR3,i 0x36)'
   ; The active page covers the entire client area, including the old header.
-  System::Call 'user32::SetWindowPos(p r1,p 0,i 0,i 0,i rR2,i rR3,i 0x50)'
+  System::Call 'user32::SetWindowPos(p r1,p 0,i 0,i 0,i r12,i r13,i 0x50)'
   IntOp $3 $7 + $8
   IntOp $3 $3 + $8
   IntOp $4 $7 - $6
@@ -127,13 +141,26 @@ Function StudioUpdateSplash
   IntOp $4 $4 + $8
   System::Call 'user32::SetWindowPos(p r0,p 0,i r3,i r4,i r5,i r6,i 0x50)'
   System::Call 'user32::SetWindowPos(p $StudioSplashIcon,p 0,i r8,i r8,i r7,i r7,i 0x50)'
-  System::Call 'user32::InvalidateRect(p $HWNDPARENT,p 0,i 1)'
+  ShowWindow $1 5
+  ShowWindow $0 5
+  ShowWindow $StudioSplashIcon 5
+  ShowWindow $HWNDPARENT 5
+  System::Call 'user32::RedrawWindow(p $HWNDPARENT,p 0,p 0,i 0x185)'
   Goto splashFree
+ splashFallback:
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -16,i r14)'
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -20,i r15)'
+  System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i r12,i r16,i 0x76)'
+  System::Call 'user32::DestroyWindow(p r11)'
+  ShowWindow $HWNDPARENT 5
  splashDeleteIcon:
   System::Call 'user32::DestroyIcon(p r9)'
  splashFree:
   System::Free $2
  splashRestore:
+  Pop $R6
+  Pop $R5
+  Pop $R4
   Pop $R3
   Pop $R2
   Pop $R1
