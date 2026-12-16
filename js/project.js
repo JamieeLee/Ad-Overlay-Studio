@@ -9,7 +9,9 @@ function dirtyProject(){return baseline!==null&&(!sameDesign()||needsUpgrade)}
 function newLocalTicket(){return {id:crypto.randomUUID(),client:"unpaired",channel:"",device:"",expires:0,interval:5,unpaired:true}}
 function projectStatus(note){
  if(!projectReady)return;
- el("projectState").textContent=writing?"Saving…":imported?(needsUpgrade?"Source update needed":dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
+ const projectState=el("projectState");
+ projectState.textContent=writing?"Saving…":imported?(needsUpgrade?"Source update needed":dirtyProject()?"Unsaved changes":"Saved"):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
+ projectState.dataset.tip=linkedName&&imported?"Linked overlay file|"+linkedName:"Project status|"+projectState.textContent;
  const dirty=dirtyProject(),canSave=!writing&&!loading&&(!imported||!linkedHandle||dirty);
  el("saveProject").disabled=!canSave;
  el("saveProject").textContent=imported?"Save changes":"Create & save marquee";
