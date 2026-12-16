@@ -8,7 +8,8 @@ function compareVersions(a,b){
  return 0;
 }
 function selectRelease(releases,channel){
- const candidates=releases.filter(r=>{const v=parse(r.tag_name);return !r.draft&&v&&r.prerelease===(channel==='ptr')&&v.ptr===(channel==='ptr')&&Array.isArray(r.assets)&&r.assets.some(a=>a.name==='latest.yml')&&r.assets.some(a=>/^Ad_Overlay_Studio_Setup_[\w.-]+\.exe$/.test(a.name))});
+ if(!['release','ptr'].includes(channel))return null;
+ const candidates=releases.filter(r=>{const v=parse(r.tag_name);return !r.draft&&v&&r.prerelease===(channel==='ptr')&&v.ptr===(channel==='ptr')&&Array.isArray(r.assets)&&r.assets.some(a=>a.name==='latest.yml')&&r.assets.some(a=>a.name==='Ad_Overlay_Studio_Setup_'+r.tag_name.slice(1)+'.exe')});
  candidates.sort((a,b)=>{const x=parse(a.tag_name).parts,y=parse(b.tag_name).parts;for(let i=0;i<4;i++){if(x[i]!==y[i])return x[i]>y[i]?-1:1}return 0});
  return candidates[0]||null
 }
@@ -22,5 +23,6 @@ async function feedFor(channel,request=fetch){
 const channels=['release','ptr','nightly'];
 function installedChannel(version){return /-nightly\.\d+$/.test(version)?'nightly':/-ptr\.\d+$/.test(version)?'ptr':'release'}
 function validChannel(value){return channels.includes(value)}
+function expectedFeedVersion(feed){const tag=decodeURIComponent(new URL(feed.url).pathname.split('/').filter(Boolean).at(-1));return parse(tag)?tag.slice(1):null}
 function channelAllowsDowngrade(version,channel){return validChannel(channel)&&installedChannel(version)!==channel&&channel!=='nightly'}
-module.exports={selectRelease,feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade};
+module.exports={selectRelease,feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion};

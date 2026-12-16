@@ -101,7 +101,7 @@ Use **Test in OBS** beneath the preview:
 | Endless | Keep testing while adjusting your design. |
 | Stop | End the test. |
 
-Enable **Live design updates during testing** to see edits in OBS as you make them. Save changes to make them permanent. Real ads take priority over tests. Endless testing stops automatically if Studio closes or loses its connection. Test while offline if you do not want viewers to see the overlay.
+Enable **Live sync** to start an endless preview in OBS and see edits as you make them. Disable Live sync or press Stop to end it. Showcase cycles materials temporarily without changing your design. OBS tests require a linked marquee. Save changes to make them permanent. Real ads take priority over tests. Endless testing stops automatically if Studio closes or loses its connection. Test while offline if you do not want viewers to see the overlay.
 
 WebSocket is only needed for Studio's remote testing and refresh controls, not normal automatic ad detection.
 

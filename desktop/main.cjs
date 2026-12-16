@@ -7,8 +7,8 @@ const {FileStore,assertName}=require('./file-store.cjs');
 const {autoUpdater}=require('electron-updater');
 const nightly=require('./nightly-update.cjs');
 let nightlyCandidate=null,nightlyDownload=null;
-const {feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade}=require('./update-channel.cjs');
-let stagedVersion=null,releaseCandidate=null;
+const {feedFor,compareVersions,installedChannel,validChannel,channelAllowsDowngrade,expectedFeedVersion}=require('./update-channel.cjs');
+let stagedVersion=null,releaseCandidate=null,expectedReleaseVersion=null;
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
 const {buildStudioMenu}=require('./menu.cjs');
@@ -76,6 +76,7 @@ async function downloadSelected(){
   }else{
    // electron-updater validates and manages its pending cache. Never invoke
    // installation using an old downloaded event after changing the feed.
+   if(!releaseCandidate||releaseCandidate.version!==expectedReleaseVersion)throw Error('Release manifest does not match the selected version.');
    ready=false;stagedVersion=null;await autoUpdater.downloadUpdate();
   }
  }catch{
@@ -106,8 +107,9 @@ async function checkForUpdates(){
   }else{
    const feed=await feedFor(updateChannel);
    if(!feed){if(wasReady)publishReady();else publish({kind:'current',message:'No desktop releases on this channel yet.'});return status}
-   releaseCandidate=null;autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=channelAllowsDowngrade(app.getVersion(),updateChannel);autoUpdater.allowPrerelease=updateChannel==='ptr';
-   await autoUpdater.checkForUpdates();
+   releaseCandidate=null;expectedReleaseVersion=expectedFeedVersion(feed);if(!expectedReleaseVersion)throw Error('Invalid release feed.');autoUpdater.setFeedURL(feed);autoUpdater.channel='latest';autoUpdater.allowDowngrade=channelAllowsDowngrade(app.getVersion(),updateChannel);autoUpdater.allowPrerelease=updateChannel==='ptr';
+   const result=await autoUpdater.checkForUpdates();
+   if(result?.updateInfo?.version&&result.updateInfo.version!==expectedReleaseVersion)throw Error('Release manifest version mismatch.');
    if(wasReady){
     if(releaseCandidate&&compareVersions(releaseCandidate.version,stagedVersion)>0)await downloadSelected();
     else publishReady();
@@ -146,7 +148,7 @@ function register(){
   return {requested:startupBackend,preference:startupPreference,automaticReason:startupPreference==='auto'?(autoPreferred==='vulkan'?'Recent NVIDIA GeForce RTX detected: '+adapters[0].Name+'.':'Chromium automatic selection (GPU not eligible or ambiguous).'):'',active:activeBackend(glRenderer),recoveryMessage,enabled:app.isHardwareAccelerationEnabled(),renderer:String(glRenderer||gpu.deviceString||'Not reported').slice(0,500),driver:String(gpu.driverVersion||attributes.driverVersion||'Not reported').slice(0,120),compositing:String(features.gpu_compositing||'unknown'),webgl:String(features.webgl||'unknown'),rasterization:String(features.rasterization||'unknown'),electron:process.versions.electron};
  });
  handler('restart',()=>{
-  if(restarting||installing||checking||downloading||changingChannel)throw Error('Finish the current update or operation before restarting.');
+  if(restarting||installing||checking||downloading||changingChannel||installingCLI)throw Error('Finish the current update or operation before restarting.');
   restarting=true;
   setImmediate(async()=>{
    try{await closeForUpdate(BrowserWindow.getAllWindows());app.relaunch({args:process.argv.slice(1).filter(arg=>arg!=='--studio-safe-graphics')});app.quit()}
@@ -180,7 +182,7 @@ function register(){
   if(checking||downloading||installing||changingChannel||installingCLI)throw Error('Finish the current update operation first.');
   changingChannel=true;
   try{
-   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;stagedVersion=null;
+   await fs.writeFile(channelFile(),JSON.stringify(channel),{mode:0o600});updateChannel=channel;ready=false;nightlyCandidate=null;nightlyDownload=null;releaseCandidate=null;expectedReleaseVersion=null;stagedVersion=null;
    await nightly.cleanNightlyCache();
    publish({kind:'idle',message:'Update channel changed.'});return updateChannel;
   }finally{changingChannel=false}
@@ -224,10 +226,10 @@ function register(){
 }
 function configureUpdater(){
  autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;autoUpdater.allowPrerelease=false;autoUpdater.allowDowngrade=false;
- autoUpdater.on('update-available',info=>{releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'})});
+ autoUpdater.on('update-available',info=>{if(updateChannel==='nightly'||info.version!==expectedReleaseVersion)return;releaseCandidate=info;if(!ready)publish({kind:'available',version:info.version,message:'Version '+(info.version==='1.1.0'?'1.0 REL':info.version)+' is available.'})});
  autoUpdater.on('update-not-available',()=>{if(!ready)publish({kind:'current',message:'Studio is up to date.'})});
  autoUpdater.on('download-progress',p=>publish({kind:'downloading',percent:Math.round(p.percent),message:'Downloading update… '+Math.round(p.percent)+'%'}));
- autoUpdater.on('update-downloaded',info=>{stagedVersion=info.version;publishReady()});
+ autoUpdater.on('update-downloaded',info=>{if(updateChannel==='nightly'||!downloading||info.version!==expectedReleaseVersion){ready=false;safeError();return}stagedVersion=info.version;publishReady()});
  autoUpdater.on('error',()=>{if(!checking&&!downloading)safeError()});
 }
 const {installCloseGate}=require('./close-gate.cjs');

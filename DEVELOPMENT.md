@@ -44,9 +44,9 @@ The nightly workflow runs on pushes to nightly. Dev/PTR packaging requires manua
 
 ## Install and update nightly
 
-Extract the downloaded nightly artifact and run Ad_Overlay_Studio_Nightly_Setup.exe. Nightly has a separate installation and application profile. Use a separate test copy of your marquee to avoid modifying your production OBS source.
+Extract the downloaded nightly artifact and run Ad_Overlay_Studio_Nightly_Setup.exe. Unified Nightly uses the same installation and application profile as Release and PTR. Use a separate test copy of your marquee to avoid modifying a production OBS source. For migration from the old separate Nightly installation, see the user guide; do not install the unified build into the old Nightly folder.
 
-To enable nightly desktop updates, install GitHub CLI:
+To enable nightly desktop updates, choose Nightly (advanced) in Preferences → Updates. Studio can offer to install GitHub CLI with WinGet, or install and authenticate it manually:
 
 ```powershell
 winget install --id GitHub.cli --exact
