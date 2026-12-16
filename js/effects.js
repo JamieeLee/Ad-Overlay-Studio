@@ -6,7 +6,7 @@ function effects(input={}){
  for(const [key,[lo,hi]] of Object.entries({tracking:[-4,24],dx:[-24,24],dy:[-24,24],blur:[0,32],opacity:[0,100],stroke:[0,12],glow:[0,36],angle:[0,360],pace:[1,20],depth:[0,16],rim:[0,6]})){
   if(Number.isFinite(Number(input[key])))f[key]=Math.max(lo,Math.min(hi,Number(input[key])));
  }
- const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
+ const choices={font:["Arial","Arial Black","Impact","Verdana","Trebuchet MS","Segoe UI","Georgia","Consolas","Arial Rounded MT Bold"],slant:["normal","italic"],fill:["solid","gradient","flow","metal","spectrum","fire","molten","sludge","chrome","carbon","candy","block","ocean","frost"],finish:["none","shine","scan","dots"],particles:["none","spark","embers","snow"],pulse:["on","off"]};
  for(const [k,list] of Object.entries(choices))if(list.includes(input[k]))f[k]=input[k];
  return f;
 }
@@ -113,6 +113,83 @@ function chromePaint(a,b,d){
  '<path d="M0 77 C43 43 62 43 104 60 S177 110 218 87 S281 40 320 77" stroke="'+d+'" stroke-width="2.3" fill="none"/></svg>';
  return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
 }
+// Independent water-depth and refracted-light layers.
+function oceanPaint(a,b,d){
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="280" height="120" viewBox="0 0 280 120"><defs><linearGradient id="depth" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset=".30" stop-color="'+b+'"/><stop offset=".64" stop-color="'+b+'"/><stop offset="1" stop-color="'+d+'"/></linearGradient><linearGradient id="wave" x2="0" y2="1"><stop stop-color="'+a+'" stop-opacity=".65"/><stop offset="1" stop-color="'+d+'" stop-opacity=".12"/></linearGradient></defs><rect width="280" height="120" fill="url(#depth)"/><path d="M0 23 C23 23 40 5 70 5 S115 23 140 23 S183 41 210 41 S255 23 280 23 V54 C255 54 235 71 210 71 S165 54 140 54 S95 36 70 36 S25 54 0 54Z" fill="url(#wave)"/><path d="M0 78 C30 78 45 57 70 57 S112 78 140 78 S180 99 210 99 S250 78 280 78 V120 H0Z" fill="'+d+'" opacity=".55"/><path d="M0 23 C23 23 40 5 70 5 S115 23 140 23 S183 41 210 41 S255 23 280 23" fill="none" stroke="'+a+'" stroke-width="2" opacity=".55"/></svg>';
+ return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
+let oceanLightTile;
+function oceanCaustics(){
+ if(oceanLightTile)return oceanLightTile;
+ const W=240,H=160,cols=6,rows=4;
+ const point=(x,y)=>{const i=(x%cols+cols)%cols,j=(y%rows+rows)%rows;return [x*40+11*Math.sin(i*2.4+j*1.7),y*40+12*Math.cos(i*1.9-j*2.1)]};
+ const fmt=n=>n.toFixed(2),segments=[];
+ for(let y=-1;y<=rows;y++)for(let x=-1;x<=cols;x++){
+  const p=point(x,y);
+  for(const [dx,dy] of [[1,0],[0,1]]){
+   const q=point(x+dx,y+dy),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;
+   const bend=8*Math.sin(((x%cols+cols)%cols)*2.9+((y%rows+rows)%rows)*1.3+dx);
+   segments.push('M'+p.map(fmt).join(' ')+' Q'+fmt(mx+dy*bend)+' '+fmt(my+dx*bend)+' '+q.map(fmt).join(' '));
+  }
+ }
+ const d=segments.join(' ');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><g fill="none" stroke-linecap="round"><path d="'+d+'" stroke="#6affeb" stroke-width="5" opacity=".20"/><path d="'+d+'" stroke="#b8fff8" stroke-width="2.2" opacity=".52"/><path d="'+d+'" stroke="#efffff" stroke-width=".65" opacity=".77"/></g></svg>';
+ oceanLightTile='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';return oceanLightTile;
+}
+// Frosted crystal faces, branching fractures and fine frozen dendrites.
+const frostTiles=new Map();
+function frostPaint(a,b,d){
+ const key=[a,b,d].join('/');
+ if(frostTiles.has(key))return frostTiles.get(key);
+ let seed=41327;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const W=240,H=120,crystals=[];
+ for(let i=0;i<19;i++){
+  const x=random()*W,y=random()*H,r=9+random()*17;
+  for(const shift of [-W,0,W]){
+   const lines=[];
+   for(let j=0;j<6;j++){
+    const t=j*Math.PI/3,ux=Math.cos(t),uy=Math.sin(t),cx=x+shift,cy=y;
+    lines.push('M'+cx.toFixed(2)+' '+cy.toFixed(2)+' L'+(cx+ux*r).toFixed(2)+' '+(cy+uy*r).toFixed(2));
+    for(const n of [.52,.78])for(const side of [-1,1]){
+     const bx=cx+ux*r*n,by=cy+uy*r*n,angle=t+side*Math.PI/3;
+     lines.push('M'+bx.toFixed(2)+' '+by.toFixed(2)+' L'+(bx+Math.cos(angle)*r*.26).toFixed(2)+' '+(by+Math.sin(angle)*r*.26).toFixed(2));
+    }
+   }
+   crystals.push('<path d="'+lines.join(' ')+'" stroke="#f4ffff" stroke-width="'+(i%3===0?1.4:.8)+'" opacity="'+(i%3===0?.83:.42)+'" fill="none" stroke-linecap="round"/>');
+  }
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120"><defs><linearGradient id="ice" x2="0" y2="1"><stop stop-color="'+a+'"/><stop offset=".23" stop-color="#efffff"/><stop offset=".48" stop-color="'+b+'"/><stop offset=".80" stop-color="'+d+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".38 .43" numOctaves="2" seed="12" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="240" height="120" fill="url(#ice)"/><g fill="#e5ffff" opacity=".26"><path d="M0 0L48 0 73 41 35 74 0 55Z"/><path d="M48 0L112 0 101 45 73 41Z"/><path d="M101 45L156 13 183 63 133 91Z"/><path d="M183 63L221 29 240 55 240 120 208 120Z"/></g><g fill="none" stroke-linejoin="round"><path d="M0 55L35 74 73 41 48 0M35 74L62 120M73 41L101 45 112 0M101 45L133 91 156 120M101 45L156 13 183 63 221 29M183 63L208 120M183 63L240 55M133 91L93 109" stroke="#0d4c80" stroke-width="2.1" opacity=".65"/><path d="M0 54L35 73 73 40 48 0M35 73L62 120M73 40L101 44 112 0M101 44L133 90 156 120M101 44L156 12 183 62 221 28M183 62L208 120M183 62L240 54" stroke="#f4ffff" stroke-width="1.1" opacity=".9"/></g>'+crystals.join('')+'<rect width="240" height="120" filter="url(#grain)" opacity=".12"/></svg>';
+ const paint='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+ if(frostTiles.size>=24)frostTiles.clear();
+ frostTiles.set(key,paint);return paint;
+}
+// Keep the underlying O readable; a bubble inside its counter pops briefly.
+// Restart only on animation completion, not on each countdown text update.
+function gumCycleSeconds(random=Math.random){return 36+random()*24}
+function gumBubble(line,text){
+ const existing=line.querySelector?.('.gum-bubble'),index=text.search(/[Oo]/);
+ if(index<0){existing?.remove();return}
+ if(typeof getComputedStyle!=="function")return;
+ const ctx=(moltenCanvas||=document.createElement("canvas")).getContext?.("2d");
+ if(!ctx)return;
+ const s=getComputedStyle(line),size=parseFloat(s.fontSize),tracking=parseFloat(s.letterSpacing)||0;
+ ctx.font=s.fontStyle+" "+s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
+ const glyph=ctx.measureText(text[index]),prefix=text.slice(0,index);
+ const ascent=glyph.actualBoundingBoxAscent||size*.68,descent=glyph.actualBoundingBoxDescent||0;
+ const fa=glyph.fontBoundingBoxAscent||size*.8,fd=glyph.fontBoundingBoxDescent||size*.2;
+ const baseline=((parseFloat(s.lineHeight)||size*1.15)-fa-fd)/2+fa;
+ const x=ctx.measureText(prefix).width+tracking*Array.from(prefix).length+glyph.width/2;
+ const y=baseline+(descent-ascent)/2;
+ const bubble=existing||document.createElement("i");
+ const diameter=Math.min(glyph.width*.76,(ascent+descent)*.82);
+ Object.assign(bubble.style,{left:x+"px",top:y+"px",width:diameter+"px",height:diameter+"px"});
+ if(existing)return;
+ bubble.className="gum-bubble";bubble.setAttribute("aria-hidden","true");
+ const next=()=>{bubble.style.animation="none";void bubble.offsetWidth;bubble.style.animation="gumPop "+gumCycleSeconds()+"s linear 1 forwards"};
+ bubble.addEventListener("animationend",e=>{if(e.target===bubble&&e.animationName==="gumPop"&&bubble.isConnected)next()});
+ line.append(bubble);next();
+}
 // Attach a few short liquid drops to measured glyph bottoms, not to spaces or arbitrary positions.
 let moltenCanvas;
 function moltenDrops(line,text,sludge=false){
@@ -152,6 +229,7 @@ function ink(line,c,total,left,channel){
  line.firstChild.nodeValue=text;
  line.dataset.ink=text;
  if(previous!==text&&(line.dataset.moltenDrips==="yes"||line.dataset.sludgeDrips==="yes"))moltenDrops(line,text,line.dataset.sludgeDrips==="yes");
+ if(previous!==text&&line.dataset.gumBubble==="yes")gumBubble(line,text);
 }
 function setType(line,c,total=90,channel="channel",small=false){
  const f=effects(c.fx),layers=[];
@@ -167,6 +245,8 @@ function setType(line,c,total=90,channel="channel",small=false){
  sludge:f.fill==="sludge"?sludgePaint(a,b,d):"",
  chrome:f.fill==="chrome"?chromePaint(a,b,d):"",
  carbon:f.fill==="carbon"?carbonPaint(a,b,d):"",
+ ocean:f.fill==="ocean"?oceanPaint(a,b,d):"",
+ frost:f.fill==="frost"?frostPaint(a,b,d):"",
  candy:"radial-gradient(ellipse at 25% 22%,#ffffffd9 0%,transparent 23%),radial-gradient(ellipse at 75% 25%,#ffffffad 0%,transparent 18%),linear-gradient(180deg,"+d+" 0%,"+a+" 18%,"+b+" 48%,"+d+" 85%,"+a+" 100%)",
  block:"linear-gradient(180deg,"+a+" 0%,"+a+" 48%,"+b+" 49%,"+b+" 78%,"+d+" 100%)",
  fire:"radial-gradient(ellipse at 20% 65%,"+a+" 0%,transparent 32%),radial-gradient(ellipse at 68% 25%,#fff4bd 0%,transparent 30%),linear-gradient(115deg,"+[b,d,b,a,b,d,b].join(",")+")"};
@@ -178,9 +258,10 @@ function setType(line,c,total=90,channel="channel",small=false){
  if(f.glow)layers.push("0 0 "+Math.ceil(f.glow/3)+"px "+f.light,"0 0 "+f.glow+"px "+f.light);
  if(f.opacity)layers.push((f.dx+f.depth)+"px "+(f.dy+f.depth)+"px "+f.blur+"px "+f.shadow+Math.round(f.opacity*255/100).toString(16).padStart(2,"0"));
  const flow=["flow","spectrum","fire"].includes(f.fill);
- line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
+ line.className=["ticker","fx",flow?"flow":"",["molten","sludge","chrome","carbon","candy","block","ocean","frost"].includes(f.fill)?f.fill:"",f.finish,f.pulse==="on"?"pulse":""].join(" ");
  Object.assign(line.style,{fontSize:c.textSize,fontWeight:c.textWeight,color:a,fontFamily:'"'+f.font+'",Arial,sans-serif',fontStyle:f.slant,letterSpacing:f.tracking+"px",textShadow:layers.join(",")||"none",webkitTextStroke:f.stroke+"px "+f.outline,paintOrder:"stroke fill"});
  line.style.setProperty("--paint",paints[f.fill]);
+ line.style.setProperty("--ocean-caustics",f.fill==="ocean"?oceanCaustics():"none");
  line.style.setProperty("--spread",flow?"200% 100%":"100% 100%");
  line.style.setProperty("--pace",f.pace+"s");
  line.style.setProperty("--halo",f.light);
@@ -189,6 +270,7 @@ function setType(line,c,total=90,channel="channel",small=false){
  line.style.setProperty("--lava-deep",d);
  line.dataset.moltenDrips=f.fill==="molten"&&!small?"yes":"no";
  line.dataset.sludgeDrips=f.fill==="sludge"&&!small?"yes":"no";
+ line.dataset.gumBubble=f.fill==="candy"&&!small?"yes":"no";
  line.replaceChildren(document.createTextNode(""));
  delete line.dataset.ink;
  ink(line,c,total,total,channel);

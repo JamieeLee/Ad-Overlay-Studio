@@ -6,14 +6,14 @@ const looks={
  molten:["Molten Core","#ffe581",{font:"Impact",tracking:3,fill:"molten",mid:"#ff6819",end:"#a91e08",depth:5,side:"#641a0d",glow:15,light:"#ff4d12",particles:"embers",pulse:"off",stroke:3,outline:"#41160e",pace:7}],
  aurora:["Aurora","#a7ffff",{font:"Trebuchet MS",fill:"flow",mid:"#c4b5ff",end:"#81ffdc",glow:10,light:"#27ffcd",pulse:"off",particles:"spark",pace:8,tracking:3,stroke:3,outline:"#153b43"}],
  comic:["Pow!","#ffffff",{font:"Arial Black",fill:"block",mid:"#e2eeff",end:"#a1b7f6",tracking:4,stroke:8,outline:"#153cbd",rim:4,rimColor:"#68adff",depth:10,side:"#112266",dx:2,dy:5,blur:0,finish:"none"}],
- ice:["Frostbite","#ffffff",{font:"Arial Black",fill:"gradient",angle:180,mid:"#95ebff",end:"#1d80fa",particles:"snow",light:"#c0f7ff",glow:16,depth:4,side:"#02326a",stroke:3,outline:"#ddffff"}],
+ ice:["Frostbite","#ffffff",{font:"Arial Black",fill:"frost",mid:"#95ebff",end:"#1d80fa",particles:"snow",light:"#c0f7ff",glow:10,depth:4,side:"#02326a",stroke:3,outline:"#ddffff",finish:"none",pace:7}],
  vhs:["After Hours","#ff5bda",{font:"Consolas",shadow:"#09f5fc",dx:-5,dy:1,blur:0,depth:3,side:"#b31752",finish:"scan",slant:"italic",tracking:2}],
  neon:["Neon Pulse","#fff2fd",{light:"#c04dff",glow:13,tracking:3,stroke:4,outline:"#582184",blur:8,pulse:"on",pace:5}],
  spectrum:["RGB Overdrive","#ffb2c2",{fill:"spectrum",pace:9,font:"Arial Black",stroke:5,outline:"#121326",depth:3,side:"#303157",finish:"none"}],
  toxic:["Toxic Spill","#e7ff70",{font:"Impact",fill:"sludge",mid:"#72ce0c",end:"#174b16",stroke:4,outline:"#18320c",light:"#8de820",glow:9,depth:4,side:"#254b0d",shadow:"#0d2407",blur:9,particles:"none",tracking:4,pace:5}],
  carbon:["Carbon","#777d85",{font:"Arial Black",fill:"carbon",mid:"#343940",end:"#0d1014",stroke:3,outline:"#0b0d10",depth:4,side:"#191d22",finish:"none",tracking:2}],
- vapor:["Bubblegum","#ffe4f4",{font:"Arial Black",fill:"candy",mid:"#fa89c7",end:"#d84a92",stroke:3,outline:"#ab3476",depth:5,side:"#ab3b7f",rim:1,rimColor:"#ffd0e9",light:"#ffb4d9",glow:5,finish:"none",particles:"none",tracking:2,pace:5}],
- ocean:["Deep Ocean","#6fffe9",{font:"Georgia",fill:"gradient",angle:170,mid:"#23afff",end:"#3248c9",light:"#2975ff",glow:14,stroke:2,outline:"#84fdff",finish:"shine"}],
+ vapor:["Bubblegum","#ffd4e8",{font:"Arial Rounded MT Bold",fill:"candy",mid:"#f49bc5",end:"#ca609b",stroke:3,outline:"#b86a95",depth:5,side:"#aa6088",rim:2,rimColor:"#f5bad7",light:"#ffd5e8",glow:3,finish:"none",particles:"none",tracking:2,pace:5}],
+ ocean:["Deep Ocean","#6fffe9",{font:"Georgia",fill:"ocean",mid:"#23afff",end:"#3248c9",light:"#45cfff",glow:9,stroke:2,outline:"#226395",depth:3,side:"#092d64",finish:"none",pace:8}],
  contrast:["High Contrast","#ffffff",{stroke:7,dy:6,blur:5,font:"Arial Black"}],
  classic:["Original","#ffffff",{}]
 };

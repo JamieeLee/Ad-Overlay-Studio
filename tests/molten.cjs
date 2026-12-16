@@ -39,3 +39,24 @@ assert.match(decodeURIComponent(sludge),/<circle/);
 assert.match(decodeURIComponent(run('carbonPaint("#777d85","#343940","#0d1014")')),/stroke-width=".65"/);
 assert.match(decodeURIComponent(run('chromePaint("#eaf6ff","#8193a5","#182634")')),/C39 7/);
 console.log('Five distinct materials, validated fill selection, dynamic text and exported runtime passed.');
+
+for(const [preset,fill] of [['ice','frost'],['ocean','ocean']]){
+ assert.equal(run('looks.'+preset+'[2].fill'),fill);
+ assert.equal(run('effects({fill:'+JSON.stringify(fill)+'}).fill'),fill);
+ run('setType(line,{fx:looks.'+preset+'[2],textColor:looks.'+preset+'[1],message:"ADS {remaining}",textSize:"110px",textWeight:"700"},90)');
+ assert(ctx.line.className.split(' ').includes(fill));
+ assert(ctx.line.style['--paint']);
+ assert.equal(ctx.line.dataset.ink,'ADS 01:30');
+ assert(bundle.includes(fill));
+}
+assert.equal(run('looks.ice[2].particles'),'snow');
+assert.equal(run('gumCycleSeconds(()=>0)'),36);
+assert.equal(run('gumCycleSeconds(()=>.999)'),59.976);
+assert.equal(run('looks.vapor[2].font'),'Arial Rounded MT Bold');
+assert.match(decodeURIComponent(run('frostPaint("#ffffff","#95ebff","#1d80fa")')),/feTurbulence/);
+assert.match(decodeURIComponent(run('oceanCaustics()')),/stroke-linecap="round"/);
+run('setType(line,{fx:looks.vapor[2],textColor:looks.vapor[1],message:"PROGRESS",textSize:"110px",textWeight:"700"})');
+assert.equal(ctx.line.dataset.gumBubble,'yes');
+run('setType(line,{fx:{fill:"solid"},textColor:"#ffffff",message:"PROGRESS"})');
+assert.equal(ctx.line.dataset.gumBubble,'no');
+console.log('Ocean water, frost crystals, preserved snow and bounded gum-pop cadence passed.');

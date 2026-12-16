@@ -98,3 +98,18 @@
 .fx.candy::before{background-size:.85em 100%,1.25em 100%,100% 100%;background-position:left top;background-repeat:repeat-x}
 .fx.candy.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 27% 23%,#ffffffad 0%,transparent 12%),radial-gradient(ellipse at 62% 75%,#ffeff544 0%,transparent 23%);background-size:1em 100%;animation:candyShine var(--pace) ease-in-out infinite}
 @keyframes candyShine{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* Water: broad moving swells, refracted light and rising bubbles. */
+.fx.ocean::before{background-size:2.33em 1em;background-repeat:repeat-x;background-position:left center;animation:oceanSwell var(--pace) linear infinite}
+.fx.ocean.none::after{content:attr(data-ink);background-image:var(--ocean-caustics),radial-gradient(circle at 24% 74%,transparent 0 3%,#e6ffffb8 4%,#9defff50 6%,transparent 8%),radial-gradient(circle at 65% 43%,transparent 0 2%,#e6ffffb8 3%,transparent 6%);background-size:1.5em 1em,.75em 1em,1.1em 1.2em;animation:oceanLight calc(var(--pace)*1.4) linear infinite}
+@keyframes oceanSwell{from{background-position:0 center}to{background-position:2.33em center}}
+@keyframes oceanLight{0%{background-position:0 0,0 0,0 0;opacity:.64}50%{opacity:.96}100%{background-position:-1.5em 1em,0 -1em,0 -1.2em;opacity:.64}}
+/* Frost remains solid; only the fine glints change. Existing snowflakes stay. */
+.fx.frost::before{background-size:2em 1em;background-repeat:repeat-x;background-position:left center}
+.fx.frost.none::after{content:attr(data-ink);background-image:radial-gradient(ellipse at 20% 14%,#ffffffc0 0%,transparent 17%),radial-gradient(ellipse at 72% 58%,#e9ffff90 0%,transparent 12%);background-size:1.3em 1em,1.7em 1em;animation:frostGlint var(--pace) ease-in-out infinite}
+@keyframes frostGlint{0%,100%{opacity:.32}50%{opacity:.9}}
+/* A rounded, glossy gum bubble in one O, independent of text travel. */
+.fx.candy .gum-bubble{position:absolute;display:block;z-index:3;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 23%,#fffdf4 0%,#fff0f9 9%,#ffbcdf 26%,#ed8abb 63%,#af528a 87%,#ffe0ef 100%);box-shadow:inset -.026em -.035em .065em #89335777,0 .015em .035em #69224577;transform:translate(-50%,-50%);transform-origin:center}
+.fx.candy .gum-bubble::after{content:"";position:absolute;inset:-30%;border-radius:50%;border:.022em dotted #ffd5e8;opacity:0;animation:inherit;animation-name:gumFleck}
+@keyframes gumPop{0%,95%{transform:translate(-50%,-50%) scale(.92);opacity:1}97%{transform:translate(-50%,-50%) scale(1.20);opacity:1}97.4%,98%{transform:translate(-50%,-50%) scale(1.32);opacity:0}100%{transform:translate(-50%,-50%) scale(.92);opacity:1}}
+@keyframes gumFleck{0%,97%,100%{opacity:0;transform:scale(.6)}97.4%{opacity:.9;transform:scale(1.25)}98.4%{opacity:0;transform:scale(1.5)}}
