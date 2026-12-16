@@ -11,7 +11,7 @@ function selectSetupPage(name){
  const root=document.documentElement,edit=el("edit"),well=el("canvasWell"),stage=el("stage");
  const key="jamie.overlay.layout.v2";let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
  let dockWidth=Math.max(275,Math.min(560,Number(saved.width)||350)),dock=saved.dock==="materials"?"materials":"properties",collapsed=saved.collapsed===true;
- let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
+ let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true,hardwareAcceleration:true,restartRequired:false},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({width:dockWidth,dock,collapsed,page:el("propertyPage").value}))}catch{}};
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
  function layoutCanvas(){
@@ -126,21 +126,52 @@ function selectSetupPage(name){
  well.addEventListener("pointermove",e=>{if(drag){panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;layoutCanvas()}});
  for(const event of ["pointerup","pointercancel","lostpointercapture"])well.addEventListener(event,()=>{drag=null});
  for(const [id,cmd] of [["canvasFit","canvas-fit"],["canvasActual","canvas-actual"],["canvasZoomIn","canvas-in"],["canvasZoomOut","canvas-out"]])el(id).onclick=()=>setZoom(cmd);
- function prefTab(name){for(const k of ["Interface","Updates","About"]){el("prefs"+k).hidden=k!==name;el("pref"+k).setAttribute("aria-pressed",String(k===name))}}
- function paintPrefs(){el("interfaceScale").value=String(prefs.scale);el("rememberWindow").checked=prefs.rememberWindow}
+ function prefTab(name){for(const k of ["Interface","Performance","Updates","About"]){el("prefs"+k).hidden=k!==name;el("pref"+k).setAttribute("aria-pressed",String(k===name))}if(name==="Performance")refreshGraphics()}
+ let graphicsBusy=false,restartBusy=false;
+ async function refreshGraphics(){
+  if(graphicsBusy)return;graphicsBusy=true;el("refreshGraphics").disabled=true;
+  try{
+   const g=await native.graphicsInfo();
+   el("graphicsEnabled").textContent=g.enabled?"Enabled":"Disabled";
+   for(const [id,key] of [["graphicsRenderer","renderer"],["graphicsDriver","driver"],["graphicsCompositing","compositing"],["graphicsWebGL","webgl"],["graphicsRaster","rasterization"],["graphicsElectron","electron"]])el(id).textContent=g[key]||"Not reported";
+   el("graphicsNote").textContent=g.requested&&!g.enabled?"Acceleration was requested but is not active.":"Feature status reflects the currently running Studio process.";
+  }catch{el("graphicsNote").textContent="Graphics diagnostics unavailable."}
+  finally{graphicsBusy=false;el("refreshGraphics").disabled=false}
+ }
+ el("refreshGraphics").onclick=refreshGraphics;
+ el("restartStudio").onclick=async()=>{
+  if(restartBusy||prefBusy||!prefs.restartRequired)return;
+  if(writing||loading){el("graphicsRestartNote").textContent="Wait for the current save or load to finish.";return}
+  if(!confirm(dirtyProject()?"Save your changes and restart Studio?":"Restart Studio to apply graphics settings?"))return;
+  restartBusy=true;el("restartStudio").disabled=true;
+  try{
+   if(dirtyProject()&&!await saveLinked())throw Error("Could not save marquee. Restart postponed.");
+   if(writing||loading||dirtyProject())throw Error("Finish editing before restarting.");
+   el("graphicsRestartNote").textContent="Restarting Studio…";
+   await native.restart();
+  }catch(e){restartBusy=false;paintPrefs();el("graphicsRestartNote").textContent=e.message||"Restart postponed."}
+ };
+ native.onRestartCancelled(()=>{restartBusy=false;paintPrefs();el("graphicsRestartNote").textContent="Restart cancelled. Your graphics preference will apply on the next launch."});
+ function paintPrefs(){
+  el("interfaceScale").value=String(prefs.scale);el("rememberWindow").checked=prefs.rememberWindow;
+  el("hardwareAcceleration").checked=prefs.hardwareAcceleration!==false;
+  el("graphicsRestartNote").textContent=prefs.restartRequired?"Restart required to apply graphics settings.":"Graphics preference is up to date.";
+  el("restartStudio").disabled=!prefs.restartRequired||restartBusy||prefBusy;
+ }
  async function savePrefs(value){
   if(prefBusy)return;prefBusy=true;
-  el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
+  el("hardwareAcceleration").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=true;
   try{prefs=await native.setPreferences(value);paintPrefs();el("preferencesStatus").textContent="Preferences saved.";requestAnimationFrame(layoutCanvas)}
   catch{paintPrefs();el("preferencesStatus").textContent="Could not save preferences."}
-  finally{prefBusy=false;el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false}
+  finally{prefBusy=false;el("hardwareAcceleration").disabled=el("interfaceScale").disabled=el("rememberWindow").disabled=el("resetPreferences").disabled=false;el("restartStudio").disabled=!prefs.restartRequired||restartBusy}
  }
  function openPrefs(name="Interface"){prefTab(name);if(!el("preferencesDialog").open)el("preferencesDialog").showModal();native.preferences().then(value=>{prefs=value;paintPrefs()}).catch(()=>{})}
- for(const k of ["Interface","Updates","About"])el("pref"+k).onclick=()=>prefTab(k);
+ for(const k of ["Interface","Performance","Updates","About"])el("pref"+k).onclick=()=>prefTab(k);
  el("openPreferences").onclick=()=>openPrefs();el("updateShortcut").onclick=()=>openPrefs("Updates");el("closePreferences").onclick=()=>el("preferencesDialog").close();
  el("interfaceScale").onchange=()=>savePrefs({...prefs,scale:Number(el("interfaceScale").value)});
  el("rememberWindow").onchange=()=>savePrefs({...prefs,rememberWindow:el("rememberWindow").checked});
- el("resetPreferences").onclick=()=>savePrefs({scale:1,rememberWindow:true});
+ el("resetPreferences").onclick=()=>savePrefs({...prefs,scale:1,rememberWindow:true});
+ el("hardwareAcceleration").onchange=()=>savePrefs({...prefs,hardwareAcceleration:el("hardwareAcceleration").checked});
  el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("overview");paintDock();setZoom("canvas-fit");persist()};
  for(const k of ["Twitch","Files","OBS","Approval"])el("setup"+k).onclick=()=>selectSetupPage(k);
  native.onCommand(cmd=>{

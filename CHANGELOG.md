@@ -19,6 +19,7 @@ Features, improvements and fixes by version, newest first.
 - Desktop keyboard shortcuts for zooming in, out and resetting zoom.
 - Periodic desktop update checks while Studio is open.
 - Exit confirmation for both Finish editing and the native window close button.
+- Performance preferences for Studio-only hardware acceleration, safe restart and graphics diagnostics.
 
 ### Changed
 - Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.

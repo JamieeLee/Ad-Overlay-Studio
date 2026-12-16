@@ -272,3 +272,10 @@
 .studio-desktop main :is(button:disabled,a.action[aria-disabled=true]):not(#dragSource){background:var(--control-disabled)!important;color:var(--control-disabled-ink)!important;border-color:#414252!important;opacity:1!important;box-shadow:none;transform:none;cursor:default;filter:none}
 .studio-desktop main button.inlineLink{color:#c4afff}
 .studio-desktop main button.inlineLink:disabled{color:var(--control-disabled-ink)!important;background:none!important;border-color:transparent!important}
+
+.studio-desktop #prefsPerformance h3{font-size:14px;margin:7px 0}
+.studio-desktop #prefsPerformance .graphicsStatus{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.studio-desktop #graphicsRestartNote{color:#a1ebd4}
+.studio-desktop #graphicsDetails{display:grid;grid-template-columns: minmax(100px,32%) minmax(0,1fr);gap:4px 10px;margin:4px 0;font-size:12px;line-height:1.35}
+.studio-desktop #graphicsDetails dt{color:#c0c0cf}
+.studio-desktop #graphicsDetails dd{margin:0;overflow-wrap:anywhere;color:#f5f4fa}
