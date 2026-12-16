@@ -6,8 +6,8 @@ const {createReadStream}=disk;
 const fs=disk.promises;
 const path=require('node:path');
 const os=require('node:os');
-const BASE='https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/download/';
-const REPO='JamieeLee/Twitch-Ad-Overlay',ARTIFACT='Ad-Overlay-Studio-Installation-Manifest';
+const BASE='https://github.com/JamieeLee/Ad-Overlay-Studio/releases/download/';
+const REPO='JamieeLee/Ad-Overlay-Studio',ARTIFACT='Ad-Overlay-Studio-Installation-Manifest';
 const HEX=/^[a-f0-9]{64}$/;
 async function hashFile(file,algorithm='sha256'){
  const hash=createHash(algorithm);

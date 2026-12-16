@@ -6,7 +6,7 @@ const {createReadStream,existsSync}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const os=require('node:os');
-const REPO='JamieeLee/Twitch-Ad-Overlay', ARTIFACT='Ad-Overlay-Studio-Unified-Nightly', EXE='Ad_Overlay_Studio_Nightly_Setup.exe';
+const REPO='JamieeLee/Ad-Overlay-Studio', ARTIFACT='Ad-Overlay-Studio-Unified-Nightly', EXE='Ad_Overlay_Studio_Nightly_Setup.exe';
 const execute=promisify(execFile);
 function ghExecutable(){
  if(process.platform==='win32'){
