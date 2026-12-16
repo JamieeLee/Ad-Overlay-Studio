@@ -1,4 +1,8 @@
 const fs=require('fs'),vm=require('vm');const dir=require('path').resolve(__dirname,'..')+'/';const src=[...fs.readFileSync(dir+'Setup.html','utf8').matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(dir+m[1],'utf8')).join('\n');
+
+// The toolbar owns the original controls, not duplicate settings.
+const ui=fs.readFileSync(dir+'Setup.html','utf8'),toolbar=ui.slice(ui.indexOf('class="typeToolbar"'),ui.indexOf('class="canvasWell"'));
+for(const id of ['font','weight','slant','size','color']){if(!toolbar.includes('id="'+id+'"')||(ui.match(new RegExp('id="'+id+'"','g'))||[]).length!==1)throw Error('Typography control moved incorrectly: '+id)}
 const elements=new Map();function element(id){return {id,value:'',checked:false,style:{setProperty(){}},dataset:{},clientWidth:900,clientHeight:140,offsetWidth:400,offsetHeight:90,addEventListener(){},setAttribute(){},append(){},replaceChildren(...nodes){this.firstChild=nodes[0]},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},click(){this.onclick?.({preventDefault(){}})}}}
 const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)},createElement:()=>element(''),createTextNode:nodeValue=>({nodeValue}),addEventListener(){},querySelectorAll(){return []}};
 const m=new Map(),ls={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};

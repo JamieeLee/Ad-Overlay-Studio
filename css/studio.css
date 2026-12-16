@@ -203,3 +203,38 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 #edit .designTest .testGrid button[aria-pressed=true]{background:#85f1d6;color:#10221d;border-color:#a5ffe6;box-shadow:inset 0 1px 0 #ffffff50,0 0 9px #85f1d644}
 #edit .designTest .stopTest:active,#edit .designTest .stopTest[data-flash=true]{background:#fa829a;color:#24101a;border-color:#ffbdca!important;box-shadow:0 0 10px #fa829a66}
 #obsState{font-variant-numeric:tabular-nums}
+
+/* Creative workspace: typography is contextual to the canvas; deeper
+   appearance controls are in the inspector. No duplicate inputs or state. */
+#edit{--panel-top:#232336;--panel-base:#191a29;--panel-edge:#41435a;--inset:#11121e;--accent:#85f1d6}
+#edit #live,#edit #work>section{background:linear-gradient(180deg,var(--panel-top) 0,var(--panel-base) 92px);border:1px solid var(--panel-edge);border-radius:12px;box-shadow:inset 0 1px 0 #ffffff12,0 5px 16px #0003}
+#edit #live,#edit #work>section{padding:14px}
+#edit .panelHeading{display:flex;flex-direction:column;gap:3px;min-width:0}
+#edit .panelKicker{font-size:10px;font-weight:700;letter-spacing:1.35px;color:#9b9bb7}
+#edit .panelHeading h2{font-size:17px;line-height:1.25;margin:0}
+#edit .canvasHeader{margin:0 0 12px;gap:10px}
+#edit .canvasHeader #lookTitle{font-size:18px;line-height:1.2;color:#e7e0ff}
+#edit .typeToolbar{display:grid;grid-template-columns:minmax(135px,2fr) minmax(83px,1fr) minmax(83px,1fr) minmax(72px,.9fr) minmax(54px,.55fr);gap:8px;align-items:end;border:1px solid #45465d;background:#151623;border-radius:8px;padding:9px 10px;box-shadow:inset 0 1px 3px #0003;margin-bottom:10px}
+#edit .typeToolbar label{font-size:11px;font-weight:600;color:#c9cadb;min-width:0}
+#edit .typeToolbar input,#edit .typeToolbar select{display:block;width:100%;height:33px;min-height:33px;margin:4px 0 0;background:#26283b;border-color:#4c4e67;padding:5px 7px}
+#edit .typeToolbar input[type=color]{padding:3px;cursor:pointer}
+#edit .canvasWell{padding:8px;background:#0b0c14;border-radius:9px;border:1px solid #38394e;box-shadow:inset 0 2px 10px #0007}
+#edit #stage{border-radius:5px;border-color:#383951;box-shadow:0 0 0 1px #0003}
+#edit .canvasActions{justify-content:flex-end;gap:8px;margin:8px 0 0}
+#edit .canvasActions button{min-height:29px;padding:5px 12px}
+#edit .propertyGroup{padding:12px 0 6px;border-bottom:1px solid #383a50}
+#edit .propertyGroup h3{font-size:12px;letter-spacing:.35px;margin:0 0 7px;color:#e0deee;font-weight:700}
+#edit .propertyGroup .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#edit .inspectorGroup{background:#15162366;border:1px solid #393b50;border-radius:7px;padding:9px 10px;margin:8px 0}
+#edit .inspectorGroup summary{color:#d9d1f8;font-size:13px;font-weight:650}
+#edit .inspectorGroup[open]{border-color:#50516a;background:#171827}
+#edit #work>section .panelHeading{margin-bottom:10px}
+#edit #gallery{gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}
+#edit #gallery .tile{min-height:36px;background:linear-gradient(#303145,#242536);border-color:#4a4b63;border-radius:7px;box-shadow:inset 0 1px 0 #ffffff16,0 2px 0 #08091280;font-weight:600;white-space:normal;text-align:left}
+#edit #gallery .tile[aria-pressed=true]{background:linear-gradient(#31504c,#253937);border-color:#8cebd3;color:#c7fff0;box-shadow:inset 0 0 0 1px #85f1d633}
+#edit #gallery .tile span{border-radius:4px;width:25px;height:25px;box-shadow:inset 0 0 0 1px #ffffff42,0 1px 2px #0006}
+#edit .designTest{margin-top:10px;border-top-color:#43445b;padding:10px 0 2px}
+#edit .designTest .testGrid button{min-height:32px}
+#edit :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #bba3ff;outline-offset:2px}
+@media(max-width:1100px){#edit .typeToolbar{grid-template-columns:repeat(6,minmax(0,1fr))}#edit .typeToolbar label:first-child{grid-column:span 3}#edit .typeToolbar label:nth-child(2){grid-column:span 3}#edit .typeToolbar label:nth-child(n+3){grid-column:span 2}}
+@media(max-width:440px){#edit #live,#edit #work>section{padding:10px}#edit .typeToolbar{padding:8px;gap:6px}#edit .typeToolbar label:first-child{grid-column:span 6}#edit .typeToolbar label:nth-child(2),#edit .typeToolbar label:nth-child(3){grid-column:span 3}#edit .typeToolbar label:nth-child(4),#edit .typeToolbar label:nth-child(5){grid-column:span 3}}
