@@ -70,7 +70,34 @@ run('setType(line,{fx:looks.vapor[2],textColor:looks.vapor[1],message:"PROGRESS"
 assert.equal(ctx.line.dataset.gumBubble,'yes');
 run('setType(line,{fx:{fill:"solid"},textColor:"#ffffff",message:"PROGRESS"})');
 assert.equal(ctx.line.dataset.gumBubble,'no');
-console.log('Ocean water, frost crystals, preserved snow and bounded gum-pop cadence passed.');
+// Exercise the real glyph builder as well as the headless fallback.
+function gumNode(){
+ return {style:{setProperty(k,v){this[k]=v}},dataset:{},children:[],textContent:'',isConnected:true,
+  get firstChild(){return this.children[0]},get lastElementChild(){return this.children.at(-1)},
+  append(n){n.parent=this;this.children.push(n)},
+  replaceChildren(...nodes){this.children=[];for(const n of nodes)this.append(n)},
+  querySelector(sel){return this.children.find(n=>n.className===sel.slice(1))||null},
+  addEventListener(name,fn){this[name]=fn},setAttribute(){},
+  remove(){if(this.parent)this.parent.children.splice(this.parent.children.indexOf(this),1)}
+ };
+}
+ctx.document.createElement=gumNode;ctx.gumLine=gumNode();
+run('setType(gumLine,{fx:looks.vapor[2],textColor:looks.vapor[1],message:"PROGRESS {remaining}",textSize:"110px",textWeight:"400"},90)');
+const gum=ctx.gumLine.querySelector('.gum-letters');
+assert.equal(ctx.gumLine.firstChild.nodeValue,'');
+assert.equal(gum.children.map(n=>n.firstChild.textContent).join(''),'PROGRESS 01:30');
+assert.equal(gum.popIndex,2);
+const popping=gum.children[2].firstChild,animation=popping.style.animation;
+assert.match(animation,/^gumPop 2\.4s ease-in-out \d+(?:\.\d+)?s 1 both$/);
+run('ink(gumLine,{message:"PROGRESS {remaining}"},90,12,"test")');
+assert.equal(gum.children[2].firstChild,popping);
+assert.equal(popping.style.animation,animation);
+assert.equal(gum.children.map(n=>n.firstChild.textContent).join(''),'PROGRESS 00:12');
+run('ink(gumLine,{message:"ADS"},90,12,"test")');
+assert.equal(gum.popIndex,-1);
+assert.equal(gum.children.length,3);
+assert.equal(popping.style.animation,'');
+console.log('Ocean, frost and Bubblegum glyph geometry, random pop selection and countdown continuity passed.');
 
 assert.equal(run('looks.vhs[2].fill'),'sign');
 assert.equal(run('looks.vhs[2].font'),'Segoe Script');

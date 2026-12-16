@@ -6,7 +6,7 @@ Features, improvements and fixes by version, newest first.
 
 - Add installed Windows font selection and custom font-family names.
 - Bundle Coiny with its open font license and embed it in OBS overlays.
-- Redesign Bubblegum with inflated cartoon lettering and visible bubble inflation and popping.
+- Redesign Bubblegum with individually tilted, gently bouncing cartoon glyphs; an actual O inflates, pops and reforms at randomized intervals.
 
 ### Distribution
 - Transition to Windows desktop-only editor distribution with built-in updates.
