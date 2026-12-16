@@ -28,5 +28,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  await run('sendOBS("endless")');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'true');
  await run('sendOBS(null)');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'true');assert.match(el('obsTestConnection').textContent,/OBS authenticated/);
  await run('sendOBS(0)');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'false');assert.equal(el('obsTest-stop').attributes['data-flash'],'true');fire();assert.equal(el('obsTest-stop').attributes['data-flash'],'false');
- console.log('Live OBS updates, timed test indications, endless and momentary Stop passed.');
+ assert.equal(el('liveOBSTest').checked,false);
+ el('liveOBSTest').checked=true;await el('liveOBSTest').onchange();assert.equal(el('obsTest-endless').attributes['aria-pressed'],'true');assert.equal(sent.at(-1).event_data.endless,true);
+ design={message:'live sync edit'};await run('updateLiveOBS()');assert.equal(sent.at(-1).event_data.design.message,'live sync edit');
+ el('liveOBSTest').checked=false;await el('liveOBSTest').onchange();assert.equal(el('obsTest-endless').attributes['aria-pressed'],'false');assert.equal(sent.at(-1).event_name,'JamieLinuxOverlayTestV1_0');
+ el('liveOBSTest').checked=true;block=true;const rapid=el('liveOBSTest').onchange();await flush();el('liveOBSTest').checked=false;const stopped=el('liveOBSTest').onchange();requestResolve();await rapid;await stopped;assert.equal(el('obsTest-endless').attributes['aria-pressed'],'false');assert.equal(sent.at(-1).event_name,'JamieLinuxOverlayTestV1_0');
+ el('liveOBSTest').checked=true;await el('liveOBSTest').onchange();await run('sendOBS(0)');assert.equal(el('liveOBSTest').checked,false);
+ console.log('Live OBS updates, timed indications, explicit endless live sync and rapid toggle Stop passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

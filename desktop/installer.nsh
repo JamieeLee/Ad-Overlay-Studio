@@ -130,28 +130,27 @@ Var StudioBrandBitmap
    StrCmp $0 0 studioBrandRestore
    System::Call '*(i,i,i,i) p.r2'
    System::Call 'user32::GetWindowRect(p r0,p r2)i.r1'
-   ${If} $1 != 0
-     System::Call 'user32::MapWindowPoints(p 0,p $HWNDPARENT,p r2,i 2)'
-     System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
-     IntOp $5 $5 - $3
-     IntOp $6 $6 - $4
-     System::Call 'user32::LoadImageW(p 0,w "$PLUGINSDIR\studio-update-banner.bmp",i 0,i r5,i r6,i 0x10)p.r7'
-     ${If} $7 != 0
-       System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "Ad Overlay Studio",i 0x5000000E,i r3,i r4,i r5,i r6,p $HWNDPARENT,p 0,p 0,p 0)p.r1'
-       ${If} $1 != 0
-         StrCpy $StudioBrandControl $1
-         StrCpy $StudioBrandBitmap $7
-         SendMessage $1 0x0172 0 $7
-         System::Call 'user32::SetWindowPos(p r1,p 0,i r3,i r4,i r5,i r6,i 0x10)'
-         GetDlgItem $0 $HWNDPARENT 1037
-         ShowWindow $0 0
-         GetDlgItem $0 $HWNDPARENT 1038
-         ShowWindow $0 0
-       ${Else}
-         System::Call 'gdi32::DeleteObject(p r7)'
-       ${EndIf}
-     ${EndIf}
-   ${EndIf}
+   StrCmp $1 0 studioBrandFree
+   System::Call 'user32::MapWindowPoints(p 0,p $HWNDPARENT,p r2,i 2)'
+   System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
+   IntOp $5 $5 - $3
+   IntOp $6 $6 - $4
+   System::Call 'user32::LoadImageW(p 0,w "$PLUGINSDIR\studio-update-banner.bmp",i 0,i r5,i r6,i 0x10)p.r7'
+   StrCmp $7 0 studioBrandFree
+   System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "Ad Overlay Studio",i 0x5000000E,i r3,i r4,i r5,i r6,p $HWNDPARENT,p 0,p 0,p 0)p.r1'
+   StrCmp $1 0 studioBrandDelete
+   StrCpy $StudioBrandControl $1
+   StrCpy $StudioBrandBitmap $7
+   SendMessage $1 0x0172 0 $7
+   System::Call 'user32::SetWindowPos(p r1,p 0,i r3,i r4,i r5,i r6,i 0x10)'
+   GetDlgItem $0 $HWNDPARENT 1037
+   ShowWindow $0 0
+   GetDlgItem $0 $HWNDPARENT 1038
+   ShowWindow $0 0
+   Goto studioBrandFree
+ studioBrandDelete:
+   System::Call 'gdi32::DeleteObject(p r7)'
+ studioBrandFree:
    System::Free $2
  studioBrandRestore:
    Pop $7
