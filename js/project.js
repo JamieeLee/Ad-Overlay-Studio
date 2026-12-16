@@ -138,6 +138,7 @@ async function saveLinked(test=false,interactive=true,newPair=false){
    if(!interactive||!confirm("The source changed on disk (possibly synced from another PC). Overwrite it with these edits?")){projectStatus("Source changed on disk. Reconnect before saving or approve an overwrite.");return false}
   }}
   if(chosen){const existing=await (await h.getFile()).text();if(existing&&existing!==savedHTML){let other;try{other=parseSource(existing).t}catch{}if(!other||other.id!==(imported||t).id)throw Error("Choose the original source or a new empty file; refusing to overwrite another file or pairing.")}}
+  const runtimeChanged=!!savedHTML&&!savedHTML.includes(RENDERER_MARKER);
   const design=config(),ticket=test?{...t,once:{id:crypto.randomUUID(),expires:Date.now()+900000}}:t;
   const html=render(ticket,design);stream=await h.createWritable();await stream.write(html);await stream.close();stream=null;
   imported=t;linkedHandle=h;rememberedHandle=h;linkedName=h.name;baseline=design;savedHTML=html;needsUpgrade=false;
@@ -147,6 +148,12 @@ async function saveLinked(test=false,interactive=true,newPair=false){
   projectStatus((test?"Saved with one-time test. Refresh OBS within 15 minutes.":"Saved in place. Wait for sync if needed, then refresh OBS.")+(remembered?"":" File access is not remembered by this browser."));
   pairingLoaded(t,linkedName);
   if(creating&&t.unpaired)projectStatus("Marquee saved. Add it to OBS and test now; connect Twitch whenever you are ready.");
+  // The HTML on disk must be committed before OBS reloads it. Never reload
+  // for ordinary styling edits, a new pairing, or a newly created source.
+  if(runtimeChanged&&!newPair&&!creating&&!test){
+   const result=await refreshUpgradedRuntime();
+   if(result)projectStatus(result);
+  }
   success=true;return true;
  }catch(e){if(stream)try{await stream.abort()}catch{}if(e.name!=="AbortError")projectStatus("Not saved: "+e.message);return false}
  finally{writing=false;projectStatus();if(success&&dirtyProject())projectChanged()}

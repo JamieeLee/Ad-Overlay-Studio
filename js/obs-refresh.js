@@ -76,3 +76,34 @@ async function cleanDroppedMarquee(path=dragURL(),automatic=false){
  }catch(e){if(!automatic)report.textContent=e.message+' You can also rename the source in OBS.';return false}
  finally{namingMarquee=false}
 }
+
+// An automatic refresh is restricted to exact paths in OBS on this PC.
+// Multiple inputs pointing at that same file all need the same runtime.
+// Never guess using the filename, create inputs, or refresh an active stream.
+async function refreshExactRuntimeInputs(request,path){
+ const target=normalizedSourcePath(path);
+ if(!target)throw Error("Source path is not resolved.");
+ const stream=await request("GetStreamStatus"),record=await request("GetRecordStatus");
+ if(stream.outputActive!==false||record.outputActive!==false)throw Error("Automatic refresh deferred while streaming or recording.");
+ const {inputs=[]}=await request("GetInputList",{inputKind:"browser_source"});
+ const matches=[];
+ for(const input of inputs){
+  const {inputSettings:s={}}=await request("GetInputSettings",{inputName:input.inputName});
+  const p=s.is_local_file?s.local_file:(/^file:\/\//i.test(s.url||"")?s.url:"");
+  if(p&&normalizedSourcePath(p)===target)matches.push(input.inputName);
+ }
+ if(!matches.length)throw Error("No exact matching OBS source.");
+ for(const inputName of matches)await request("PressInputPropertiesButton",{inputName,propertyName:"refreshnocache"});
+ return matches.length;
+}
+async function refreshUpgradedRuntime(){
+ const fallback="Renderer upgraded. Refresh the existing OBS source once before testing.";
+ // A remote PC can still be waiting for file synchronization. Do not reload
+ // that copy automatically, or try to guess its corresponding local path.
+ if(val("host")!=="127.0.0.1"||!el("password").value||!dragURL())return fallback;
+ try{
+  const count=await enqueueOBS(()=>withOBSRequests(request=>refreshExactRuntimeInputs(request,dragURL())));
+  const message="Renderer upgraded. OBS accepted a refresh for "+count+" matching "+(count===1?"source.":"sources.");
+  refreshStatus(message);return message;
+ }catch(e){const message=fallback+" "+e.message;refreshStatus(message);return message}
+}
