@@ -25,6 +25,9 @@ Features, improvements and fixes by version, newest first.
 ### Changed
 - Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.
 - Combine Preferences and Updates with a subtle update-available glow and direct navigation to the Updates tab.
+- Consolidate Add to OBS into Connect and show manual installation instructions by default.
+- Rebuild compact preview and OBS test strips; show connection information only in the bottom status bar with address and port in its hover tip.
+- Remove swatch decoration from material names and compact the palette further.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
 - Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.

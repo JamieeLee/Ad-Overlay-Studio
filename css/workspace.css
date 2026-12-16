@@ -326,3 +326,22 @@
 .studio-desktop #studioTooltip strong{display:block;color:#a1ebd4;font-size:12px}
 .studio-desktop #studioTooltip span{display:block;white-space:pre-line}
 @media(max-height:580px){.studio-desktop main>[data-panel=connect]>article,.studio-desktop main>[data-panel=source]>article{padding:8px 12px}}
+
+/* Independent transport strips. Keep status details in accessible announcements
+   and the status-bar connection tooltip, not in the editing surface. */
+.transportAnnouncements{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;border:0!important}
+.studio-desktop #edit .studioTransport{flex:none;min-width:0;position:relative;display:flex;flex-direction:column;gap:0;background:#1a1b27}
+.studio-desktop #edit .studioTransport :is(.canvasStrip,.obsStrip){display:flex;align-items:center;gap:6px;min-width:0;min-height:28px;padding:3px 2px;border-top:1px solid #37394b;flex-wrap:wrap}
+.studio-desktop #edit .studioTransport :is(.canvasZoom,.previewTools,.transportButtons){display:flex;align-items:center;gap:3px;margin:0;min-width:0;flex-wrap:wrap}
+.studio-desktop #edit .studioTransport .previewTools{margin-left:auto}
+.studio-desktop #edit .studioTransport button:not(.inlineLink){font-size:12px;min-height:24px;min-width:25px;padding:3px 7px;margin:0;border-radius:4px;line-height:1.2;white-space:nowrap}
+.studio-desktop #edit .studioTransport .transportLabel{font-size:12px;white-space:nowrap;margin-right:2px}
+.studio-desktop #edit .studioTransport .checkline{margin:0 0 0 auto;font-size:12px;white-space:nowrap}
+.studio-desktop #edit .studioTransport #obsTestInfo{white-space:nowrap;font-size:12px;color:#c4afff;margin:0;padding:3px}
+.studio-desktop #edit .studioTransport #obsTestInfo[data-attention=true]{color:#ffb0c0}
+.studio-desktop #edit .studioTransport #localPreviewOptions{margin:0;padding:0;border:0}
+.studio-desktop #edit .studioTransport #localPreviewOptions .localTestGrid{display:flex;gap:3px}
+.studio-desktop #edit #work>.materialDock #gallery .tile{min-height:22px;padding:2px 4px}
+.studio-desktop #edit #gallery .tile>.materialName{display:block;width:auto;height:auto;max-width:none;border:0!important;box-shadow:none!important;background:none!important;border-radius:0;text-align:center;font-weight:600;color:inherit}
+.studio-desktop #edit #gallery .tile>span:first-child{width:15px;height:15px}
+.studio-desktop #setupSourcePage #manualOBSSetup{margin-top:12px}

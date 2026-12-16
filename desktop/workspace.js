@@ -1,7 +1,6 @@
 // Layout and preferences only. No generated overlay state is modified.
 function selectSetupPage(name){
- if(!window.studioDesktop)return;
- for(const key of ["Twitch","Files","OBS","Approval"]){
+ for(const key of ["Twitch","Files","OBS","Approval","Source"]){
   el("setup"+key+"Page").hidden=key!==name;
   el("setup"+key).setAttribute("aria-pressed",String(key===name));
  }
@@ -185,7 +184,7 @@ function selectSetupPage(name){
  el("showFullscreenClock").onchange=()=>savePrefs({...prefs,showFullscreenClock:el("showFullscreenClock").checked});
  el("graphicsBackend").onchange=()=>savePrefs({...prefs,graphicsBackend:el("graphicsBackend").value});
  el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("overview");paintDock();setZoom("canvas-fit");persist()};
- for(const k of ["Twitch","Files","OBS","Approval"])el("setup"+k).onclick=()=>selectSetupPage(k);
+ for(const k of ["Twitch","Files","OBS","Approval","Source"])el("setup"+k).onclick=()=>selectSetupPage(k);
  native.onCommand(cmd=>{
   if(cmd.startsWith("canvas-")){setZoom(cmd);return}
   switch(cmd){
