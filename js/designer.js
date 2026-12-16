@@ -8,16 +8,42 @@ function loadEffects(f){
  for(const [k,v] of Object.entries(effects(f)))el(k).value=String(v);
  sample();
 }
+let inlineGroup=null,inlineClock=null,inlineStarted=0;
+function stopInlinePreview(){
+ clearInterval(inlineClock);inlineClock=null;
+ if(inlineGroup){inlineGroup.dispose();inlineGroup=null}
+ el("previewCanvas").style.animation="none";
+}
+function playInlinePreview(c=config()){
+ stopInlinePreview();
+ const area=el("stage"),canvas=el("previewCanvas"),text=el("sample");
+ if(!area.clientWidth||!area.clientHeight)return;
+ const width=1920,height=1080,scale=Math.min(area.clientWidth/width,area.clientHeight/height);
+ canvas.style.transform="translate(-50%,-50%) scale("+scale+")";
+ const full=c.seconds,channel=displayChannel(c,{channel:val("channel")});
+ inlineGroup=createTickerGroup(canvas,text,c,channel,full,0,false,()=>({width,height}));
+ inlineStarted=Date.now();
+ // Repeat the actual test length, not an arbitrary accelerated preview.
+ canvas.style.animation="none";void canvas.offsetWidth;
+ canvas.style.animation="studioPreviewClock "+full+"s linear 1";
+ if(c.message.includes("{remaining}")&&typeof canvas.nodeType==="number"){
+  let last=full;
+  inlineClock=setInterval(()=>{
+   const left=Math.max(0,Math.ceil(full-(Date.now()-inlineStarted)/1000));
+   if(left!==last){inlineGroup?.ink(left);last=left}
+  },200);
+ }
+}
+el("previewCanvas").addEventListener("animationend",e=>{
+ if(e.target===el("previewCanvas")&&e.animationName==="studioPreviewClock"&&!el("edit").hidden)playInlinePreview();
+});
+el("replayInline").onclick=()=>playInlinePreview();
 function sample(){
- const c=config(),text=el("sample"),area=el("stage");
- syncVars();
- previewCSS(c);
- setType(text,c,90,displayChannel(c,{channel:val("channel")}));
+ const c=config(),area=el("stage");
+ syncVars();previewCSS(c);
  area.style.background=val("back");
  el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
- const layout=anchorLayout(c,area.clientWidth,area.clientHeight,text.offsetWidth,text.offsetHeight,true);
- text.style.left=layout.x+"px";text.style.top=layout.y+"px";
- text.style.transform="translate(-50%,-50%) rotate("+layout.angle+"deg) scale("+layout.scale+")";
+ if(!el("edit").hidden)playInlinePreview(c);else stopInlinePreview();
  el("paddingPx").disabled=el("paddingRange").disabled=c.position==="center";
  el("passLength").textContent="("+c.seconds+"s)";
  syncDisplayControls(c);
@@ -101,10 +127,10 @@ for(const name of names){
 document.addEventListener("input",e=>{
  if(e.target.closest("#edit")){
   const id=e.target.id;
-  if(["position","displayMotion","direction","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id)){syncDisplayControls(config())}
+  if(["position","displayMotion","direction","mirrorHorizontal","mirrorVertical","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id)){syncDisplayControls(config())}
   if(id==="paddingRange")el("paddingPx").value=el("paddingRange").value;
   if(id==="paddingPx")el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);
-  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest","displayMotion","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id))selectLook("");
+  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest","displayMotion","mirrorHorizontal","mirrorVertical","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id))selectLook("");
   sample()
  }
 });
@@ -120,11 +146,14 @@ function syncDisplayControls(c){
  el("enterSeconds").disabled=c.enterEffect==="none";
  el("exitSeconds").disabled=c.exitEffect==="none";
  for(const pos of screenAnchors)el("anchor-"+pos).setAttribute("aria-pressed",String(pos===c.position));
+ el("anchorLabel").textContent=({top:"Top center",bottom:"Bottom center",left:"Center left",right:"Center right",center:"Center","top-left":"Top left","top-right":"Top right","bottom-left":"Bottom left","bottom-right":"Bottom right"})[c.position];
 }
 function loadPlacement(c){
  const p=placement(c);
  for(const [id,v] of Object.entries({position:p.position,direction:p.direction,displayMotion:p.motion,enterEffect:p.enterEffect,enterSeconds:p.enterSeconds,exitEffect:p.exitEffect,exitSeconds:p.exitSeconds,paddingPx:p.padding,paddingRange:p.padding}))el(id).value=String(v);
  el("syncTransitions").checked=p.syncTransitions;
+ el("mirrorHorizontal").checked=p.mirrorHorizontal;
+ el("mirrorVertical").checked=p.mirrorVertical;
  syncDisplayControls(p);
 }
 for(const pos of screenAnchors)el("anchor-"+pos).onclick=()=>{el("position").value=pos;sample()};

@@ -9,58 +9,31 @@ const ads=document.getElementById("adSurface");
 const adsDim=document.getElementById("adsDim");
 
 /*__EFFECTS_JS__*/
-let counter,tickerResize=null;
+let counter,tickerGroup=null;
 function stopTicker(){
- clearInterval(counter);tickerResize=null;
- const line=document.getElementById("marquee");
- line.style.animation="none";
- line.style.transform="";
- line.className="ticker";
- line.replaceChildren();
+ clearInterval(counter);
+ if(tickerGroup){tickerGroup.dispose();tickerGroup=null}
+ else{
+  const line=document.getElementById("marquee");
+  line.style.animation="none";line.style.transform="";line.className="ticker";line.replaceChildren();
+ }
 }
 function playTicker(line,c,total,channel="channel",full=total,endAt=Date.now()+total*1000,options={}){
  stopTicker();
- setType(line,c,full,channel);
  const passSeconds=Math.max(2,Math.min(300,Number(c.seconds)||50));
- const passes=Math.max(1,Math.ceil(full/passSeconds));
- const p=placement(c),g=scrollGeometry(p);
- function layout(){
-  const width=ads.clientWidth||window.innerWidth||1920,height=ads.clientHeight||window.innerHeight||1080;
-  const tw=Number(line.offsetWidth)||1,th=Number(line.offsetHeight)||parseFloat(c.textSize)||1;
-  if(p.motion==="static"){
-   const a=anchorLayout(p,width,height,tw,th);
-   line.style.left=a.x+"px";line.style.top=a.y+"px";
-   line.style.transform="translate(-50%,-50%) scale("+a.scale+")";
-  }else{
-   const half=g.angle?th/2:g.vertical?tw/2:th/2;
-   const cross=g.vertical?width:height;
-   const edge=Math.min(cross/2,p.padding+half);
-   line.style.left=g.vertical?(g.x<0?edge+"px":g.x>0?"calc(100% - "+edge+"px)":"50%"):"0";
-   line.style.top=g.vertical?"0":g.y<0?edge+"px":g.y>0?"calc(100% - "+edge+"px)":"50%";
-   line.style.setProperty("--ticker-angle",g.angle+"deg");
-   line.style.setProperty("--ticker-half",Math.ceil((g.angle?tw:th)/2)+24+"px");
-  }
- }
- layout();tickerResize=layout;
  const elapsed=options.endless?Math.max(0,(Date.now()-options.startedAt)/1000):Math.min(full,Math.max(0,full-(endAt-Date.now())/1000));
- void line.offsetWidth;
- const motion={rtl:"crossScreen",ltr:"crossScreenReverse",up:"crossVertical",down:"crossVerticalReverse"}[p.direction];
- const animations=p.motion==="static"?[]:[motion+" "+passSeconds+"s linear "+(-elapsed)+"s "+(options.endless?"infinite":passes)+" both"];
- animations.push(...transitionAnimations(p,full,elapsed,options.endless===true));
- line.style.animation=animations.join(", ")||"none";
+ tickerGroup=createTickerGroup(ads,line,c,channel,full,elapsed,options.endless===true,()=>({width:ads.clientWidth||window.innerWidth||1920,height:ads.clientHeight||window.innerHeight||1080}));
  if(c.message.includes("{remaining}")){
-  const end=endAt;
   let last;
   function tick(){
-   const remaining=options.endless?Math.max(0,Math.ceil(passSeconds-((Date.now()-options.startedAt)/1000)%passSeconds)):Math.max(0,Math.ceil((end-Date.now())/1000));
-   if(remaining!==last){ink(line,c,full,remaining,channel);if(p.motion==="static")layout()}
-   last=remaining;
-   if(!remaining)clearInterval(counter);
+   const remaining=options.endless?Math.max(0,Math.ceil(passSeconds-((Date.now()-options.startedAt)/1000)%passSeconds)):Math.max(0,Math.ceil((endAt-Date.now())/1000));
+   if(remaining!==last)tickerGroup?.ink(remaining);
+   last=remaining;if(!remaining)clearInterval(counter);
   }
   tick();counter=setInterval(tick,200);
  }
 }
-window.addEventListener("resize",()=>tickerResize?.());
+window.addEventListener("resize",()=>tickerGroup?.layout());
 function customStyle(c){return c?.customEnabled===true&&typeof c.customCSS==="string"?c.customCSS.slice(0,16000):""}
 function applyConfig(){
  document.getElementById("customOverlayCSS").textContent=customStyle(CONFIG);

@@ -10,10 +10,6 @@ button:hover,.action:hover{background:#7444df}button:disabled{opacity:.6}button.
 #code{font-size:32px;font-weight:bold;letter-spacing:4px;color:#9cf1d6}#state{color:#a8e9d3;margin-top:10px}
 #preview{position:fixed;inset:0;background:#212b38;overflow:hidden}#shade{position:absolute;inset:0}#exit{position:absolute;top:12px;right:12px}summary{margin-bottom:16px}
 #marquee{position:absolute;left:0;top:50%;white-space:nowrap;width:max-content;font-family:Arial,sans-serif;line-height:1;text-shadow:0 3px 8px #000;pointer-events:none;transform:translate3d(calc(100vw + 24px),-50%,0);will-change:transform}
-@keyframes crossScreen{
- from{transform:translate3d(calc(100vw + 24px),-50%,0)}
- to{transform:translate3d(calc(-100% - 24px),-50%,0)}
-}
 
 #stage{position:relative;height:148px;overflow:hidden;border-radius:12px;border:1px solid #757587;background:#242335}
 #sample{position:absolute;left:50%;top:50%;white-space:nowrap;width:max-content;line-height:1}
@@ -149,3 +145,56 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 .transitionSync{display:flex;align-items:center;gap:9px;margin:14px 0 10px}
 .transitionSync input{width:auto;margin:0}
 #position[hidden],#scrollDirectionRow[hidden],#exitControls[hidden]{display:none!important}
+
+/* Compact Design workspace: a single page scroll, no nested scrolling panes. */
+#edit{font-size:14px}
+#edit #work{gap:10px;margin-top:10px}
+#edit #work>section{padding:12px}
+#edit h2{font-size:17px;margin:0 0 8px}
+#edit input:not([type=checkbox]),#edit select{font-size:13px;padding:6px 8px;margin:3px 0 7px;min-height:30px}
+#edit input[type=color]{height:32px;padding:2px}
+#edit input[type=range]{min-height:22px;padding:0}
+#edit label{font-size:13px}
+#edit details{padding:8px 0;margin-top:6px}
+#edit details[open] summary{margin-bottom:8px}
+#edit .hint{font-size:12px;line-height:1.35;margin:4px 0}
+#edit #gallery{gap:5px}
+#edit .tile{padding:6px 8px;font-size:13px;gap:7px}
+#edit .tile span{width:22px;height:23px;border-radius:5px}
+#edit #live{padding:8px 12px 5px}
+#edit #lookTitle{font-size:16px}
+#edit #stage{height:auto;aspect-ratio:16/9;max-height:260px}
+#previewCanvas{position:absolute;width:1920px;height:1080px;left:50%;top:50%;overflow:hidden;transform-origin:center;pointer-events:none}
+#sample{line-height:1}
+@keyframes studioPreviewClock{from{--preview-clock:0}to{--preview-clock:1}}
+#edit .actions{margin-top:3px}
+#edit .actions button{font-size:12px;padding:5px 9px;margin:2px 0}
+#edit .designTest{margin-top:6px;padding:6px 0 1px}
+#edit .designTest .testGrid{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:5px;margin:6px 0}
+#edit .designTest .testGrid button{min-height:29px;padding:5px;font-size:12px}
+#edit .designTest .checkline{margin:5px 0}
+#edit #vars{gap:4px}
+#edit #vars button{font-size:12px;margin:2px 0;padding:4px 6px}
+#edit .placementControls{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+#edit .positionPad{text-align:center}
+#edit .anchorGrid{grid-template-columns:repeat(3,32px);gap:4px;margin:5px auto;justify-content:center}
+#edit .anchorChoice{height:32px;min-height:32px;width:32px;margin:0;padding:0;font-size:19px;line-height:1}
+#edit #anchor-center{font-size:15px}
+#edit #anchorLabel{font-size:11px;display:block;line-height:1.3}
+#edit .motionControls{min-width:0}
+#edit .mirrorControls{display:flex;gap:4px 10px;flex-wrap:wrap;margin:4px 0}
+#edit .mirrorControls label{white-space:nowrap;font-size:12px}
+#edit .mirrorControls input{margin:0 3px 0 0}
+#edit .transitionSync{margin:6px 0;gap:5px}
+#edit .transitionRows{display:flex;flex-wrap:wrap;gap:4px 8px}
+#edit .transitionRows>.grid{flex:1 1 160px;grid-template-columns:minmax(0,1fr) 73px;gap:6px}
+#edit .placementHint{margin:2px 0}
+#edit .paddingControls{gap:6px}
+@media(min-width:1000px){
+ #edit{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:auto 1fr;gap:10px;align-items:start}
+ #edit #live{grid-column:1;grid-row:1}
+ #edit #work{display:contents}
+ #edit #work>section:first-child{grid-column:1;grid-row:2;align-self:start}
+ #edit #work>section:last-child{grid-column:2;grid-row:1/span 2}
+}
+@media(max-width:550px){#edit .placementControls{grid-template-columns:100px minmax(0,1fr);gap:6px}#edit .transitionRows>.grid{flex-basis:100%}}

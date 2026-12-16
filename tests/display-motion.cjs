@@ -21,7 +21,17 @@ assert.equal(run('transitionTiming(placement({enterEffect:"fade"}),90,true).exit
 assert.equal(run('transitionAnimations(placement({enterEffect:"fade"}),90,0).length'),2);
 assert.match(run('transitionAnimations(placement({enterEffect:"fade"}),90,89)[0]'),/studioFade 2s ease-in-out -1s 1 reverse forwards/);
 assert.equal(run('transitionAnimations(placement({enterEffect:"fade"}),90,10,true).length'),0);
-const css=fs.readFileSync(path.join(root,'css/overlay.css'),'utf8'),html=fs.readFileSync(path.join(root,'Setup.html'),'utf8');
+const css=fs.readFileSync(path.join(root,'css/effects.css'),'utf8'),html=fs.readFileSync(path.join(root,'Setup.html'),'utf8');
 for(const name of ['Fade','Slide','Zoom','Reveal','Dissolve'])assert(css.includes('@keyframes studio'+name));
 assert.equal((html.match(/id="anchor-/g)||[]).length,9);
 console.log('Nine anchors, legacy scrolling, static fitting, synchronized transitions and deadline recovery passed.');
+
+assert.equal(run('mirroredPlacements({motion:"static",position:"top-left",mirrorHorizontal:true,mirrorVertical:true}).length'),4);
+assert.equal(run('mirroredPlacements({motion:"static",position:"center",mirrorHorizontal:true,mirrorVertical:true}).length'),1);
+assert.equal(run('mirroredPlacements({position:"left",direction:"down",mirrorHorizontal:true})[1].direction'),'up');
+assert.equal(run('mirroredPlacements({position:"left",direction:"down",mirrorHorizontal:true})[1].position'),'right');
+assert.equal(run('mirroredPlacements({position:"top",direction:"rtl",mirrorVertical:true})[1].direction'),'ltr');
+assert.match(run('tickerAnimations(placement({direction:"down"}),50,90,7)'),/crossVerticalReverse 50s linear -7s/);
+assert.equal(run('tickerAnimations(placement({motion:"static"}),50,90,7)'),'none');
+assert(html.includes('id="mirrorHorizontal"')&&html.includes('id="mirrorVertical"')&&html.includes('id="previewCanvas"'));
+console.log('Mirrored anchors, opposing travel and shared ticker animation passed.');

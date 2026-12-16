@@ -51,3 +51,36 @@
  to{background-position:2.7em 0,-3.1em 0,0 0;opacity:.66}
 }
 @keyframes lavaDrip{0%,100%{transform:translateX(-50%) scaleY(.48);opacity:.8}48%{transform:translateX(-50%) scaleY(1.14);opacity:1}75%{transform:translateX(-50%) scaleY(.84);opacity:.94}}
+
+/* Shared motion and transitions for every rendering surface. */
+.studioTicker{position:absolute;left:0;top:50%;white-space:nowrap;width:max-content;line-height:1;pointer-events:none;will-change:transform}
+@keyframes crossScreen{
+ from{transform:translate3d(calc(var(--ticker-viewport-width,100vw) + 24px),-50%,0)}
+ to{transform:translate3d(calc(-100% - 24px),-50%,0)}
+}
+@keyframes crossScreenReverse{
+ from{transform:translate3d(calc(-100% - 24px),-50%,0)}
+ to{transform:translate3d(calc(var(--ticker-viewport-width,100vw) + 24px),-50%,0)}
+}
+@keyframes crossVertical{
+ from{transform:translate3d(-50%,calc(var(--ticker-viewport-height,100vh) + var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
+ to{transform:translate3d(-50%,calc(0px - var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
+}
+@keyframes crossVerticalReverse{
+ from{transform:translate3d(-50%,calc(0px - var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
+ to{transform:translate3d(-50%,calc(var(--ticker-viewport-height,100vh) + var(--ticker-half) - 50%),0) rotate(var(--ticker-angle))}
+}
+
+/* Text transitions use individual transform properties, leaving the scroll transform intact.
+   Entry only fills backwards and exit only fills forwards, preventing inactive animations
+   from masking each other. A recovered ad uses elapsed-time animation delays. */
+@keyframes studioFade{from{opacity:0}to{opacity:1}}
+@keyframes studioSlide{from{opacity:0;translate:0 -.75em}to{opacity:1;translate:0 0}}
+@keyframes studioZoom{from{opacity:0;scale:.45}to{opacity:1;scale:1}}
+@keyframes studioReveal{from{clip-path:inset(-.3em 100% -.3em -.3em);opacity:0}to{clip-path:inset(-.3em);opacity:1}}
+@property --studio-dissolve{syntax:"<percentage>";inherits:false;initial-value:100%}
+@keyframes studioDissolve{
+ 0%{--studio-dissolve:0%;opacity:0;mask-image:radial-gradient(circle,#000 var(--studio-dissolve),transparent calc(var(--studio-dissolve) + 3%));mask-size:11px 13px}
+ 70%{opacity:1}
+ 100%{--studio-dissolve:100%;opacity:1;mask-image:radial-gradient(circle,#000 var(--studio-dissolve),transparent calc(var(--studio-dissolve) + 3%));mask-size:11px 13px}
+}

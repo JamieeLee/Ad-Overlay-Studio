@@ -160,7 +160,7 @@ function placement(c={}){
  const enterEffect=transitionNames.includes(c.enterEffect)?c.enterEffect:"none";
  const enterSeconds=duration(c.enterSeconds);
  const syncTransitions=c.syncTransitions!==false;
- return {position,direction,motion,padding:Math.max(0,Math.min(500,Number.isFinite(Number(c.padding))?Number(c.padding):24)),syncTransitions,enterEffect,enterSeconds,exitEffect:syncTransitions?enterEffect:transitionNames.includes(c.exitEffect)?c.exitEffect:"none",exitSeconds:syncTransitions?enterSeconds:duration(c.exitSeconds)};
+ return {position,direction,motion,mirrorHorizontal:c.mirrorHorizontal===true,mirrorVertical:c.mirrorVertical===true,padding:Math.max(0,Math.min(500,Number.isFinite(Number(c.padding))?Number(c.padding):24)),syncTransitions,enterEffect,enterSeconds,exitEffect:syncTransitions?enterEffect:transitionNames.includes(c.exitEffect)?c.exitEffect:"none",exitSeconds:syncTransitions?enterSeconds:duration(c.exitSeconds)};
 }
 function anchorAxes(position){
  const i=Math.max(0,screenAnchors.indexOf(position));
@@ -195,6 +195,77 @@ function transitionAnimations(p,full,elapsed,endless=false){
  if(enter>0&&elapsed<enter)out.push(name(p.enterEffect)+" "+enter+"s ease-in-out "+(-elapsed)+"s 1 normal backwards");
  if(exit>0)out.push(name(p.exitEffect)+" "+exit+"s ease-in-out "+(full-exit-elapsed)+"s 1 reverse forwards");
  return out;
+}
+// Mirroring duplicates the readable text, never flips glyphs. A single reflection
+// reverses travel (including opposite vertical side marquees); two restore it.
+function mirroredPlacements(c){
+ const p=placement(c),a=anchorAxes(p.position),reverse={rtl:"ltr",ltr:"rtl",up:"down",down:"up"};
+ const result=[],seen=new Set();
+ for(const h of p.mirrorHorizontal?[false,true]:[false])for(const v of p.mirrorVertical?[false,true]:[false]){
+  const x=h?-a.x:a.x,y=v?-a.y:a.y;
+  const position=screenAnchors[(y+1)*3+x+1];
+  if(seen.has(position))continue;seen.add(position);
+  result.push({...p,position,direction:p.motion==="scroll"&&h!==v?reverse[p.direction]:p.direction});
+ }
+ // A horizontal scroll has only three horizontal lanes; likewise vertical.
+ // Deduplicate equivalent lanes moving in the same direction.
+ const lanes=new Set();
+ return result.filter(q=>{
+  const g=scrollGeometry(q);
+  const key=q.motion==="static"?q.position:[g.vertical?g.x:g.y,q.direction,g.angle].join("/");
+  if(lanes.has(key))return false;lanes.add(key);return true;
+ });
+}
+function layoutTicker(line,p,width,height,textSize){
+ const g=scrollGeometry(p),tw=Number(line.offsetWidth)||1,th=Number(line.offsetHeight)||parseFloat(textSize)||1;
+ line.style.setProperty("--ticker-viewport-width",width+"px");
+ line.style.setProperty("--ticker-viewport-height",height+"px");
+ if(p.motion==="static"){
+  const a=anchorLayout(p,width,height,tw,th);
+  line.style.left=a.x+"px";line.style.top=a.y+"px";
+  line.style.transform="translate(-50%,-50%) scale("+a.scale+")";
+ }else{
+  line.style.transform="";
+  const half=g.angle?th/2:g.vertical?tw/2:th/2;
+  const cross=g.vertical?width:height,edge=Math.min(cross/2,p.padding+half);
+  line.style.left=g.vertical?(g.x<0?edge+"px":g.x>0?"calc(100% - "+edge+"px)":"50%"):"0";
+  line.style.top=g.vertical?"0":g.y<0?edge+"px":g.y>0?"calc(100% - "+edge+"px)":"50%";
+  line.style.setProperty("--ticker-angle",g.angle+"deg");
+  line.style.setProperty("--ticker-half",Math.ceil((g.angle?tw:th)/2)+24+"px");
+ }
+}
+function tickerAnimations(p,passSeconds,full,elapsed,endless=false){
+ const motion={rtl:"crossScreen",ltr:"crossScreenReverse",up:"crossVertical",down:"crossVerticalReverse"}[p.direction];
+ const passes=Math.max(1,Math.ceil(full/passSeconds));
+ const result=p.motion==="static"?[]:[motion+" "+passSeconds+"s linear "+(-elapsed)+"s "+(endless?"infinite":passes)+" both"];
+ result.push(...transitionAnimations(p,full,elapsed,endless));
+ return result.join(", ")||"none";
+}
+// One renderer for inline preview, local pop-out and OBS. The caller supplies
+// its canvas and shared clock. A single group owns all mirrored instances.
+function createTickerGroup(surface,primary,c,channel,full,elapsed=0,endless=false,dimensions){
+ const passSeconds=Math.max(2,Math.min(300,Number(c.seconds)||50));
+ const items=mirroredPlacements(c).map((p,i)=>{
+  const line=i?document.createElement("span"):primary;
+  if(i){line.setAttribute("aria-hidden","true");surface.append(line)}
+  setType(line,c,full,channel);
+  line.className+=" studioTicker"+(i?" mirrorTicker":"");
+  return {line,p};
+ });
+ const layout=()=>{
+  const {width,height}=dimensions();
+  for(const {line,p} of items)layoutTicker(line,p,width,height,c.textSize);
+ };
+ layout();
+ for(const {line,p} of items){
+  line.style.animation="none";void line.offsetWidth;
+  line.style.animation=tickerAnimations(p,passSeconds,full,elapsed,endless);
+ }
+ return {
+  layout,
+  ink(left){for(const {line} of items)ink(line,c,full,left,channel);layout()},
+  dispose(){for(const {line} of items){line.style.animation="none";line.style.transform="";line.className="ticker";line.replaceChildren();if(line!==primary)line.remove?.()}}
+ };
 }
 function displayChannel(c,t={},verified=""){
  return c.channelDisplay||t.channelDisplay||verified||t.channel||"yourchannel";

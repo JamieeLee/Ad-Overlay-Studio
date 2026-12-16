@@ -55,3 +55,5 @@
 }
 
 @media(min-width:1450px){.studio-desktop #live{padding:12px 14px}.studio-desktop .designTest .testGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.studio-desktop #stage{height:clamp(180px,25vh,320px)}}
+
+@media(min-width:1450px){.studio-desktop #edit{gap:10px}.studio-desktop #edit #stage{height:auto;max-height:300px}.studio-desktop #edit #work>section:last-child .transitionRows>.grid{grid-template-columns:minmax(0,1fr) 73px}}

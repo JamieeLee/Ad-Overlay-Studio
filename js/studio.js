@@ -6,7 +6,7 @@ function switchWorkspace(name){
  for(const panel of document.querySelectorAll("[data-panel]"))panel.hidden=panel.dataset.panel!==name;
  for(const btn of document.querySelectorAll("[data-workspace]")){const selected=btn.dataset.workspace===name;btn.setAttribute("aria-pressed",String(selected));if(selected)btn.setAttribute("aria-current","step");else btn.removeAttribute("aria-current")}
  el("passLength").textContent="("+config().seconds+"s)";
- if(name==="design")requestAnimationFrame(sample);
+ if(name==="design")requestAnimationFrame(sample);else stopInlinePreview();
  try{localStorage.setItem("jamie.overlay.workspace",name)}catch{}
  window.scrollTo({top:0,behavior:"instant"});
 }
