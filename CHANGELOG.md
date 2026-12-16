@@ -4,6 +4,8 @@ Notable user-facing changes are recorded here. Published versions are retained i
 
 ## Unreleased
 
+- Standardize Ad Overlay Studio branding and clarify its independent status.
+
 ### Desktop experience
 - Redesign the editor around a docked live canvas, typography toolbar, responsive properties inspector and material library.
 - Consolidate setup, file management, OBS connection, authorization and source installation under Connect.
