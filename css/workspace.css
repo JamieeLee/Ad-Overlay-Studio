@@ -190,3 +190,22 @@
 .studio-desktop #preferencesDialog #desktopUpdate .updateActions{margin:0;justify-content:flex-start}
 .studio-desktop #preferencesDialog #desktopUpdate .updateStatus{font-size:13px}
 @media(max-width:650px){.studio-desktop #edit{display:grid;grid-template-columns:minmax(0,1fr) 5px minmax(0,48%)}.studio-desktop #edit #live{min-height:0}.studio-desktop #edit .canvasWell{height:auto;flex:1 1 0}.studio-desktop #edit #gallery{grid-template-columns:1fr}.studio-desktop #edit .propertyDock .grid>label{grid-template-columns:minmax(0,1fr) minmax(55px,48%)}}
+
+/* Override the first-pass dock geometry at equal selector specificity. */
+.studio-desktop #edit #work>.materialDock,.studio-desktop #edit #work>.propertyDock{grid-column:auto;grid-row:auto;flex:1;min-height:0;max-height:none;overflow:hidden;scrollbar-gutter:auto;align-self:stretch}
+.studio-desktop #edit #work>.materialDock{padding:7px 9px}
+.studio-desktop #edit #work>.propertyDock{padding:7px 9px}
+.studio-desktop #edit #work>section[hidden]{display:none!important}
+.studio-desktop #edit .propertyDock .propertyPicker select{width:100%;margin:0}
+.studio-desktop #edit .propertyDock details[data-prop-page]>.grid{grid-template-columns:minmax(0,1fr)}
+.studio-desktop #edit .propertyDock .transitionRows>.grid{grid-template-columns:minmax(0,1fr) 70px}
+.studio-desktop #edit #work>.materialDock #gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio-desktop #edit #work>.materialDock #gallery .tile{min-height:27px}
+.studio-desktop #edit #work>.materialDock details{margin-top:8px}
+@media(max-height:520px){
+ .studio-desktop #edit #work>.materialDock #gallery .tile{min-height:24px;padding:2px 4px}
+ .studio-desktop #edit .propertyDock label,.studio-desktop #edit .propertyDock summary{font-size:12px}
+ .studio-desktop #edit .propertyDock :is(input:not([type=checkbox]),select){height:24px;min-height:24px}
+ .studio-desktop #edit .propertyDock .grid{gap:3px}
+ .studio-desktop #edit .propertyDock textarea{height:70px}
+}
