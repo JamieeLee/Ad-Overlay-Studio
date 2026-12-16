@@ -64,7 +64,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Ad Overlay Studio",
       "deleteAppDataOnUninstall": false,
-      "include": "desktop/installer.nsh"
+      "include": "desktop/installer.nsh",
+      "installerIcon": "desktop/icon.ico"
     }
   }
 }

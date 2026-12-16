@@ -24,7 +24,7 @@ Features, improvements and fixes by version, newest first.
 ### Changed
 - Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.
 - Move update controls into Preferences with a compact update indicator.
-- Show native Windows installation progress and automatically relaunch Studio after in-app updates without the installation wizard.
+- Show branded native Windows installation progress in Studio’s dark, mint-accented palette and automatically relaunch Studio after in-app updates without the installation wizard.
 - Group common inspector controls into a responsive overview, use spare dock space for named material swatches, and unify readable button states.
 - Replace the page-style desktop editor with a docked canvas, compact inspector, material swatches and project status bar.
 - Improved the responsive live preview without stretching text.
