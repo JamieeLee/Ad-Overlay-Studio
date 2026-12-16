@@ -8,7 +8,7 @@ function loadEffects(f){
  for(const [k,v] of Object.entries(effects(f)))el(k).value=String(v);
  sample();
 }
-let inlineGroup=null,inlineClock=null,inlineStarted=0;
+let inlineGroup=null,inlineClock=null,inlineStarted=0,inlineShowcase=null;
 function previewViewport(w,h){
  if(!(w>0&&h>0))return null;
  // Scale text uniformly against the nominal 1920px width. Adapt the logical
@@ -29,6 +29,7 @@ function resizeInlinePreview(){
  if(el("edit").hidden)return;
  if(!fitInlineCanvas())return;
  if(inlineGroup)inlineGroup.layout();
+ else if(inlineShowcase)paintInlineShowcase(true);
  else playInlinePreview();
 }
 function stopInlinePreview(){
@@ -36,34 +37,60 @@ function stopInlinePreview(){
  if(inlineGroup){inlineGroup.dispose();inlineGroup=null}
  el("previewCanvas").style.animation="none";
 }
-function playInlinePreview(c=config()){
+function playInlinePreview(c=config(),elapsed=0){
  stopInlinePreview();
  const area=el("stage"),canvas=el("previewCanvas"),text=el("sample");
  if(!fitInlineCanvas())return;
  const full=c.seconds,channel=displayChannel(c,{channel:val("channel")});
- inlineGroup=createTickerGroup(canvas,text,c,channel,full,0,false,()=>previewViewport(area.clientWidth,area.clientHeight)||{width:1920,height:1080});
- inlineStarted=Date.now();
+ inlineGroup=createTickerGroup(canvas,text,c,channel,full,elapsed,false,()=>previewViewport(area.clientWidth,area.clientHeight)||{width:1920,height:1080});
+ inlineStarted=Date.now()-elapsed*1000;
  // Repeat the actual test length, not an arbitrary accelerated preview.
  canvas.style.animation="none";void canvas.offsetWidth;
- canvas.style.animation="studioPreviewClock "+full+"s linear 1";
+ canvas.style.animation="studioPreviewClock "+full+"s linear "+(-elapsed)+"s 1";
  if(c.message.includes("{remaining}")&&typeof canvas.nodeType==="number"){
-  let last=full;
+  let last=Math.max(0,Math.ceil(full-elapsed));
+  if(elapsed)inlineGroup.ink(last);
   inlineClock=setInterval(()=>{
    const left=Math.max(0,Math.ceil(full-(Date.now()-inlineStarted)/1000));
    if(left!==last){inlineGroup?.ink(left);last=left}
   },200);
  }
 }
-el("previewCanvas").addEventListener("animationend",e=>{
- if(e.target===el("previewCanvas")&&e.animationName==="studioPreviewClock"&&!el("edit").hidden)playInlinePreview();
-});
-el("replayInline").onclick=()=>playInlinePreview();
-function sample(){
- const c=config(),area=el("stage");
- syncVars();previewCSS(c);
- area.style.background=val("back");
+// Showcase is a transient render, never a preset() call: no UI inputs,
+ // saved configuration, dirty state or OBS live edits are changed.
+function startInlineShowcase(design,startedAt){
+ inlineShowcase={design,startedAt,index:-1};
+ paintInlineShowcase(true);
+}
+function paintInlineShowcase(force=false){
+ const run=inlineShowcase;if(!run||el("edit").hidden)return;
+ const elapsed=Math.max(0,(Date.now()-run.startedAt)/1000);
+ const index=Math.floor(elapsed/6);if(index>=names.length)return;
+ if(!force&&index===run.index&&inlineGroup)return;
+ run.index=index;
+ const [,textColor,fx,textWeight="700"]=looks[names[index]];
+ const c={...run.design,customEnabled:false,textColor,fx,textWeight,seconds:6};
+ previewCSS(c);
+ el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
+ playInlinePreview(c,elapsed-index*6);
+}
+function clearInlineShowcase(){
+ if(!inlineShowcase)return;
+ inlineShowcase=null;
+ const c=config();previewCSS(c);
  el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
  if(!el("edit").hidden)playInlinePreview(c);else stopInlinePreview();
+}
+el("previewCanvas").addEventListener("animationend",e=>{
+ if(e.target===el("previewCanvas")&&e.animationName==="studioPreviewClock"&&!el("edit").hidden){if(inlineShowcase)paintInlineShowcase();else playInlinePreview()}
+});
+el("replayInline").onclick=()=>inlineShowcase?paintInlineShowcase(true):playInlinePreview();
+function sample(){
+ const c=config(),area=el("stage");
+ syncVars();
+ area.style.background=val("back");
+ if(inlineShowcase){if(!el("edit").hidden)paintInlineShowcase(true);else stopInlinePreview()}
+ else{previewCSS(c);el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";if(!el("edit").hidden)playInlinePreview(c);else stopInlinePreview()}
  el("paddingPx").disabled=el("paddingRange").disabled=c.position==="center";
  el("passLength").textContent="("+c.seconds+"s)";
  syncDisplayControls(c);

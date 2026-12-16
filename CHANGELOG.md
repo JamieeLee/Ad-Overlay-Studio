@@ -34,6 +34,7 @@ Features, improvements and fixes by version, newest first.
 - Show bundled What’s changed notes in Updates, including recent successful Nightly build history.
 - Move OBS test guidance into the Live sync hover tip.
 - Start an endless live OBS preview when Live sync is enabled; disabling it or pressing Stop ends the session without launching a test at startup.
+- Mirror the OBS Showcase material sequence in the Studio canvas without modifying the saved design.
 - Add an optional fullscreen clock in the status bar, using local time and date.
 - Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
 - Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.

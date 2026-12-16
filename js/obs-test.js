@@ -8,12 +8,14 @@ let testIndicator=null,testIndicatorClock,stopFlashTimer,pendingEndless=false;
 const testButtons=["10","60","full","showcase","endless"];
 function clearTestIndicator(){
  clearInterval(testIndicatorClock);testIndicatorClock=null;testIndicator=null;
+ if(typeof clearInlineShowcase==='function')clearInlineShowcase();
  for(const id of testButtons)el("obsTest-"+id).setAttribute("aria-pressed","false");
 }
 function paintTestIndicator(){
  if(!testIndicator)return;
  const t=testIndicator,left=t.endless?Infinity:Math.max(0,Math.ceil((t.endsAt-Date.now())/1000));
  if(!left){if(activeOBSTest&&!activeOBSTest.endless)clearOBSTest();else clearTestIndicator();el("liveOBSTest").checked=false;el("obsState").textContent="Test duration complete.";return}
+ if(t.showcase&&typeof paintInlineShowcase==="function")paintInlineShowcase();
  for(const id of testButtons)el("obsTest-"+id).setAttribute("aria-pressed",String(id===t.id));
  el("obsState").textContent=t.label+" · "+(t.endless?"Endless — running until Stop":left+"s remaining")+(t.showcase?"":" · "+(el("liveOBSTest").checked?"Live design updates enabled.":"Live design updates paused."));
 }
@@ -88,7 +90,7 @@ async function sendOBS(seconds,fullPass=false){
    if(!endless&&(!Number.isFinite(duration)||duration<2||duration>300))throw Error("Invalid test duration.");
    if(seconds===96&&!fullPass){
     await obsEmit("JamieLinuxOverlayTestV1_96",{design});
-    if(generation===obsGeneration)startTestIndicator("showcase",startedAt,names.length*6);
+    if(generation===obsGeneration){startTestIndicator("showcase",startedAt,names.length*6);if(typeof startInlineShowcase==="function")startInlineShowcase(design,startedAt)}
     return;
    }
    const test={id:crypto.randomUUID(),startedAt,duration,endless,design,target:imported?.id};

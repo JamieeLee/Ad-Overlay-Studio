@@ -1,11 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 (async()=>{
- let design={message:'first'},requestResolve,block=false;
+ let design={message:'first'},requestResolve,block=false,showcase=null,showcaseTicks=0;
  const sent=[],timers=new Map();let next=0;
  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{checked:true,attributes:{},setAttribute(k,v){this.attributes[k]=v}});return nodes.get(id)};
  let now=1e12;const Clock=class extends Date{static now(){return now}};
- const ctx=vm.createContext({el,names:Array(16).fill("preset"),config:()=>({...design}),imported:{id:'source'},obsConnectionRevision:0,loading:false,crypto:{randomUUID:()=>'test-id'},val:()=>'',Date:Clock,JSON,Promise,
+ const ctx=vm.createContext({el,startInlineShowcase:(d,t)=>{showcase={d,t}},paintInlineShowcase:()=>{if(showcase)showcaseTicks++},clearInlineShowcase:()=>{showcase=null},names:Array(16).fill("preset"),config:()=>({...design}),imported:{id:'source'},obsConnectionRevision:0,loading:false,crypto:{randomUUID:()=>'test-id'},val:()=>'',Date:Clock,JSON,Promise,
  setTimeout:fn=>{timers.set(++next,fn);return next},clearTimeout:id=>timers.delete(id),setInterval:()=>++next,clearInterval(){},
  withOBSRequests:async fn=>fn(async(_type,data)=>{sent.push(data.requestData);if(block){block=false;await new Promise(r=>requestResolve=r)}return {responseData:{success:true}}})
  });
@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.equal(el('obsTest-60').attributes['aria-pressed'],'true');
  now+=59000;run('paintTestIndicator()');assert.match(el('obsState').textContent,/1s remaining/);
  now+=1000;run('paintTestIndicator()');assert.equal(el('obsTest-60').attributes['aria-pressed'],'false');
- await run('sendOBS(96)');assert.equal(el('obsTest-showcase').attributes['aria-pressed'],'true');now+=96000;run('paintTestIndicator()');assert.equal(el('obsTest-showcase').attributes['aria-pressed'],'false');
+ await run('sendOBS(96)');assert.equal(el('obsTest-showcase').attributes['aria-pressed'],'true');assert.equal(showcase.d.message,design.message);assert.equal(showcase.t,now);now+=6000;run('paintTestIndicator()');assert.equal(showcaseTicks,1);now+=90000;run('paintTestIndicator()');assert.equal(el('obsTest-showcase').attributes['aria-pressed'],'false');assert.equal(showcase,null);await run('sendOBS(96)');assert(showcase);await run('sendOBS(0)');assert.equal(showcase,null);
  await run('sendOBS("endless")');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'true');
  await run('sendOBS(null)');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'true');assert.match(el('obsTestConnection').textContent,/OBS authenticated/);
  await run('sendOBS(0)');assert.equal(el('obsTest-endless').attributes['aria-pressed'],'false');assert.equal(el('obsTest-stop').attributes['data-flash'],'true');fire();assert.equal(el('obsTest-stop').attributes['data-flash'],'false');
