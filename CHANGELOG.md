@@ -1,68 +1,42 @@
 # Changelog
 
-Features, improvements and fixes by version, newest first.
+Notable user-facing changes are recorded here. Published versions are retained in chronological order, newest first.
 
 ## Unreleased
 
-- Add installed Windows font selection and custom font-family names.
-- Bundle Coiny with its open font license and embed it in OBS overlays.
-- Redesign Bubblegum with individually tilted, gently bouncing cartoon glyphs; an actual O inflates, pops and reforms at randomized intervals.
+### Desktop experience
+- Redesign the editor around a docked live canvas, typography toolbar, responsive properties inspector and material library.
+- Consolidate setup, file management, OBS connection, authorization and source installation under Connect.
+- Add native menus, adjustable interface scaling, remembered window placement, independent canvas zoom (5–400%), adaptive Fit, exact 16:9 Fit and canvas panning.
+- Improve save and discard controls, unsaved-edit confirmation, connection indicators, contextual help and fullscreen clock.
+- Refresh application branding and the Windows update progress window.
 
-### Distribution
-- Transition to Windows desktop-only editor distribution with built-in updates.
-- Add migration guidance for standalone HTML editor users; retain existing OBS HTML overlays and pairing imports.
+### Overlay design
+- Add nine screen positions, stationary and continuous scrolling modes, vertical text, mirrored placements and configurable edge padding.
+- Add independent or synchronized entrance and exit transitions.
+- Expand the material library with animated metallic, neon, ocean, frost, molten, carbon and Bubblegum effects.
+- Support installed font families and embed the redistributable Coiny font in exported overlays.
+- Improve preview scaling, text readability and animation continuity.
 
-### Added
-- Stationary overlays, nine screen positions, mirrored placements and vertical display options.
-- Configurable entrance and exit transitions with synchronized or independent settings.
-- Distinct molten, toxic sludge, arcade, liquid chrome, carbon fiber, bubblegum, ocean, frost and neon material effects.
-- Desktop keyboard shortcuts for zooming in, out and resetting zoom.
-- Periodic desktop update checks while Studio is open.
-- Exit confirmation for both Finish editing and the native window close button.
-- Performance preferences for Studio-only hardware acceleration, safe restart and graphics diagnostics.
-- Experimental ANGLE backend selection (Vulkan and Direct3D 11-on-12), explicit Direct3D 11 compatibility mode, software mode and startup recovery.
-- Hardware-aware Automatic graphics selection: prefer ANGLE Vulkan for a single detected NVIDIA GeForce RTX 40/50-series adapter on Windows, with persistent startup fallback and diagnostics.
+### OBS integration
+- Add Live sync for continuous OBS previews and temporary Showcase playback in both Studio and OBS, without modifying the saved design.
+- Support timed, full-pass and endless tests, with real Twitch ads taking priority.
+- Scope tests to the linked marquee, preserve their target when stopping and distinguish connection failures from rejected test requests.
+- Check the OBS WebSocket connection periodically while Studio is open.
+- Improve renderer upgrade detection and refresh matching OBS sources after saving updated runtime code.
 
-### Changed
-- Add native desktop menus, independent canvas zoom and pan, persistent interface and window preferences, and tabbed inspector and setup pages.
-- Combine Preferences and Updates with a subtle update-available glow and direct navigation to the Updates tab.
-- Consolidate Add to OBS into Connect and show manual installation instructions by default.
-- Rebuild compact preview and OBS test strips; show connection information only in the bottom status bar with address and port in its hover tip.
-- Remove swatch decoration from material names and compact the palette further.
-- Align inspector labels, dropdowns and numeric fields; replace routine guidance with hover tips while keeping validation errors visible.
-- Use explicit Hide inspector and Show inspector controls at the upper right of the editing workspace.
-- Keep the project status concise with the linked filename in its hover tip.
-- Show bundled What’s changed notes in Updates, including recent successful Nightly build history.
-- Move OBS test guidance into the Live sync hover tip.
-- Start an endless live OBS preview when Live sync is enabled; disabling it or pressing Stop ends the session without launching a test at startup.
-- Mirror the OBS Showcase material sequence in the Studio canvas without modifying the saved design.
-- Restore edge-to-edge adaptive canvas Fit; add precise zoom steps, a percentage field, slider and optional exact 16:9 fit.
-- Distinguish OBS WebSocket disconnections from rejected test requests, and restore the compact Studio wordmark in Preferences.
-- Unify Release, PTR and advanced Nightly under one Windows application identity with selectable channels, explicit rollback warnings and optional GitHub CLI setup.
-- Require a linked marquee for OBS testing, preserve the original test target when stopping, and validate release installer names and update manifest versions against the selected channel.
-- Require successful final update validation before closing Studio, discard withdrawn staged releases, and guard channel changes during installation or restart.
-- Hide the manual Check for updates button once an installer is ready, while retaining automatic update checks and final validation.
-- Add an optional fullscreen clock in the status bar, using local time and date.
-- Replace Connect and Add to OBS floating cards with a desktop sidebar and aligned workspace.
-- Automatically check the configured OBS WebSocket connection at startup and periodically while Studio is open, without interfering with active tests.
-- Show explicit Twitch pairing/authorization states rather than an empty Approval page; do not infer verified authorization from saved pairing data.
-- Compact material swatches, center labels, hide unnecessary pagination, and simplify canvas and OBS test toolbars with themed hover tips.
-- Trim the branded update progress window to its essential controls, hiding wizard navigation during updates.
-- Restore the original Studio wordmark in Preferences and the exit confirmation, and simplify the application icon to a matching A/S mark.
-- Replace the update-only wizard header and title bar with a compact borderless A/S icon and native installation progress bar.
-- Show branded native Windows installation progress in Studio’s dark, mint-accented palette and automatically relaunch Studio after in-app updates without the installation wizard.
-- Group common inspector controls into a responsive overview, use spare dock space for named material swatches, and unify readable button states.
-- Replace the page-style desktop editor with a docked canvas, compact inspector, material swatches and project status bar.
-- Improved the responsive live preview without stretching text.
-- Redesigned the Design workspace with a contextual typography toolbar and properties inspector.
-- Improved button styling, active preview indicators and save/discard states.
+### Installation and updates
+- Distribute Studio as a Windows desktop application while retaining compatibility with existing generated OBS HTML and Twitch pairings.
+- Unify Release, PTR and Nightly channels under one application identity. Nightly is an advanced opt-in requiring authenticated GitHub CLI, with optional WinGet installation.
+- Check for updates automatically, show bundled release notes, download installers on request and relaunch Studio after installation.
+- Validate installer manifests and selected channel versions, replace superseded staged updates and verify the selected installer again before closing Studio.
+- Preserve project files, pairing information and application settings during updates; protect unsaved edits and unrelated HTML files.
+- Document migration from the standalone HTML editor and legacy separate Nightly client.
 
-### Fixed
-- Refresh staged updates when newer eligible builds appear, including before installation; remove superseded Nightly installer cache files and retry locked-file cleanup on later checks.
-- Preserve the latest live OBS design changes when update requests overlap.
-- Detect outdated exported OBS renderers and refresh matching local sources when the saved renderer changes.
-- Keep mirrored overlay rendering consistent between Studio and OBS.
-- Show active OBS test states and prevent accidental loss of unsaved edits on exit.
+### Graphics and stability
+- Add Studio-only graphics backend preferences, diagnostics and startup recovery. Automatic prefers ANGLE Vulkan on a single detected NVIDIA GeForce RTX 40- or 50-series adapter on Windows; other configurations retain Chromium's automatic selection.
+- Offer manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering.
+- Preserve live design changes when OBS requests overlap and improve consistency between the editor preview and exported overlay.
 
 ## 1.1.0 — Desktop 1.0 REL / HTML 1.1.0 — 2026-12-15
 

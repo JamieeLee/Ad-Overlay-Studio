@@ -67,4 +67,8 @@ Restart Studio, check for updates, and explicitly download and install the desir
 | tools/ | Bundle generation and packaging |
 | tests/ | Automated regression tests |
 
-After editing runtime source or release notes, run python tools/build.py to regenerate derived files. Do not edit generated bundles by hand.
+After editing runtime source or release notes, run `python tools/build.py` to regenerate derived files. Do not edit generated bundles by hand. Maintain concise user-facing changes in `CHANGELOG.md`; Nightly notes are generated from changelog additions or explicit `Nightly-Note:` commit trailers. Do not include private data or conversational commentary in commit messages or release notes.
+
+## Release verification
+
+Before promotion, verify the full regression suite, generated files, Windows packaging and installer integrity. Smoke-test the installed application on Windows: upgrade in place, switch channels, preserve projects and settings, verify graphics recovery, and test OBS and Twitch behavior. Automated tests do not replace these checks. Do not republish or overwrite an existing release tag.

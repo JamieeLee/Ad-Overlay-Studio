@@ -31,6 +31,7 @@ jobs:
           python tools/build.py
           git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
           npm test
+          python tests/nightly-notes.py
           for file in desktop/*.cjs desktop/*.js; do node --check "$file"; done
       - name: Set unique PTR version
         shell: bash

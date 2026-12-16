@@ -1,5 +1,5 @@
 """Bundle changes between successful nightly builds, including skipped builds.
-Only commit subjects and public workflow metadata are stored in the package.
+Use curated release-note trailers or changelog additions, never raw commit subjects.
 """
 import json
 import os
@@ -15,6 +15,22 @@ def ancestor(a, b):
     return subprocess.run(["git", "merge-base", "--is-ancestor", a, b],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
+def notes_between(older, newer):
+    notes = []
+    commits = git("log", "--first-parent", "--reverse", "--format=%H", older + ".." + newer)
+    for commit in commits.splitlines():
+        curated = git("show", "-s", "--format=%(trailers:key=Nightly-Note,valueonly)", commit)
+        if curated:
+            entries = curated.splitlines()
+        else:
+            diff = git("diff", commit + "^", commit, "--", "CHANGELOG.md")
+            entries = [line[3:] for line in diff.splitlines() if line.startswith("+- ")]
+        for entry in entries:
+            entry = entry.strip().replace("**", "").replace("`", "")
+            if entry and entry not in notes:
+                notes.append(entry)
+    return notes or ["Maintenance build. No new user-facing changelog entries."]
+
 def make_sections(current, previous):
     chain = [current]
     for run in sorted(previous, key=lambda x: x["run_number"], reverse=True):
@@ -24,8 +40,7 @@ def make_sections(current, previous):
             break
     sections = []
     for newer, older in zip(chain, chain[1:]):
-        commits = git("log", "--first-parent", "--format=%s", older["head_sha"] + ".." + newer["head_sha"])
-        notes = list(reversed(commits.splitlines())) if commits else ["Rebuilt the same source; no new commits."]
+        notes = notes_between(older["head_sha"], newer["head_sha"])
         sections.append({"heading": f'Nightly #{newer["run_number"]} · since #{older["run_number"]}', "notes": notes})
     if not sections:
         sections.append({"heading": f'Nightly #{current["run_number"]}', "notes": ["Previous successful build history unavailable; see the bundled project changelog below."]})

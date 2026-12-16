@@ -27,6 +27,7 @@ jobs:
         run: |
           node -e "if(require('./package.json').version!==require('fs').readFileSync('VERSION','utf8').trim())process.exit(1)"
           npm test
+          python tests/nightly-notes.py
       - run: npm install --no-audit --no-fund
       - run: npm run dist
       - uses: actions/upload-artifact@v4
@@ -54,6 +55,7 @@ jobs:
           python3 tools/build.py
           git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
           npm test
+          python tests/nightly-notes.py
       - name: Publish Windows installer and updater assets
         env:
           GH_TOKEN: ${{ github.token }}

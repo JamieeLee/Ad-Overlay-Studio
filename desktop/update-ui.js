@@ -40,7 +40,7 @@
    if(!await saveLinked()){message.textContent='Your marquee could not be saved. Update postponed.';return}
   }
   if(writing||loading||dirtyProject()){message.textContent='Finish your edits before updating.';return}
-  try{await native.updateInstall()}catch{message.textContent='Update not ready or Studio could not close. Check again and retry.'}
+  try{await native.updateInstall()}catch{message.textContent='Update not ready or Studio could not close. Retry Close & update when ready.'}
  }
  action.onclick=async()=>{
   if(busy||!['available','ready'].includes(current.kind))return;
@@ -60,7 +60,7 @@
   if(savedChannel==='nightly'&&value!=='nightly'&&!confirm('Switch to a different channel? This may install an older build. Older releases may not offer Nightly again until updated. Save your work first.')){channel.value=savedChannel;return}
   if(current.kind==='ready'&&!confirm('Discard the staged update and change channel?')){channel.value=savedChannel;return}
   busy=true;channel.disabled=true;action.disabled=true;check.disabled=true;
-  try{savedChannel=await native.updateChannel(value);channel.value=savedChannel;await native.updateCheck()}catch{channel.value=savedChannel;message.textContent='Could not change the update channel.'}
+  try{savedChannel=await native.updateChannel(value);channel.value=savedChannel;await native.updateCheck()}catch{channel.value=savedChannel;current={...current,message:'Could not change the update channel.'}}
   finally{busy=false;paint(current)}
  };
  el('installGithubCli').onclick=async()=>{try{if(await native.installGithubCli())await native.updateCheck()}catch{message.textContent='Install GitHub CLI from the setup guide, then check again.'}};
