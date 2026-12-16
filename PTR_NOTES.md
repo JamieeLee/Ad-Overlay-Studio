@@ -1,3 +1,3 @@
-# Approved PTR changes
+# Development release notes
 
-No new PTR changes approved since the first stable desktop release.
+See [Unreleased changes in the changelog](CHANGELOG.md#unreleased) on the development branch. Published release history is recorded in [CHANGELOG.md](CHANGELOG.md).
