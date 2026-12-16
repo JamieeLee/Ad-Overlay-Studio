@@ -1,9 +1,8 @@
 ; Update-only customization for the pinned electron-builder NSIS assisted installer.
 ; A manually launched installer keeps its existing installation choices and Finish page.
 !ifndef BUILD_UNINSTALLER
-!define STUDIO_UPDATE_BANNER "${__FILEDIR__}\update-banner.bmp"
-Var StudioBrandControl
-Var StudioBrandBitmap
+!define STUDIO_UPDATE_ICON "${__FILEDIR__}\icon.ico"
+Var StudioSplashIcon
 !macro customInstallMode
   ${if} ${isUpdated}
   ${andIf} ${isForceRun}
@@ -16,153 +15,141 @@ Var StudioBrandBitmap
   ${endIf}
 !macroend
 
-; Customize the real native install progress page, not a simulated timer.
-; These page and control IDs are from NSIS Modern UI 2's InstallFiles page.
+; Update-only splash: keep the existing NSIS progress control and its
+; installation messages; do not simulate progress or change manual setup.
 !macro customPageAfterChangeDir
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW StudioUpdateProgressShow
   Function StudioUpdateProgressShow
     ${if} ${isUpdated}
     ${andIf} ${isForceRun}
-      Push $0
-      Push $1
-      SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:Updating ${PRODUCT_NAME}"
-      !insertmacro MUI_HEADER_TEXT "Installing update" "Studio will reopen automatically when finished."
-      Call StudioBrandHeader
-
-      ; Match the desktop workspace's dark surface, light text and mint accent.
-      SetCtlColors $HWNDPARENT F5F4FA 1C1B28
-      GetDlgItem $0 $HWNDPARENT 1034
-      SetCtlColors $0 F5F4FA 292A37
-      GetDlgItem $0 $HWNDPARENT 1037
-      SetCtlColors $0 A1EBD4 292A37
-      GetDlgItem $0 $HWNDPARENT 1038
-      SetCtlColors $0 F5F4FA 292A37
-      GetDlgItem $0 $HWNDPARENT 1028
-      SetCtlColors $0 F5F4FA 1C1B28
-      GetDlgItem $0 $HWNDPARENT 1256
-      SendMessage $0 ${WM_SETTEXT} 0 "STR:Ad Overlay Studio"
-      SetCtlColors $0 C4AFFf 1C1B28
-
-      FindWindow $1 "#32770" "" $HWNDPARENT
-      SetCtlColors $1 F5F4FA 1C1B28
-      GetDlgItem $0 $1 1006
-      SetCtlColors $0 F5F4FA 1C1B28
-      SendMessage $0 ${WM_SETTEXT} 0 "STR:Installing update... Studio will reopen automatically."
-      GetDlgItem $0 $1 1016
-      SetCtlColors $0 F5F4FA 292A37
-      GetDlgItem $0 $1 1004
-      ; Disable the OS visual style only for the progress control so the actual
-      ; native progress messages use our colors (Win32 COLORREF is BGR).
-      System::Call 'uxtheme::SetWindowTheme(p r0, w " ", w " ")'
-      SendMessage $0 0x409 0 0x00D4EBA1
-      SendMessage $0 0x2001 0 0x00434334
-
-      ; Keep real error dialogs available, but remove wizard controls from
-      ; the normal update progress page. Fit the window to the bar at its
-      ; current DPI, rather than assuming fixed pixel dimensions.
-      Push $2
-      Push $3
-      Push $4
-      Push $5
-      Push $6
-      Push $7
-      System::Call '*(i,i,i,i) p.r2'
-      System::Call 'user32::GetWindowRect(p r0,p r2)'
-      System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
-      System::Free $2
-      Push $6
-      System::Call '*(i,i,i,i) p.r2'
-      System::Call 'user32::GetWindowRect(p $HWNDPARENT,p r2)'
-      System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
-      System::Free $2
-      Pop $7
-      ; Existing window width and progress-bottom relative to window top.
-      IntOp $5 $5 - $3
-      IntOp $7 $7 - $4
-      ; Preserve bottom padding proportional to the original window height.
-      IntOp $6 $6 - $4
-      IntOp $6 $6 / 15
-      IntOp $7 $7 + $6
-      GetDlgItem $0 $HWNDPARENT 1
-      ShowWindow $0 0
-      GetDlgItem $0 $HWNDPARENT 2
-      ShowWindow $0 0
-      GetDlgItem $0 $HWNDPARENT 3
-      ShowWindow $0 0
-      GetDlgItem $0 $HWNDPARENT 1256
-      ShowWindow $0 0
-      GetDlgItem $0 $HWNDPARENT 1028
-      ShowWindow $0 0
-      GetDlgItem $0 $HWNDPARENT 1035
-      ShowWindow $0 0
-      System::Call 'user32::GetSystemMenu(p $HWNDPARENT, i 0) p.r0'
-      System::Call 'user32::EnableMenuItem(p r0, i 0xF060, i 1)'
-      System::Call 'user32::DrawMenuBar(p $HWNDPARENT)'
-      System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i r5,i r7,i 0x16)'
-      Pop $7
-      Pop $6
-      Pop $5
-      Pop $4
-      Pop $3
-      Pop $2
-      Pop $1
-      Pop $0
+    ${andIfNot} ${Silent}
+      Call StudioUpdateSplash
     ${endIf}
   FunctionEnd
 !macroend
 
- ; Replace the standard header only on the update progress page.
- ; Measure the native MUI header in its current DPI, then load the bitmap
- ; at that size. If loading fails the original accessible text remains.
- Function StudioBrandHeader
-   StrCmp $StudioBrandControl "" 0 studioBrandDone
-   Push $0
-   Push $1
-   Push $2
-   Push $3
-   Push $4
-   Push $5
-   Push $6
-   Push $7
-   InitPluginsDir
-   File "/oname=$PLUGINSDIR\studio-update-banner.bmp" "${STUDIO_UPDATE_BANNER}"
-   GetDlgItem $0 $HWNDPARENT 1034
-   StrCmp $0 0 studioBrandRestore
-   System::Call '*(i,i,i,i) p.r2'
-   System::Call 'user32::GetWindowRect(p r0,p r2)i.r1'
-   StrCmp $1 0 studioBrandFree
-   System::Call 'user32::MapWindowPoints(p 0,p $HWNDPARENT,p r2,i 2)'
-   System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
-   IntOp $5 $5 - $3
-   IntOp $6 $6 - $4
-   System::Call 'user32::LoadImageW(p 0,w "$PLUGINSDIR\studio-update-banner.bmp",i 0,i r5,i r6,i 0x10)p.r7'
-   StrCmp $7 0 studioBrandFree
-   System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "Ad Overlay Studio",i 0x5000000E,i r3,i r4,i r5,i r6,p $HWNDPARENT,p 0,p 0,p 0)p.r1'
-   StrCmp $1 0 studioBrandDelete
-   StrCpy $StudioBrandControl $1
-   StrCpy $StudioBrandBitmap $7
-   SendMessage $1 0x0172 0 $7
-   System::Call 'user32::SetWindowPos(p r1,p 0,i r3,i r4,i r5,i r6,i 0x10)'
-   GetDlgItem $0 $HWNDPARENT 1037
-   ShowWindow $0 0
-   GetDlgItem $0 $HWNDPARENT 1038
-   ShowWindow $0 0
-   Goto studioBrandFree
- studioBrandDelete:
-   System::Call 'gdi32::DeleteObject(p r7)'
- studioBrandFree:
-   System::Free $2
- studioBrandRestore:
-   Pop $7
-   Pop $6
-   Pop $5
-   Pop $4
-   Pop $3
-   Pop $2
-   Pop $1
-   Pop $0
- studioBrandDone:
- FunctionEnd
+Function StudioUpdateSplash
+  StrCmp $StudioSplashIcon "" 0 splashDone
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  Push $6
+  Push $7
+  Push $8
+  Push $9
+  Push $R0
+  Push $R1
+  Push $R2
+  Push $R3
+  ; Locate the live InstallFiles page and native progress bar first.
+  FindWindow $1 "#32770" "" $HWNDPARENT
+  StrCmp $1 0 splashRestore
+  GetDlgItem $0 $1 1004
+  StrCmp $0 0 splashRestore
+  System::Call '*(i,i,i,i) p.r2'
+  System::Call 'user32::GetWindowRect(p r0,p r2)i.r3'
+  StrCmp $3 0 splashFree
+  System::Call '*$2(i.r3,i.r4,i.r5,i.r6)'
+  IntOp $6 $6 - $4
+  IntCmp $6 4 splashFree splashFree 0
+  ; Size relative to the real progress bar, preserving the current DPI.
+  IntOp $7 $6 * 3
+  IntOp $8 $6 * 3
+  IntOp $8 $8 / 4
+  IntOp $9 $7 * 2
+  IntOp $R0 $8 * 3
+  ; Use the existing outer width, with a compact row height.
+  System::Call 'user32::GetWindowRect(p $HWNDPARENT,p r2)i.r3'
+  StrCmp $3 0 splashFree
+  System::Call '*$2(i.r3,i.r4,i.r5,i.rR1)'
+  IntOp $R2 $5 - $3
+  IntOp $R3 $7 + $8
+  IntOp $R3 $R3 + $8
+  IntOp $5 $R2 - $7
+  IntOp $5 $5 - $R0
+  IntCmp $5 40 splashFree splashFree 0
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\studio-update.ico" "${STUDIO_UPDATE_ICON}"
+  ; Load at the native splash size. If loading fails, keep standard setup UI.
+  System::Call 'user32::LoadImageW(p 0,w "$PLUGINSDIR\studio-update.ico",i 1,i r7,i r7,i 0x10)p.r9'
+  StrCmp $9 0 splashFree
+  System::Call 'user32::CreateWindowExW(i 0,w "STATIC",w "",i 0x50000003,i r8,i r8,i r7,i r7,p r1,p 0,p 0,p 0)p.rR1'
+  StrCmp $R1 0 splashDeleteIcon
+  StrCpy $StudioSplashIcon $R1
+  SendMessage $R1 0x0170 $9 0
+  ; Hide every direct wizard child except the active page, including
+  ; the header, icon, separator, Back/Next/Cancel and branding controls.
+  System::Call 'user32::GetWindow(p $HWNDPARENT,i 5)p.r4'
+ splashParentLoop:
+  StrCmp $4 0 splashPageChildren
+  StrCmp $4 $1 splashNextParent
+  ShowWindow $4 0
+ splashNextParent:
+  System::Call 'user32::GetWindow(p r4,i 2)p.r4'
+  Goto splashParentLoop
+ splashPageChildren:
+  System::Call 'user32::GetWindow(p r1,i 5)p.r4'
+ splashPageLoop:
+  StrCmp $4 0 splashLayout
+  StrCmp $4 $0 splashNextPage
+  StrCmp $4 $StudioSplashIcon splashNextPage
+  ShowWindow $4 0
+ splashNextPage:
+  System::Call 'user32::GetWindow(p r4,i 2)p.r4'
+  Goto splashPageLoop
+ splashLayout:
+  SetCtlColors $HWNDPARENT F5F4FA 1C1B28
+  SetCtlColors $1 F5F4FA 1C1B28
+  SetCtlColors $StudioSplashIcon F5F4FA 1C1B28
+  System::Call 'uxtheme::SetWindowTheme(p r0,w " ",w " ")'
+  SendMessage $0 0x409 0 0x00D4EBA1
+  SendMessage $0 0x2001 0 0x00434334
+  ; Remove the native caption, system menu, min/max boxes and sizing frame.
+  ; Keep the window title for taskbar/accessibility and native error dialogs.
+  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -16)i.r4'
+  IntOp $4 $4 & 0xFF30FFFF
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -16,i r4)'
+  System::Call 'user32::GetWindowLongW(p $HWNDPARENT,i -20)i.r4'
+  IntOp $4 $4 & 0xFFFDFCFE
+  System::Call 'user32::SetWindowLongW(p $HWNDPARENT,i -20,i r4)'
+  SendMessage $HWNDPARENT ${WM_SETTEXT} 0 "STR:Updating Ad Overlay Studio"
+  ; Frame-changed, no activate, no move: retain the original desktop position.
+  System::Call 'user32::SetWindowPos(p $HWNDPARENT,p 0,i 0,i 0,i rR2,i rR3,i 0x36)'
+  ; The active page covers the entire client area, including the old header.
+  System::Call 'user32::SetWindowPos(p r1,p 0,i 0,i 0,i rR2,i rR3,i 0x50)'
+  IntOp $3 $7 + $8
+  IntOp $3 $3 + $8
+  IntOp $4 $7 - $6
+  IntOp $4 $4 / 2
+  IntOp $4 $4 + $8
+  System::Call 'user32::SetWindowPos(p r0,p 0,i r3,i r4,i r5,i r6,i 0x50)'
+  System::Call 'user32::SetWindowPos(p $StudioSplashIcon,p 0,i r8,i r8,i r7,i r7,i 0x50)'
+  System::Call 'user32::InvalidateRect(p $HWNDPARENT,p 0,i 1)'
+  Goto splashFree
+ splashDeleteIcon:
+  System::Call 'user32::DestroyIcon(p r9)'
+ splashFree:
+  System::Free $2
+ splashRestore:
+  Pop $R3
+  Pop $R2
+  Pop $R1
+  Pop $R0
+  Pop $9
+  Pop $8
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+ splashDone:
+FunctionEnd
 
 !macro customInstall
   ; Called after the files, registry and shortcuts have been installed.
