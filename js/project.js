@@ -9,7 +9,7 @@ function dirtyProject(){return baseline!==null&&(!sameDesign()||needsUpgrade)}
 function newLocalTicket(){return {id:crypto.randomUUID(),client:"unpaired",channel:"",device:"",expires:0,interval:5,unpaired:true}}
 function projectStatus(note){
  if(!projectReady)return;
- el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
+ el("projectState").textContent=writing?"Saving…":imported?(needsUpgrade?"Source update needed":dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
  el("saveProject").disabled=writing||loading;
  el("saveProject").textContent=imported?"Save changes":"Create & save marquee";
  el("discardProject").disabled=!dirtyProject()||writing||loading;
@@ -48,7 +48,7 @@ async function readSource(file,handle=null){
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{
-  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes(RENDERER_MARKER)||!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
   el("upgradeLink").hidden=false;el("offline").hidden=false;
   el("client").value=t.unpaired?"":t.client;el("channel").value=t.channelDisplay||t.channel||"";
   applyDesign(c);baseline=config();prepareSave(false);
@@ -57,7 +57,7 @@ async function readSource(file,handle=null){
  }finally{loading=false}
  pairingLoaded(t,file.name);
  el("upgradeReport").textContent=t.unpaired?"Marquee loaded. Twitch is not connected yet.":"Source loaded; pairing ID retained.";
- projectStatus(handle?(needsUpgrade?"Linked existing source. Save once to upgrade its code without re-pairing.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
+ projectStatus(handle?(needsUpgrade?"Source renderer update needed. Save changes, then refresh the existing OBS source. No new pairing required.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
 }
 let fallbackImport=false, importApproved=false;
 async function completeImport(file,handle=null){
