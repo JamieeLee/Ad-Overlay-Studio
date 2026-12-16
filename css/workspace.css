@@ -209,3 +209,66 @@
  .studio-desktop #edit .propertyDock .grid{gap:3px}
  .studio-desktop #edit .propertyDock textarea{height:70px}
 }
+
+/* Inspector overview: fill the dock with useful controls first; a paginated
+   material shelf takes any remaining space. Individual groups never disappear
+   from the selector when the overview needs to fit a shorter window. */
+.studio-desktop #edit #work{gap:0;margin:0}
+.studio-desktop #edit #work>.dockTabs{order:0;flex:none}
+.studio-desktop #edit #work>.propertyDock{order:1;box-sizing:border-box;overflow:hidden}
+.studio-desktop #edit #work>.propertyDock.compactOverflow{overflow:auto;overscroll-behavior:contain}
+.studio-desktop #edit #work>.materialDock{order:2;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.studio-desktop #edit .propertyDock .propertyPicker{margin:0 0 4px}
+.studio-desktop #edit .propertyDock [data-prop-page]{padding:4px 0;border-bottom:1px solid #3c3d50}
+.studio-desktop #edit .propertyDock details[data-prop-page]>summary{display:block;color:#e4e3ee;font-weight:650;cursor:default;pointer-events:none;list-style:none;margin:0 0 4px}
+.studio-desktop #edit .propertyDock details[data-prop-page]>summary::-webkit-details-marker{display:none}
+.studio-desktop #edit .propertyDock [data-prop-page] h3{font-size:13px;margin:0 0 3px}
+.studio-desktop #edit .propertyDock .grid{gap:3px}
+.studio-desktop #edit .propertyDock .propertyGroup>label{margin-bottom:3px}
+.studio-desktop #edit .propertyDock .propertyGroup>label input{margin-top:2px}
+.studio-desktop #edit .propertyDock .transitionRows{gap:3px}
+.studio-desktop #edit .propertyDock .transitionSync{margin:3px 0}
+.studio-desktop #edit .propertyDock .paddingRow{margin:3px 0}
+.studio-desktop #edit .propertyDock .placementHint{font-size:11px;margin:2px 0}
+.studio-desktop #edit .propertyDock .motionControls{gap:3px}
+.studio-desktop #edit .materialShelfTitle{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;flex:none}
+.studio-desktop #edit .materialDock[data-shelf=true]{border-top:1px solid #414254!important}
+.studio-desktop #edit .materialDock[data-shelf=true] #themeTransfer{display:none}
+.studio-desktop #edit .materialDock[data-shelf=false] #expandMaterials{display:none}
+.studio-desktop #edit #gallery{flex:none;margin:0}
+.studio-desktop #edit .materialPager{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;font-size:12px}
+.studio-desktop #edit .materialPager button{margin:0;padding:2px 8px;font-size:14px;min-height:23px}
+.studio-desktop #edit .typeToolbar .canvasHeader{margin-left:auto;flex:0 0 auto;gap:6px}
+.studio-desktop #edit .typeToolbar .canvasHeader #back{width:auto;max-width:none}
+.studio-desktop #edit .typeToolbar .canvasHeader .panelHeading{white-space:nowrap}
+.studio-desktop #edit .typeToolbar .canvasHeader .panelKicker{display:none}
+
+/* Authoritative application control states. Background shorthand intentionally
+   removes legacy per-widget gradients that could conceal the selected fill. */
+.studio-desktop{
+ --control-normal:#343343;--control-normal-ink:#f5f4fa;--control-edge:#555367;
+ --control-hover:#49445d;--control-selected:#a1ebd4;--control-selected-ink:#10251f;
+ --control-selected-edge:#b7f7e4;--control-disabled:#282734;--control-disabled-ink:#9694a4;
+ --control-primary:#7835cf;--control-primary-edge:#a06bea;--control-focus:#c4afff;
+}
+.studio-desktop main :is(button:not(.inlineLink),a.action:not(#dragSource)){
+ background:var(--control-primary)!important;color:var(--control-normal-ink)!important;border-color:var(--control-primary-edge)!important;
+ box-shadow:inset 0 1px 0 #ffffff20,0 1px 2px #0005;opacity:1;
+}
+.studio-desktop main :is(button.alt,button.tile,#workspaceNav button,.dockTabs button,.setupTabs button,.preferencesTabs button,#vars button,#openPreferences,#updateShortcut,#finishProject,.canvasActions button,.materialPager button):not(.inlineLink){
+ background:var(--control-normal)!important;color:var(--control-normal-ink)!important;border-color:var(--control-edge)!important;
+}
+.studio-desktop main :is(button:not(.inlineLink),a.action:not(#dragSource)):not(:disabled):not([aria-disabled=true]):hover{filter:none;background:var(--control-hover)!important;color:var(--control-normal-ink)!important;border-color:var(--control-focus)!important}
+.studio-desktop main :is(button:not(.inlineLink),a.action:not(#dragSource)):not(:disabled):focus-visible{outline:2px solid var(--control-focus);outline-offset:2px}
+.studio-desktop main :is(button[aria-pressed=true],#saveProject[data-ready=true],#finishSave,#finishExit,#updateShortcut[data-state=available],#updateShortcut[data-state=ready]):not(:disabled){
+ background:var(--control-selected)!important;color:var(--control-selected-ink)!important;border-color:var(--control-selected-edge)!important;opacity:1!important;
+}
+.studio-desktop main :is(button[aria-pressed=true],#saveProject[data-ready=true],#finishSave,#finishExit,#updateShortcut[data-state=available],#updateShortcut[data-state=ready]):not(:disabled):hover{
+ background:#b7f7e4!important;color:var(--control-selected-ink)!important;border-color:#d4fff2!important;
+}
+.studio-desktop main :is(#discardProject[data-ready=true],#finishDiscard):not(:disabled){background:#67434e!important;color:#ffe1e8!important;border-color:#b67788!important}
+.studio-desktop main #obsTest-stop:not(:disabled){background:#513641!important;color:#ffd5e0!important;border-color:#a45b72!important}
+.studio-desktop main #obsTest-stop[data-flash=true]:not(:disabled){background:#fa829a!important;color:#24101a!important}
+.studio-desktop main :is(button:disabled,a.action[aria-disabled=true]):not(#dragSource){background:var(--control-disabled)!important;color:var(--control-disabled-ink)!important;border-color:#414252!important;opacity:1!important;box-shadow:none;transform:none;cursor:default;filter:none}
+.studio-desktop main button.inlineLink{color:#c4afff}
+.studio-desktop main button.inlineLink:disabled{color:var(--control-disabled-ink)!important;background:none!important;border-color:transparent!important}

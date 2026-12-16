@@ -10,6 +10,7 @@ for(const id of ['projectState','projectNote','saveProject','discardProject','fi
 if(!ui.includes('class="propertyDock"')||!ui.includes('class="materialDock"')||!ui.includes('id="studioStatus"')||!ui.includes('css/workspace.css'))throw Error('Missing workspace layout');
 const workspaceCSS=fs.readFileSync(dir+'css/workspace.css','utf8');
 if(!workspaceCSS.includes('--studio-dock-width')||!ui.includes('id="propertyPage"')||!ui.includes('id="preferencesDialog"'))throw Error('Missing desktop workspace controls');
+if(!ui.includes('value="overview"')||!ui.includes('id="materialsNext"')||!workspaceCSS.includes('--control-selected-ink')||!workspaceCSS.includes('background:var(--control-selected)!important'))throw Error('Inspector overview or contrast states missing');
 const elements=new Map();function element(id){return {id,value:'',checked:false,style:{setProperty(){}},dataset:{},clientWidth:900,clientHeight:140,offsetWidth:400,offsetHeight:90,addEventListener(){},setAttribute(){},append(){},replaceChildren(...nodes){this.firstChild=nodes[0]},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},click(){this.onclick?.({preventDefault(){}})}}}
 const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)},createElement:()=>element(''),createTextNode:nodeValue=>({nodeValue}),addEventListener(){},querySelectorAll(){return []}};
 const m=new Map(),ls={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};

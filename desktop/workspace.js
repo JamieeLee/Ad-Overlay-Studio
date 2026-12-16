@@ -11,7 +11,7 @@ function selectSetupPage(name){
  const root=document.documentElement,edit=el("edit"),well=el("canvasWell"),stage=el("stage");
  const key="jamie.overlay.layout.v2";let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{}
  let dockWidth=Math.max(275,Math.min(560,Number(saved.width)||350)),dock=saved.dock==="materials"?"materials":"properties",collapsed=saved.collapsed===true;
- let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true},prefBusy=false;
+ let zoom=0,panX=0,panY=0,drag=null,split=null,prefs={scale:1,rememberWindow:true},prefBusy=false,materialPage=0,materialCapacity=16,reflowFrame=0;
  const persist=()=>{try{localStorage.setItem(key,JSON.stringify({width:dockWidth,dock,collapsed,page:el("propertyPage").value}))}catch{}};
  const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
  function layoutCanvas(){
@@ -40,18 +40,80 @@ function selectSetupPage(name){
   edit.dataset.dockCollapsed=String(collapsed);
   el("materialDock").hidden=dock!=="materials";
   el("propertyDock").hidden=dock!=="properties";
+  edit.dataset.inspector=dock;
   el("showMaterials").setAttribute("aria-pressed",String(dock==="materials"));
   el("showProperties").setAttribute("aria-pressed",String(dock==="properties"));
   el("restoreDock").hidden=!collapsed;
   el("dockHandle").setAttribute("aria-valuenow",String(Math.round(dockWidth)));
-  requestAnimationFrame(layoutCanvas);
+  scheduleReflow();
  }
+ const overviewGroups=["content","appearance","display","transitions"],effectGroups=["finish","depth","shadow","type"];
+ const groupNodes=()=>Array.from(el("propertyDock").querySelectorAll("[data-prop-page]"));
  function selectPropertyPage(name){
-  if(!Array.from(el("propertyPage").options).some(o=>o.value===name))name="content";
+  if(!Array.from(el("propertyPage").options).some(o=>o.value===name))name="overview";
   el("propertyPage").value=name;
-  for(const node of document.querySelectorAll("[data-prop-page]"))node.hidden=node.dataset.propPage!==name;
-  persist();
+  materialPage=0;persist();scheduleReflow();
  }
+ function scheduleReflow(){
+  if(reflowFrame)return;
+  reflowFrame=requestAnimationFrame(()=>{reflowFrame=0;reflowInspector();layoutCanvas()});
+ }
+ function reflowInspector(){
+  if(edit.hidden||collapsed)return;
+  const work=el("work"),props=el("propertyDock"),materials=el("materialDock"),tabs=work.querySelector(".dockTabs"),picker=el("propertyPage");
+  const available=work.clientHeight-tabs.offsetHeight;
+  if(available<=0)return;
+  const nodes=groupNodes(),page=picker.value;
+  const groups=page==="overview"?overviewGroups:page==="effects"?effectGroups:[page];
+  props.dataset.page=page;
+  materials.dataset.shelf="false";
+  props.classList.remove("compactOverflow");
+  if(dock==="properties"){
+   // Fit the largest useful set of groups. Individual groups remain selectable
+   // when the window is short or the interface is scaled up.
+   materials.hidden=true;
+   props.style.flex="1 1 0";props.style.height="";
+   for(const node of nodes){node.hidden=!groups.includes(node.dataset.propPage);if(node.tagName==="DETAILS")node.open=true}
+   let shown=[...groups];
+   while(shown.length>1&&props.scrollHeight>props.clientHeight+2){
+    const remove=shown.pop();
+    for(const n of nodes)if(n.dataset.propPage===remove)n.hidden=true;
+   }
+   props.classList.toggle("compactOverflow",props.scrollHeight>props.clientHeight+2);
+   const remaining=props.clientHeight-props.scrollHeight;
+   // scrollHeight is at least clientHeight; measure the final visible group
+   // to find the actual unused area inside the inspector.
+   const visible=nodes.filter(n=>!n.hidden),last=visible.at(-1);
+   const used=last?Math.ceil(last.getBoundingClientRect().bottom-props.getBoundingClientRect().top)+9:available;
+   if(available-used>=118){
+    props.style.flex="0 0 auto";props.style.height=used+"px";
+    materials.hidden=false;materials.dataset.shelf="true";
+   }
+  }else{materials.hidden=false;props.hidden=true}
+  if(!materials.hidden)layoutMaterials();
+ }
+ function layoutMaterials(){
+  const materials=el("materialDock"),gallery=el("gallery"),tiles=Array.from(gallery.children),pager=materials.querySelector(".materialPager"),title=materials.querySelector(".materialShelfTitle");
+  if(!tiles.length||!materials.clientHeight)return;
+  const theme=el("themeTransfer"),shelf=materials.dataset.shelf==="true";
+  // Measure real rows including the tallest named swatch. No page scroll.
+  const top=gallery.getBoundingClientRect().top-materials.getBoundingClientRect().top;
+  const reserved=pager.offsetHeight+(shelf?0:theme.offsetHeight)+14;
+  const columns=Math.max(1,getComputedStyle(gallery).gridTemplateColumns.split(" ").length);
+  for(const tile of tiles)tile.hidden=false;
+  const row=Math.max(27,...tiles.map(t=>t.offsetHeight))+4;
+  materialCapacity=Math.max(1,Math.min(tiles.length,Math.floor((materials.clientHeight-top-reserved)/row)*columns));
+  const pages=Math.ceil(tiles.length/materialCapacity);
+  materialPage=clamp(materialPage,0,Math.max(0,pages-1));
+  const start=materialPage*materialCapacity,end=Math.min(start+materialCapacity,tiles.length);
+  tiles.forEach((t,i)=>t.hidden=i<start||i>=end);
+  el("materialsRange").textContent=(start+1)+"–"+end+" of "+tiles.length;
+  el("materialsPrev").disabled=materialPage===0;el("materialsNext").disabled=materialPage>=pages-1;
+ }
+ el("materialsPrev").onclick=()=>{materialPage--;layoutMaterials()};
+ el("materialsNext").onclick=()=>{materialPage++;layoutMaterials()};
+ el("expandMaterials").onclick=()=>showDock("materials");
+ el("themeTransfer").addEventListener("toggle",scheduleReflow);
  function setDockWidth(n){dockWidth=clamp(n,275,Math.max(275,Math.min(560,edit.clientWidth-220)));paintDock();persist()}
  el("showProperties").onclick=()=>showDock("properties");el("showMaterials").onclick=()=>showDock("materials");
  el("hideDock").onclick=()=>{collapsed=true;paintDock();persist()};el("restoreDock").onclick=()=>showDock(dock);
@@ -79,7 +141,7 @@ function selectSetupPage(name){
  el("interfaceScale").onchange=()=>savePrefs({...prefs,scale:Number(el("interfaceScale").value)});
  el("rememberWindow").onchange=()=>savePrefs({...prefs,rememberWindow:el("rememberWindow").checked});
  el("resetPreferences").onclick=()=>savePrefs({scale:1,rememberWindow:true});
- el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("content");paintDock();setZoom("canvas-fit");persist()};
+ el("resetWorkspace").onclick=()=>{dockWidth=350;dock="properties";collapsed=false;selectPropertyPage("overview");paintDock();setZoom("canvas-fit");persist()};
  for(const k of ["Twitch","Files","OBS","Approval"])el("setup"+k).onclick=()=>selectSetupPage(k);
  native.onCommand(cmd=>{
   if(cmd.startsWith("canvas-")){setZoom(cmd);return}
@@ -99,9 +161,10 @@ function selectSetupPage(name){
    case "stop":el("obsTest-stop").click();break;
   }
  });
- window.studioWorkspace={layoutCanvas};
- selectPropertyPage(saved.page||"content");paintDock();selectSetupPage("Twitch");
- if(typeof ResizeObserver==="function")new ResizeObserver(layoutCanvas).observe(well);
- window.addEventListener("resize",layoutCanvas);
+ window.studioWorkspace={layoutCanvas,scheduleReflow};
+ selectPropertyPage(saved.page==="content"||!saved.page?"overview":saved.page);paintDock();selectSetupPage("Twitch");
+ if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(scheduleReflow);observer.observe(well);observer.observe(el("work"))}
+ el("syncTransitions").addEventListener("change",scheduleReflow);
+ window.addEventListener("resize",scheduleReflow);
  native.preferences().then(value=>{prefs=value;paintPrefs()}).catch(()=>{});
 })();
