@@ -35,3 +35,16 @@ assert.match(run('tickerAnimations(placement({direction:"down"}),50,90,7)'),/cro
 assert.equal(run('tickerAnimations(placement({motion:"static"}),50,90,7)'),'none');
 assert(html.includes('id="mirrorHorizontal"')&&html.includes('id="mirrorVertical"')&&html.includes('id="previewCanvas"'));
 console.log('Mirrored anchors, opposing travel and shared ticker animation passed.');
+
+const designer=fs.readFileSync(path.join(root,'js/designer.js'),'utf8');
+const viewportCode=designer.slice(designer.indexOf('function previewViewport('),designer.indexOf('function fitInlineCanvas('));
+vm.runInContext(viewportCode,ctx);
+for(const [w,h] of [[900,240],[400,240],[1200,300],[320,480]]){
+ const v=run('previewViewport('+w+','+h+')');
+ assert(Math.abs(v.width*v.scale-w)<.000001);
+ assert(Math.abs(v.height*v.scale-h)<.000001);
+ assert.equal(v.width,1920);
+ assert.equal(v.scale,w/1920);
+}
+assert.equal(run('previewViewport(0,100)'),null);
+console.log('Responsive preview fills arbitrary box dimensions without nonuniform scaling.');

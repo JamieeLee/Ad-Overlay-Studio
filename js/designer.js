@@ -9,6 +9,28 @@ function loadEffects(f){
  sample();
 }
 let inlineGroup=null,inlineClock=null,inlineStarted=0;
+function previewViewport(w,h){
+ if(!(w>0&&h>0))return null;
+ // Scale text uniformly against the nominal 1920px width. Adapt the logical
+ // height to the actual box instead of letterboxing a fixed 16:9 canvas.
+ const scale=w/1920;
+ return {width:1920,height:h/scale,scale};
+}
+function fitInlineCanvas(){
+ const area=el("stage"),canvas=el("previewCanvas");
+ const viewport=previewViewport(area.clientWidth,area.clientHeight);
+ if(!viewport)return null;
+ canvas.style.width=viewport.width+"px";
+ canvas.style.height=viewport.height+"px";
+ canvas.style.transform="translate(-50%,-50%) scale("+viewport.scale+")";
+ return viewport;
+}
+function resizeInlinePreview(){
+ if(el("edit").hidden)return;
+ if(!fitInlineCanvas())return;
+ if(inlineGroup)inlineGroup.layout();
+ else playInlinePreview();
+}
 function stopInlinePreview(){
  clearInterval(inlineClock);inlineClock=null;
  if(inlineGroup){inlineGroup.dispose();inlineGroup=null}
@@ -17,11 +39,9 @@ function stopInlinePreview(){
 function playInlinePreview(c=config()){
  stopInlinePreview();
  const area=el("stage"),canvas=el("previewCanvas"),text=el("sample");
- if(!area.clientWidth||!area.clientHeight)return;
- const width=1920,height=1080,scale=Math.min(area.clientWidth/width,area.clientHeight/height);
- canvas.style.transform="translate(-50%,-50%) scale("+scale+")";
+ if(!fitInlineCanvas())return;
  const full=c.seconds,channel=displayChannel(c,{channel:val("channel")});
- inlineGroup=createTickerGroup(canvas,text,c,channel,full,0,false,()=>({width,height}));
+ inlineGroup=createTickerGroup(canvas,text,c,channel,full,0,false,()=>previewViewport(area.clientWidth,area.clientHeight)||{width:1920,height:1080});
  inlineStarted=Date.now();
  // Repeat the actual test length, not an arbitrary accelerated preview.
  canvas.style.animation="none";void canvas.offsetWidth;
@@ -159,5 +179,9 @@ function loadPlacement(c){
 for(const pos of screenAnchors)el("anchor-"+pos).onclick=()=>{el("position").value=pos;sample()};
 el("paddingPx").onchange=()=>{el("paddingPx").value=el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);sample()};
 loadPlacement({});
-window.addEventListener("resize",sample);
+window.addEventListener("resize",resizeInlinePreview);
+if(typeof ResizeObserver==="function"){
+ const previewResizeObserver=new ResizeObserver(resizeInlinePreview);
+ previewResizeObserver.observe(el("stage"));
+}
 preset("chrome");

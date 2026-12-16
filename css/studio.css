@@ -163,7 +163,7 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 #edit .tile span{width:22px;height:23px;border-radius:5px}
 #edit #live{padding:8px 12px 5px}
 #edit #lookTitle{font-size:16px}
-#edit #stage{height:auto;aspect-ratio:16/9;max-height:260px}
+#edit #stage{width:100%;height:clamp(145px,23vh,260px);min-width:0;max-width:none;aspect-ratio:auto}
 #previewCanvas{position:absolute;width:1920px;height:1080px;left:50%;top:50%;overflow:hidden;transform-origin:center;pointer-events:none}
 #sample{line-height:1}
 @keyframes studioPreviewClock{from{--preview-clock:0}to{--preview-clock:1}}
