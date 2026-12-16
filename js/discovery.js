@@ -14,9 +14,9 @@ async function discoverMarquee(ask=false){
   if(await marqueeFolder.queryPermission({mode:'read'})!=='granted'&&(!ask||await marqueeFolder.requestPermission({mode:'read'})!=='granted'))return false;
   const preferred=[...new Set([rememberedPairing()?.name,DEFAULT_MARQUEE,'Twitch_Ad_Source.html'].filter(Boolean))];
   const candidates=[];
-  for(const name of preferred){try{const h=await marqueeFolder.getFileHandle(name);const f=await h.getFile();if(f.size<=200000){parseSource(await f.text());candidates.push(h)}}catch{}}
+  for(const name of preferred){try{const h=await marqueeFolder.getFileHandle(name);const f=await h.getFile();if(f.size<=MAX_MARQUEE_BYTES){parseSource(await f.text());candidates.push(h)}}catch{}}
   // If there is no conventional name, search the approved folder only, not subfolders.
-  if(!candidates.length){let checked=0;for await(const h of marqueeFolder.values()){if(h.kind!=='file'||! /\.html?$/i.test(h.name)||++checked>100)continue;try{const f=await h.getFile();if(f.size<=200000){parseSource(await f.text());candidates.push(h)}}catch{}}}
+  if(!candidates.length){let checked=0;for await(const h of marqueeFolder.values()){if(h.kind!=='file'||! /\.html?$/i.test(h.name)||++checked>100)continue;try{const f=await h.getFile();if(f.size<=MAX_MARQUEE_BYTES){parseSource(await f.text());candidates.push(h)}}catch{}}}
   const remembered=preferred[0]===rememberedPairing()?.name?candidates.find(h=>h.name===preferred[0]):null;
   const match=remembered||(candidates.length===1?candidates[0]:null);
   if(!match){projectStatus(candidates.length?'Multiple marquees found. Choose the intended HTML.':'No existing marquee found. Create & save a marquee, or connect Twitch when ready.');return false}

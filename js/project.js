@@ -9,10 +9,16 @@ function dirtyProject(){return baseline!==null&&(!sameDesign()||needsUpgrade)}
 function newLocalTicket(){return {id:crypto.randomUUID(),client:"unpaired",channel:"",device:"",expires:0,interval:5,unpaired:true}}
 function projectStatus(note){
  if(!projectReady)return;
- el("projectState").textContent=writing?"Saving…":imported?(dirtyProject()?"Unsaved changes":"Saved · "+linkedName):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
- el("saveProject").disabled=writing||loading;
+ const projectState=el("projectState");
+ projectState.textContent=writing?"Saving…":imported?(needsUpgrade?"Source update needed":dirtyProject()?"Unsaved changes":"Saved"):rememberedHandle?"Reconnect your overlay":dirtyProject()?"Unsaved design":"New marquee";
+ projectState.dataset.tip=linkedName&&imported?"Linked overlay file|"+linkedName:"Project status|"+projectState.textContent;
+ const dirty=dirtyProject(),canSave=!writing&&!loading&&(!imported||!linkedHandle||dirty);
+ el("saveProject").disabled=!canSave;
  el("saveProject").textContent=imported?"Save changes":"Create & save marquee";
- el("discardProject").disabled=!dirtyProject()||writing||loading;
+ el("saveProject").setAttribute("data-ready",String(canSave));
+ el("discardProject").disabled=!dirty||writing||loading;
+ el("discardProject").setAttribute("data-ready",String(dirty&&!writing&&!loading));
+ if(el("finishDialog").open)paintFinishDialog();
  el("createOffline").hidden=!!imported;
  el("createOffline").disabled=writing||loading;
  el("upgradeLink").hidden=!imported||!!linkedHandle;
@@ -24,7 +30,7 @@ function projectStatus(note){
 function projectChanged(){
  if(!projectReady||loading)return;
  projectStatus();clearTimeout(autoTimer);
- if(imported&&linkedHandle&&dirtyProject()&&el("autoSave").checked&&!writing)autoTimer=setTimeout(()=>saveLinked(false,false,false),750);
+ if(imported&&linkedHandle&&dirtyProject()&&el("autoSave").checked&&!writing&&!el("finishDialog").open)autoTimer=setTimeout(()=>saveLinked(false,false,false),750);
 }
 function prepareSave(test){
  if(!imported)return;
@@ -44,11 +50,11 @@ function applyDesign(c){
  selectLook("");loadPlacement(c);el("channelDisplay").value=typeof c.channelDisplay==="string"?c.channelDisplay.slice(0,25):"";loadCSS(c);loadEffects(c.fx);
 }
 async function readSource(file,handle=null){
- if(file.size>200000)throw Error("Source is too large");
+ if(file.size>MAX_MARQUEE_BYTES)throw Error("Source is too large");
  const html=await file.text(),{t,c}=parseSource(html);
  loading=true;clearTimeout(autoTimer);
  try{
-  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
+  imported=t;linkedHandle=handle;linkedName=file.name;savedHTML=html;needsUpgrade=!html.includes(RENDERER_MARKER)||!html.includes("<!-- Twitch Ad Overlay Studio 1.1 -->")||!html.includes("JamieLinuxOverlayTestV3_Live");
   el("upgradeLink").hidden=false;el("offline").hidden=false;
   el("client").value=t.unpaired?"":t.client;el("channel").value=t.channelDisplay||t.channel||"";
   applyDesign(c);baseline=config();prepareSave(false);
@@ -57,7 +63,7 @@ async function readSource(file,handle=null){
  }finally{loading=false}
  pairingLoaded(t,file.name);
  el("upgradeReport").textContent=t.unpaired?"Marquee loaded. Twitch is not connected yet.":"Source loaded; pairing ID retained.";
- projectStatus(handle?(needsUpgrade?"Linked existing source. Save once to upgrade its code without re-pairing.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
+ projectStatus(handle?(needsUpgrade?"Source renderer update needed. Save changes, then refresh the existing OBS source. No new pairing required.":"Linked source restored. Changes can be saved in place."):"Manual import loaded. Link it to save in place, or download and replace it.");
 }
 let fallbackImport=false, importApproved=false;
 async function completeImport(file,handle=null){
@@ -138,6 +144,7 @@ async function saveLinked(test=false,interactive=true,newPair=false){
    if(!interactive||!confirm("The source changed on disk (possibly synced from another PC). Overwrite it with these edits?")){projectStatus("Source changed on disk. Reconnect before saving or approve an overwrite.");return false}
   }}
   if(chosen){const existing=await (await h.getFile()).text();if(existing&&existing!==savedHTML){let other;try{other=parseSource(existing).t}catch{}if(!other||other.id!==(imported||t).id)throw Error("Choose the original source or a new empty file; refusing to overwrite another file or pairing.")}}
+  const runtimeChanged=!!savedHTML&&!savedHTML.includes(RENDERER_MARKER);
   const design=config(),ticket=test?{...t,once:{id:crypto.randomUUID(),expires:Date.now()+900000}}:t;
   const html=render(ticket,design);stream=await h.createWritable();await stream.write(html);await stream.close();stream=null;
   imported=t;linkedHandle=h;rememberedHandle=h;linkedName=h.name;baseline=design;savedHTML=html;needsUpgrade=false;
@@ -147,12 +154,39 @@ async function saveLinked(test=false,interactive=true,newPair=false){
   projectStatus((test?"Saved with one-time test. Refresh OBS within 15 minutes.":"Saved in place. Wait for sync if needed, then refresh OBS.")+(remembered?"":" File access is not remembered by this browser."));
   pairingLoaded(t,linkedName);
   if(creating&&t.unpaired)projectStatus("Marquee saved. Add it to OBS and test now; connect Twitch whenever you are ready.");
+  // The HTML on disk must be committed before OBS reloads it. Never reload
+  // for ordinary styling edits, a new pairing, or a newly created source.
+  if(runtimeChanged&&!newPair&&!creating&&!test){
+   const result=await refreshUpgradedRuntime();
+   if(result)projectStatus(result);
+  }
   success=true;return true;
  }catch(e){if(stream)try{await stream.abort()}catch{}if(e.name!=="AbortError")projectStatus("Not saved: "+e.message);return false}
  finally{writing=false;projectStatus();if(success&&dirtyProject())projectChanged()}
 }
 function discardEdits(){if(!baseline)return;clearTimeout(autoTimer);loading=true;try{applyDesign(baseline);needsUpgrade=false}finally{loading=false}projectStatus("Edits discarded. The saved HTML was not changed.")}
-function finishEditor(){closing=true;el("finishDialog").close();projectStatus("Finished. You can close this tab; OBS keeps running.");window.close();closing=false}
+function paintFinishDialog(){
+ const dirty=dirtyProject(),busy=writing||loading;
+ el("finishNote").textContent=busy?"A save or load is in progress. Please keep Studio open.":dirty?"You have unsaved changes. Save or discard them before exiting. OBS keeps running.":"Are you sure you want to exit? Your saved overlay will keep running in OBS.";
+ el("finishSave").hidden=!dirty;el("finishDiscard").hidden=!dirty;el("finishExit").hidden=dirty;
+ for(const id of ["finishSave","finishDiscard","finishExit"])el(id).disabled=busy;
+}
+function requestFinish(){
+ if(closing||el("finishDialog").open)return;
+ clearTimeout(autoTimer);paintFinishDialog();el("finishDialog").showModal();
+}
+function cancelFinish(){el("finishDialog").close();projectChanged()}
+async function finishEditor(){
+ if(writing||loading||closing||dirtyProject())return;
+ closing=true;el("finishDialog").close();clearTimeout(autoTimer);
+ if(popupPreview&&!popupPreview.closed)popupPreview.close();
+ clearLocalPreview();
+ try{
+  if(window.studioDesktop?.confirmExit){await window.studioDesktop.confirmExit();return}
+  projectStatus("Finished. You can close this tab; OBS keeps running.");window.close();
+ }catch(e){projectStatus("Could not close Studio: "+e.message)}
+ closing=false;
+}
 function dragURL(){
  const raw=val("dragPath");if(!raw)return null;
  try{let u;if(/^file:\/\//i.test(raw))u=new URL(raw);else if(/^[a-z]:[\\/]/i.test(raw))u=new URL("file:///"+raw.replaceAll("\\","/").split("/").map((x,i)=>i?encodeURIComponent(x):x).join("/"));else if(raw.startsWith("/"))u=new URL("file://"+raw.split("/").map(encodeURIComponent).join("/"));else return null;
@@ -169,10 +203,14 @@ el("linkSource").onclick=pickSource;
 el("saveProject").onclick=()=>saveLinked();el("createOffline").onclick=async()=>{if(await saveLinked())switchWorkspace("source")};el("createLinked").onclick=()=>savePairingAndRefresh();
 el("discardProject").onclick=()=>{if(confirm("Discard unsaved changes?"))discardEdits()};
 el("autoSave").onchange=()=>{storeProjectPrefs();projectChanged()};
-el("finishProject").onclick=()=>{if(writing)return;if(dirtyProject())el("finishDialog").showModal();else finishEditor()};
-el("finishSave").onclick=async()=>{if(await saveLinked())finishEditor()};
-el("finishDiscard").onclick=()=>{discardEdits();finishEditor()};el("finishCancel").onclick=()=>el("finishDialog").close();
-function warnClose(e){if(!closing&&(dirtyProject()||writing)){e.preventDefault();e.returnValue=""}}
+el("finishProject").onclick=requestFinish;
+el("finishSave").onclick=async()=>{if(!writing&&!loading&&await saveLinked()&&!dirtyProject())await finishEditor()};
+el("finishDiscard").onclick=()=>{if(writing||loading)return;discardEdits();void finishEditor()};
+el("finishExit").onclick=()=>void finishEditor();
+el("finishCancel").onclick=cancelFinish;
+el("finishDialog").addEventListener("cancel",e=>{e.preventDefault();cancelFinish()});
+window.studioDesktop?.onCloseRequested?.(requestFinish);
+function warnClose(e){if(!closing&&(dirtyProject()||writing||loading)){e.preventDefault();e.returnValue=""}}
 window.addEventListener("beforeunload",warnClose);
 el("offline").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked(true)}else prepareSave(true)};
 el("upgradeLink").onclick=e=>{if(linkedHandle){e.preventDefault();saveLinked()}else prepareSave(false)};

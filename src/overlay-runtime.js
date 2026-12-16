@@ -9,43 +9,31 @@ const ads=document.getElementById("adSurface");
 const adsDim=document.getElementById("adsDim");
 
 /*__EFFECTS_JS__*/
-let counter;
+let counter,tickerGroup=null;
 function stopTicker(){
  clearInterval(counter);
- const line=document.getElementById("marquee");
- line.style.animation="none";
- line.className="ticker";
- line.replaceChildren();
+ if(tickerGroup){tickerGroup.dispose();tickerGroup=null}
+ else{
+  const line=document.getElementById("marquee");
+  line.style.animation="none";line.style.transform="";line.className="ticker";line.replaceChildren();
+ }
 }
 function playTicker(line,c,total,channel="channel",full=total,endAt=Date.now()+total*1000,options={}){
  stopTicker();
- setType(line,c,full,channel);
  const passSeconds=Math.max(2,Math.min(300,Number(c.seconds)||50));
- const passes=Math.max(1,Math.ceil(full/passSeconds));
- const p=placement(c),vertical=p.position==="left"||p.position==="right",angle=vertical?(p.position==="left"?-90:90):0;
- const box=Number(line.offsetHeight)||parseFloat(c.textSize)||1;
- const edge=p.padding+box/2;
- line.style.left=vertical?(p.position==="left"?edge+"px":"calc(100% - "+edge+"px)"):"0";
- line.style.top=vertical?"0":p.position==="top"?edge+"px":p.position==="bottom"?"calc(100% - "+edge+"px)":"50%";
- line.style.setProperty("--ticker-angle",angle+"deg");
- // Side text is rotated around its center; travel uses the unrotated width.
- line.style.setProperty("--ticker-half",Math.ceil((Number(line.offsetWidth)||0)/2)+24+"px");
  const elapsed=options.endless?Math.max(0,(Date.now()-options.startedAt)/1000):Math.min(full,Math.max(0,full-(endAt-Date.now())/1000));
- void line.offsetWidth;
- const motion={rtl:"crossScreen",ltr:"crossScreenReverse",up:"crossVertical",down:"crossVerticalReverse"}[p.direction];
- line.style.animation=motion+" "+passSeconds+"s linear "+(-elapsed)+"s "+(options.endless?"infinite":passes)+" both";
+ tickerGroup=createTickerGroup(ads,line,c,channel,full,elapsed,options.endless===true,()=>({width:ads.clientWidth||window.innerWidth||1920,height:ads.clientHeight||window.innerHeight||1080}));
  if(c.message.includes("{remaining}")){
-  const end=endAt;
   let last;
   function tick(){
-   const remaining=options.endless?Math.max(0,Math.ceil(passSeconds-((Date.now()-options.startedAt)/1000)%passSeconds)):Math.max(0,Math.ceil((end-Date.now())/1000));
-   if(remaining!==last)ink(line,c,full,remaining,channel);
-   last=remaining;
-   if(!remaining)clearInterval(counter);
+   const remaining=options.endless?Math.max(0,Math.ceil(passSeconds-((Date.now()-options.startedAt)/1000)%passSeconds)):Math.max(0,Math.ceil((endAt-Date.now())/1000));
+   if(remaining!==last)tickerGroup?.ink(remaining);
+   last=remaining;if(!remaining)clearInterval(counter);
   }
   tick();counter=setInterval(tick,200);
  }
 }
+window.addEventListener("resize",()=>tickerGroup?.layout());
 function customStyle(c){return c?.customEnabled===true&&typeof c.customCSS==="string"?c.customCSS.slice(0,16000):""}
 function applyConfig(){
  document.getElementById("customOverlayCSS").textContent=customStyle(CONFIG);
@@ -97,8 +85,8 @@ function showcase(event){
  let i=0;
  function play(){
   if(activeAdStartedAt||i>=names.length)return;
-  const [,textColor,fx]=looks[names[i++]];
-  testEvent(6,{detail:{design:{...original,...data?.design,customEnabled:false,textColor,fx,textWeight:"700",seconds:6}},showcase:true});
+  const [,textColor,fx,textWeight="700"]=looks[names[i++]];
+  testEvent(6,{detail:{design:{...original,...data?.design,customEnabled:false,textColor,fx,textWeight,seconds:6}},showcase:true});
   if(i<names.length)showcaseTimer=setTimeout(play,6000);
  }
  play();
@@ -364,7 +352,7 @@ if(window.__studioPreview){
  document.title="Twitch Ad Marquee · Preview";
  const panel=document.createElement("div");panel.style.cssText="position:fixed;z-index:2147483647;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#161421e8;color:white;border-radius:10px;font:14px system-ui";
  const label=document.createElement("span"),close=document.createElement("button");close.textContent="Close preview";close.style.cssText="padding:7px 12px;cursor:pointer";close.onclick=()=>window.close();panel.append(label,close);document.body.append(panel);
- const end=Date.now()+preview.duration*1000;const update=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));label.textContent=left?"LOCAL PREVIEW · "+left+"s remaining · "+CONFIG.seconds+"s per pass":"Preview complete · Close or run another test in Studio";if(!left)clearInterval(previewClock)};
+ const end=Date.now()+preview.duration*1000;const update=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));label.textContent=left?"LOCAL PREVIEW · "+left+"s remaining · "+(CONFIG.motion==="static"?"stationary":CONFIG.seconds+"s per pass"):"Preview complete · Close or run another test in Studio";if(!left)clearInterval(previewClock)};
  showAds(preview.duration,{storedDurationSeconds:preview.duration,endsAt:end});const previewClock=setInterval(update,200);update();
  document.addEventListener("keydown",e=>{if(e.key==="Escape")window.close()});
 }else if("obsstudio" in window||/OBS-Studio/i.test(navigator.userAgent)){

@@ -8,23 +8,92 @@ function loadEffects(f){
  for(const [k,v] of Object.entries(effects(f)))el(k).value=String(v);
  sample();
 }
-function sample(){
- const c=config(),text=el("sample"),area=el("stage");
- syncVars();
+let inlineGroup=null,inlineClock=null,inlineStarted=0,inlineShowcase=null;
+function previewViewport(w,h){
+ if(!(w>0&&h>0))return null;
+ // Scale text uniformly against the nominal 1920px width. Adapt the logical
+ // height to the actual box instead of letterboxing a fixed 16:9 canvas.
+ const scale=w/1920;
+ return {width:1920,height:h/scale,scale};
+}
+function fitInlineCanvas(){
+ const area=el("stage"),canvas=el("previewCanvas");
+ const viewport=previewViewport(area.clientWidth,area.clientHeight);
+ if(!viewport)return null;
+ canvas.style.width=viewport.width+"px";
+ canvas.style.height=viewport.height+"px";
+ canvas.style.transform="translate(-50%,-50%) scale("+viewport.scale+")";
+ return viewport;
+}
+function resizeInlinePreview(){
+ if(el("edit").hidden)return;
+ if(!fitInlineCanvas())return;
+ if(inlineGroup)inlineGroup.layout();
+ else if(inlineShowcase)paintInlineShowcase(true);
+ else playInlinePreview();
+}
+function stopInlinePreview(){
+ clearInterval(inlineClock);inlineClock=null;
+ if(inlineGroup){inlineGroup.dispose();inlineGroup=null}
+ el("previewCanvas").style.animation="none";
+}
+function playInlinePreview(c=config(),elapsed=0){
+ stopInlinePreview();
+ const area=el("stage"),canvas=el("previewCanvas"),text=el("sample");
+ if(!fitInlineCanvas())return;
+ const full=c.seconds,channel=displayChannel(c,{channel:val("channel")});
+ inlineGroup=createTickerGroup(canvas,text,c,channel,full,elapsed,false,()=>previewViewport(area.clientWidth,area.clientHeight)||{width:1920,height:1080});
+ inlineStarted=Date.now()-elapsed*1000;
+ // Repeat the actual test length, not an arbitrary accelerated preview.
+ canvas.style.animation="none";void canvas.offsetWidth;
+ canvas.style.animation="studioPreviewClock "+full+"s linear "+(-elapsed)+"s 1";
+ if(c.message.includes("{remaining}")&&typeof canvas.nodeType==="number"){
+  let last=Math.max(0,Math.ceil(full-elapsed));
+  if(elapsed)inlineGroup.ink(last);
+  inlineClock=setInterval(()=>{
+   const left=Math.max(0,Math.ceil(full-(Date.now()-inlineStarted)/1000));
+   if(left!==last){inlineGroup?.ink(left);last=left}
+  },200);
+ }
+}
+// Showcase is a transient render, never a preset() call: no UI inputs,
+ // saved configuration, dirty state or OBS live edits are changed.
+function startInlineShowcase(design,startedAt){
+ inlineShowcase={design,startedAt,index:-1};
+ paintInlineShowcase(true);
+}
+function paintInlineShowcase(force=false){
+ const run=inlineShowcase;if(!run||el("edit").hidden)return;
+ const elapsed=Math.max(0,(Date.now()-run.startedAt)/1000);
+ const index=Math.floor(elapsed/6);if(index>=names.length)return;
+ if(!force&&index===run.index&&inlineGroup)return;
+ run.index=index;
+ const [,textColor,fx,textWeight="700"]=looks[names[index]];
+ const c={...run.design,customEnabled:false,textColor,fx,textWeight,seconds:6};
  previewCSS(c);
- setType(text,c,90,displayChannel(c,{channel:val("channel")}));
- area.style.background=val("back");
  el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
- const vertical=c.position==="left"||c.position==="right",w=area.clientWidth,h=area.clientHeight;
- const p=c.padding*Math.min(w/1920,h/1080);
- const scale=Math.max(.001,Math.min(1,((vertical?h:w)-24)/Math.max(text.offsetWidth,1),((vertical?w:h)-2*p-8)/Math.max(text.offsetHeight,1)));
- const half=text.offsetHeight*scale/2;
- const x=c.position==="left"?Math.min(w/2,p+half):c.position==="right"?Math.max(w/2,w-p-half):w/2;
- const y=c.position==="top"?Math.min(h/2,p+half):c.position==="bottom"?Math.max(h/2,h-p-half):h/2;
- text.style.left=x+"px";text.style.top=y+"px";
- text.style.transform="translate(-50%,-50%) rotate("+(vertical?(c.position==="left"?-90:90):0)+"deg) scale("+scale+")";
+ playInlinePreview(c,elapsed-index*6);
+}
+function clearInlineShowcase(){
+ if(!inlineShowcase)return;
+ inlineShowcase=null;
+ const c=config();previewCSS(c);
+ el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";
+ if(!el("edit").hidden)playInlinePreview(c);else stopInlinePreview();
+}
+el("previewCanvas").addEventListener("animationend",e=>{
+ if(e.target===el("previewCanvas")&&e.animationName==="studioPreviewClock"&&!el("edit").hidden){if(inlineShowcase)paintInlineShowcase();else playInlinePreview()}
+});
+el("replayInline").onclick=()=>inlineShowcase?paintInlineShowcase(true):playInlinePreview();
+function sample(){
+ const c=config(),area=el("stage");
+ syncVars();
+ area.style.background=val("back");
+ if(inlineShowcase){if(!el("edit").hidden)paintInlineShowcase(true);else stopInlinePreview()}
+ else{previewCSS(c);el("sampleDim").style.background="rgba(0,0,0,"+c.dimOpacity+")";if(!el("edit").hidden)playInlinePreview(c);else stopInlinePreview()}
  el("paddingPx").disabled=el("paddingRange").disabled=c.position==="center";
  el("passLength").textContent="("+c.seconds+"s)";
+ syncDisplayControls(c);
  queueLiveOBS();
  if(imported)prepareSave(false);
  if(latest)attach("save",latest);
@@ -36,9 +105,9 @@ function selectLook(name){
  el("lookTitle").textContent=looks[name]?.[0]||"Custom";
 }
 function preset(name){
- const [,color,fx]=looks[name];
+ const [,color,fx,weight="700"]=looks[name];
  selectLook(name);
- el("color").value=color;el("weight").value="700";loadEffects(fx);
+ el("color").value=color;el("weight").value=weight;loadEffects(fx);
 }
 function shuffle(){
  const rest=names.filter(n=>n!==current);
@@ -71,15 +140,15 @@ function toggleVar(key){
  if(input.value.includes(token))input.value=removeVar(input.value,key);
  else{
   const next=input.value.trimEnd()+(input.value.trim()?"  •  ":"")+token;
-  if(next.length>180){el("varsNote").textContent="Message is too long to add this extra (180 characters max).";return}
+  if(next.length>180){el("varsNote").dataset.state="error";el("varsNote").textContent="Message is too long to add this extra (180 characters max).";window.studioWorkspace?.scheduleReflow();return}
   input.value=next;
  }
- el("varsNote").textContent="Click to add or remove an extra.";sample();
+ el("varsNote").dataset.state="idle";el("varsNote").textContent="Click to add or remove an extra.";window.studioWorkspace?.scheduleReflow();sample();
 }
 function clearVars(){
  const input=el("message");
  for(const key of Object.keys(messageVars))input.value=removeVar(input.value,key);
- el("varsNote").textContent="Extras cleared. Your message is unchanged.";sample();
+ el("varsNote").dataset.state="idle";el("varsNote").textContent="Extras cleared. Your message is unchanged.";window.studioWorkspace?.scheduleReflow();sample();
 }
 function exportLook(){
  const data=JSON.stringify({version:1,style:config()},null,2);
@@ -98,29 +167,61 @@ el("theme").onchange=async e=>{
 };
 for(const name of names){
  const [title,textColor,fx]=looks[name];
- const b=document.createElement("button");b.id="look-"+name;b.className="tile";b.onclick=()=>preset(name);
+ const b=document.createElement("button");b.id="look-"+name;b.className="tile";b.title=title;b.setAttribute("aria-label",title);b.onclick=()=>preset(name);
  const chip=document.createElement("span");chip.style.background="linear-gradient(115deg,"+textColor+","+(fx.mid||fx.light||fx.outline||"#a3aab8")+","+(fx.end||fx.side||fx.shadow||"#555b6a")+")";
- b.append(chip,document.createTextNode(title));el("gallery").append(b);
+ const label=document.createElement("strong");label.className="materialName";label.textContent=title;b.append(chip,label);el("gallery").append(b);
 }
 document.addEventListener("input",e=>{
+ if(e.target.closest?.("[data-ui-only]"))return;
  if(e.target.closest("#edit")){
   const id=e.target.id;
-  if(id==="position"){syncDirections()}
+  if(id==="font")return;
+  if(["position","displayMotion","direction","mirrorHorizontal","mirrorVertical","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id)){syncDisplayControls(config())}
   if(id==="paddingRange")el("paddingPx").value=el("paddingRange").value;
   if(id==="paddingPx")el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);
-  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest"].includes(id))selectLook("");
+  if(!["message","channelDisplay","back","speed","size","dim","position","direction","paddingRange","paddingPx","liveOBSTest","displayMotion","mirrorHorizontal","mirrorVertical","syncTransitions","enterEffect","enterSeconds","exitEffect","exitSeconds"].includes(id))selectLook("");
   sample()
  }
 });
+el("font").addEventListener("change",()=>{el("font").value=validFontFamily(el("font").value)||defaults.font;selectLook("");sample()});
 el("cssExample").onclick=()=>{el("cssEnabled").checked=true;el("customCSS").value=".ticker { letter-spacing: 6px !important; }\n.ticker::before { filter: saturate(1.6); }";selectLook("");sample()};
 el("cssClear").onclick=()=>{el("customCSS").value="";el("cssEnabled").checked=false;sample()};
-function syncDirections(){
- const p=placement({position:val("position"),direction:val("direction")});
- for(const option of Array.from(el("direction").options||[])){option.hidden=(p.position==="left"||p.position==="right")?!["up","down"].includes(option.value):!["rtl","ltr"].includes(option.value);option.disabled=option.hidden}
- el("direction").value=p.direction;
+function syncDisplayControls(c){
+ el("direction").disabled=false;
+ el("scrollDirectionRow").hidden=false;
+ el("directionLabel").textContent=c.motion==="static"?"Text orientation":"Scroll direction";
+ // Preserve the saved direction across motion changes. Stationary text has
+ // one readable horizontal orientation and two vertical orientations.
+ const options=el("direction").options;
+ if(options){
+  options[0].textContent=c.motion==="static"?"Horizontal":"Right to left";
+  options[1].textContent=c.motion==="static"?"Horizontal":"Left to right";
+  options[0].hidden=c.motion==="static"&&c.direction==="ltr";
+  options[1].hidden=c.motion==="static"&&c.direction!=="ltr";
+ }
+ el("speedLabel").textContent=c.motion==="static"?"Test duration (seconds)":"Seconds per full pass";
+ el("fullPassLabel").textContent=c.motion==="static"?"Full test":"Full pass";
+ el("exitControls").hidden=c.syncTransitions;
+ el("enterLabel").textContent=c.syncTransitions?"Entrance & exit effect":"Entrance effect";
+ el("enterSeconds").disabled=c.enterEffect==="none";
+ el("exitSeconds").disabled=c.exitEffect==="none";
+ for(const pos of screenAnchors)el("anchor-"+pos).setAttribute("aria-pressed",String(pos===c.position));
+ el("anchorLabel").textContent=({top:"Top center",bottom:"Bottom center",left:"Center left",right:"Center right",center:"Center","top-left":"Top left","top-right":"Top right","bottom-left":"Bottom left","bottom-right":"Bottom right"})[c.position];
 }
-function loadPlacement(c){const p=placement(c);el("position").value=p.position;el("direction").value=p.direction;el("paddingPx").value=el("paddingRange").value=String(p.padding);syncDirections()}
+function loadPlacement(c){
+ const p=placement(c);
+ for(const [id,v] of Object.entries({position:p.position,direction:p.direction,displayMotion:p.motion,enterEffect:p.enterEffect,enterSeconds:p.enterSeconds,exitEffect:p.exitEffect,exitSeconds:p.exitSeconds,paddingPx:p.padding,paddingRange:p.padding}))el(id).value=String(v);
+ el("syncTransitions").checked=p.syncTransitions;
+ el("mirrorHorizontal").checked=p.mirrorHorizontal;
+ el("mirrorVertical").checked=p.mirrorVertical;
+ syncDisplayControls(p);
+}
+for(const pos of screenAnchors)el("anchor-"+pos).onclick=()=>{el("position").value=pos;sample()};
 el("paddingPx").onchange=()=>{el("paddingPx").value=el("paddingRange").value=String(placement({padding:val("paddingPx")}).padding);sample()};
 loadPlacement({});
-window.addEventListener("resize",sample);
+window.addEventListener("resize",resizeInlinePreview);
+if(typeof ResizeObserver==="function"){
+ const previewResizeObserver=new ResizeObserver(resizeInlinePreview);
+ previewResizeObserver.observe(el("stage"));
+}
 preset("chrome");

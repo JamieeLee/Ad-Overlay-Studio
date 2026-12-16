@@ -1,6 +1,6 @@
 {
   "name": "ad-overlay-studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Ad Overlay Studio for Twitch and OBS",
   "author": "Jamie Linux",
@@ -8,7 +8,7 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node tests/editor.cjs && node tests/runtime.cjs && node tests/desktop.cjs && node tests/update-channel.cjs && node tests/update-install.cjs",
+    "test": "node tests/editor.cjs && node tests/runtime.cjs && node tests/desktop.cjs && node tests/update-channel.cjs && node tests/update-install.cjs && node tests/install-integrity.cjs && node tests/nightly-update.cjs && node tests/molten.cjs && node tests/display-motion.cjs && node tests/update-poll.cjs && node tests/obs-live.cjs",
     "dist": "python tools/icon.py && electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
@@ -63,7 +63,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Ad Overlay Studio",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "desktop/installer.nsh",
+      "installerIcon": "desktop/icon.ico"
     }
   }
 }

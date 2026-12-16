@@ -27,8 +27,12 @@ jobs:
         run: |
           node -e "if(require('./package.json').version!==require('fs').readFileSync('VERSION','utf8').trim())process.exit(1)"
           npm test
+          python tests/nightly-notes.py
       - run: npm install --no-audit --no-fund
       - run: npm run dist
+      - name: Generate packaged installation checksums
+        shell: bash
+        run: python tools/install-manifest.py dist/win-unpacked dist/installation-manifest.json "$(node -p 'require("./package.json").version')"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-release
@@ -36,6 +40,7 @@ jobs:
             dist/*.exe
             dist/*.blockmap
             dist/latest.yml
+            dist/installation-manifest.json
           if-no-files-found: error
   release:
     if: github.ref == 'refs/heads/main'
@@ -54,9 +59,8 @@ jobs:
           python3 tools/build.py
           git diff --exit-code -- js/source-bundle.js js/release-notes-data.js
           npm test
-      - name: Package public files
-        run: python3 tools/package.py
-      - name: Publish release with portable ZIP and Windows updater assets
+          python tests/nightly-notes.py
+      - name: Publish Windows installer and updater assets
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -64,15 +68,14 @@ jobs:
           set -euo pipefail
           version=$(tr -d '\r\n' < VERSION)
           tag="v$version"
-          zip="Ad_Overlay_Studio_$tag.zip"
           awk -v v="$version" '/^## / {if (active) exit; if ($2==v) active=1; next} active' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
           test -s "$RUNNER_TEMP/release-notes.md"
           test -s desktop-release/latest.yml
+          test -s desktop-release/installation-manifest.json
           test -s "desktop-release/Ad_Overlay_Studio_Setup_$version.exe"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists; refusing to replace a published build."
             exit 1
           fi
           title="Ad Overlay Studio $tag"
-          if [ "$version" = "1.1.0" ]; then title="Ad Overlay Studio — Desktop 1.0 REL / HTML 1.1.0"; fi
-          gh release create "$tag" "$zip" desktop-release/* --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/release-notes.md" --latest
+          gh release create "$tag" desktop-release/* --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/release-notes.md" --latest

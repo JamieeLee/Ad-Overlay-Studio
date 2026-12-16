@@ -3,7 +3,8 @@
  const version=STUDIO_RELEASE_NOTES.version;
  const link=el("studioVersionLink"),dialog=el("releaseNotesDialog");
  const desktop=!!window.studioDesktop;
- const display=desktop&&version==="1.1.0"?"1.0 REL":"v"+version;
+ const nightly=version.includes("-nightly.");
+ const display=nightly?"Nightly #"+version.split("-nightly.")[1]:desktop&&version==="1.1.0"?"1.0 REL":"v"+version;
  link.textContent=display;
  function openNotes(){
   el("releaseNotesVersion").textContent="Installed version · "+display+(version.includes("-ptr.")?" · Development (PTR)":"")+(desktop&&version==="1.1.0"?" · Build 1.1.0":"");
@@ -16,7 +17,9 @@
    for(const note of section.notes){const item=document.createElement("li");item.textContent=note;list.append(item)}
    wrapper.append(list);content.append(wrapper);
   });
-  el("releaseNotesGitHub").href="https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/tag/v"+encodeURIComponent(version);
+  const github=el("releaseNotesGitHub");
+  github.href=nightly?"https://github.com/JamieeLee/Twitch-Ad-Overlay/actions/workflows/nightly.yml?query=branch%3Anightly":"https://github.com/JamieeLee/Twitch-Ad-Overlay/releases/tag/v"+encodeURIComponent(version);
+  github.textContent=nightly?"View nightly builds on GitHub ↗":"View release on GitHub ↗";
   dialog.showModal();
  }
  link.onclick=openNotes;el("desktopReleaseNotes").onclick=openNotes;

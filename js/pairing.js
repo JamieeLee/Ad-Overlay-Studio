@@ -5,12 +5,13 @@ function resetApprovalCollapse(){clearTimeout(approvalCollapseTimer);approvalCol
 function collapseApproval(){if(!latest)return;approvalCollapsed=true;el("steps").hidden=true;el("installApprove").hidden=true;el("state").textContent="";el("reopenApproval").hidden=false}
 function scheduleApprovalCollapse(){if(!latest)return;clearTimeout(approvalCollapseTimer);approvalCollapseTimer=setTimeout(collapseApproval,30000)}
 for(const id of ["approve","installApprove"])el(id).addEventListener("click",scheduleApprovalCollapse);
-el("reopenApproval").onclick=()=>{if(!latest||latest.expires<=Date.now()){el("reopenApproval").hidden=true;return}approvalCollapsed=false;el("reopenApproval").hidden=true;el("steps").hidden=false;switchWorkspace("connect");el("steps").scrollIntoView({block:"nearest"})};
+el("reopenApproval").onclick=()=>{if(!latest||latest.expires<=Date.now()){el("reopenApproval").hidden=true;return}approvalCollapsed=false;el("reopenApproval").hidden=true;el("steps").hidden=false;switchWorkspace("connect");selectSetupPage("Approval");el("steps").scrollIntoView({block:"nearest"})};
 function rememberedPairing(){try{return JSON.parse(localStorage.getItem(PAIRING_SUMMARY)||"null")}catch{return null}}
 function rememberPairing(ticket,name){
  try{localStorage.setItem(PAIRING_SUMMARY,JSON.stringify({channel:ticket.channelDisplay||ticket.channel||"",name,unpaired:ticket.unpaired===true}))}catch{}
 }
 function updatePairingUI(){
+ window.studioUX?.approval();
  const old=rememberedPairing(), known=imported?imported.unpaired!==true:!!(old&&!old.unpaired);
  el("twitchOptional").textContent=imported?.unpaired?"Marquee saved · Twitch not connected. OBS tests work now.":"Twitch is optional for design, saving and OBS tests; connect it for automatic ad detection.";
  el("pairingSaved").hidden=!known;
@@ -56,7 +57,7 @@ async function createSource(){
  attach("save",latest);
  el("code").textContent=d.user_code;
  el("approve").href="https://www.twitch.tv/activate?public=true&device-code="+encodeURIComponent(d.user_code);
- el("steps").hidden=false;el("createLinked").hidden=false;el("createLinked").disabled=false;el("approve").hidden=true;el("installApprove").hidden=true;el("pairRefresh").hidden=true;refreshStatus("");el("create").textContent="Request a different code";
+ el("steps").hidden=false;selectSetupPage("Approval");el("createLinked").hidden=false;el("createLinked").disabled=false;el("approve").hidden=true;el("installApprove").hidden=true;el("pairRefresh").hidden=true;refreshStatus("");el("create").textContent="Request a different code";
  function tick(){
  if(!latest){clearInterval(timer);return}
  const left=Math.ceil((latest.expires-Date.now())/1000);
@@ -89,7 +90,7 @@ async function savePairingAndRefresh(interactive=true){
   else await refreshMarquee();
  }else refreshStatus("Marquee saved. Add it to OBS once before approving Twitch.");
  if(!approvalCollapsed)el("state").textContent="New pairing saved. Approve on Twitch after the OBS source is loaded.";
- if(!replacing){if(dragURL())switchWorkspace("source");else {el("pathHelp").open=true;el("pathHelp").scrollIntoView({block:"center"});refreshStatus("Marquee saved. Confirm its location in Connect once to enable drag and drop, or add the saved file manually in OBS.");}}
+ if(!replacing){if(dragURL())switchWorkspace("source");else {switchWorkspace("connect");selectSetupPage("Files");el("pathHelp").open=true;el("pathHelp").scrollIntoView({block:"center"});refreshStatus("Marquee saved. Confirm its location in Connect once to enable drag and drop, or add the saved file manually in OBS.");}}
 }
 
 // Manual download remains a fallback when file-system access is unavailable.

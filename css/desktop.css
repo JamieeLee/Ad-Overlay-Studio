@@ -55,3 +55,14 @@
 }
 
 @media(min-width:1450px){.studio-desktop #live{padding:12px 14px}.studio-desktop .designTest .testGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.studio-desktop #stage{height:clamp(180px,25vh,320px)}}
+
+@media(min-width:1450px){.studio-desktop #edit{gap:10px}.studio-desktop #edit #stage{width:100%;height:clamp(180px,25vh,300px);max-height:none;aspect-ratio:auto}.studio-desktop #edit #work>section:last-child .transitionRows>.grid{grid-template-columns:minmax(0,1fr) 73px}}
+
+/* Give the canvas and inspector a clear working-area hierarchy on wide displays. */
+@media(min-width:1450px){
+ .studio-desktop #edit{grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:14px}
+ .studio-desktop #edit #live{padding:14px}
+ .studio-desktop #edit #stage{height:clamp(180px,25vh,300px)}
+ .studio-desktop #edit #gallery{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}
+ .studio-desktop #edit .typeToolbar{grid-template-columns:minmax(135px,2fr) minmax(83px,1fr) minmax(83px,1fr) minmax(72px,.9fr) minmax(54px,.55fr)}
+}

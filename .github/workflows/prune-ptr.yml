@@ -33,7 +33,7 @@ jobs:
           newest=$(jq -r 'last | .tag_name // empty' "$RUNNER_TEMP/ptr.json")
           if [ -z "$newest" ]; then echo "No PTR releases."; exit 0; fi
           # Do not remove older working releases if the newest is incomplete.
-          jq -e 'last | ([.assets[] | select(.state == "uploaded") | .name] | any(. == "latest.yml")) and ([.assets[] | select(.state == "uploaded") | .name] | any(test("^Ad_Overlay_Studio_Setup_.*[.]exe$"))) and ([.assets[] | select(.state == "uploaded") | .name] | any(test("^Ad_Overlay_Studio_HTML_.*[.]zip$")))' "$RUNNER_TEMP/ptr.json" >/dev/null || { echo "Newest PTR incomplete; skipping cleanup."; exit 0; }
+          jq -e 'last | ([.assets[] | select(.state == "uploaded") | .name] | any(. == "latest.yml")) and ([.assets[] | select(.state == "uploaded") | .name] | any(test("^Ad_Overlay_Studio_Setup_.*[.]exe$"))) and ([.assets[] | select(.state == "uploaded") | .name] | any(test("^Ad_Overlay_Studio_Setup_.*[.]exe[.]blockmap$")))' "$RUNNER_TEMP/ptr.json" >/dev/null || { echo "Newest PTR incomplete; skipping cleanup."; exit 0; }
           echo "Keeping $newest and every stable release."
           jq -r '.[:-1][] | [.id,.tag_name] | @tsv' "$RUNNER_TEMP/ptr.json" > "$RUNNER_TEMP/prune.tsv"
           while IFS=$'\t' read -r id tag; do

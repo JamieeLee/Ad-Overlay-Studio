@@ -1,6 +1,43 @@
 # Changelog
 
-Features, improvements and fixes by version, newest first.
+Notable user-facing changes are recorded here. Published versions are retained in chronological order, newest first.
+
+## 1.2.0 — 2026-12-16
+
+### Desktop experience
+- Redesign the editor around a docked live canvas, typography toolbar, responsive properties inspector and material library.
+- Consolidate setup, file management, OBS connection, authorization and source installation under Connect.
+- Add native menus, adjustable interface scaling, remembered window placement, independent canvas zoom (5–400%), adaptive Fit, exact 16:9 Fit and canvas panning.
+- Improve save and discard controls, unsaved-edit confirmation, connection indicators, contextual help and fullscreen clock.
+- Refresh application branding and the Windows update progress window.
+
+### Overlay design
+- Add nine screen positions, stationary and continuous scrolling modes, vertical text, mirrored placements and configurable edge padding.
+- Add independent or synchronized entrance and exit transitions.
+- Expand the material library with animated metallic, neon, ocean, frost, molten, carbon and Bubblegum effects.
+- Support installed font families and embed the redistributable Coiny font in exported overlays.
+- Improve preview scaling, text readability and animation continuity.
+
+### OBS integration
+- Add Live sync for continuous OBS previews and temporary Showcase playback in both Studio and OBS, without modifying the saved design.
+- Support timed, full-pass and endless tests, with real Twitch ads taking priority.
+- Scope tests to the linked marquee, preserve their target when stopping and distinguish connection failures from rejected test requests.
+- Check the OBS WebSocket connection periodically while Studio is open.
+- Improve renderer upgrade detection and refresh matching OBS sources after saving updated runtime code.
+
+### Installation and updates
+- Distribute Studio as a Windows desktop application while retaining compatibility with existing generated OBS HTML and Twitch pairings.
+- Unify Release, PTR and Nightly channels under one application identity. Nightly is an advanced opt-in requiring authenticated GitHub CLI, with optional WinGet installation.
+- Check for updates automatically, revalidate GitHub update listings to reduce stale results, show bundled release notes, download installers on request and relaunch Studio after installation.
+- Validate installer manifests and selected channel versions, replace superseded staged updates and verify the selected installer again before closing Studio.
+- Display target update versions and verified installer hashes; offer on-demand installed-file SHA-256 comparison against official build manifests.
+- Preserve project files, pairing information and application settings during updates; protect unsaved edits and unrelated HTML files.
+- Document migration from the standalone HTML editor and legacy separate Nightly client.
+
+### Graphics and stability
+- Add Studio-only graphics backend preferences, diagnostics and startup recovery. Automatic prefers ANGLE Vulkan on a single detected NVIDIA GeForce RTX 40- or 50-series adapter on Windows; other configurations retain Chromium's automatic selection.
+- Offer manual Direct3D 11, experimental Direct3D 11-on-12 and Vulkan, and software rendering; explain active GPU, CPU fallback and mixed rendering in plain-language diagnostics, with vendor-colored GPU identification.
+- Preserve live design changes when OBS requests overlap and improve consistency between the editor preview and exported overlay.
 
 ## 1.1.0 — Desktop 1.0 REL / HTML 1.1.0 — 2026-12-15
 

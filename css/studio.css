@@ -10,10 +10,6 @@ button:hover,.action:hover{background:#7444df}button:disabled{opacity:.6}button.
 #code{font-size:32px;font-weight:bold;letter-spacing:4px;color:#9cf1d6}#state{color:#a8e9d3;margin-top:10px}
 #preview{position:fixed;inset:0;background:#212b38;overflow:hidden}#shade{position:absolute;inset:0}#exit{position:absolute;top:12px;right:12px}summary{margin-bottom:16px}
 #marquee{position:absolute;left:0;top:50%;white-space:nowrap;width:max-content;font-family:Arial,sans-serif;line-height:1;text-shadow:0 3px 8px #000;pointer-events:none;transform:translate3d(calc(100vw + 24px),-50%,0);will-change:transform}
-@keyframes crossScreen{
- from{transform:translate3d(calc(100vw + 24px),-50%,0)}
- to{transform:translate3d(calc(-100% - 24px),-50%,0)}
-}
 
 #stage{position:relative;height:148px;overflow:hidden;border-radius:12px;border:1px solid #757587;background:#242335}
 #sample{position:absolute;left:50%;top:50%;white-space:nowrap;width:max-content;line-height:1}
@@ -141,3 +137,137 @@ header #studioVersionLink:hover,header #studioVersionLink:focus-visible{text-dec
 #releaseNotesContent ul{padding-left:21px;font-size:14px;line-height:1.5;color:#d4d2e1}
 #releaseNotesContent li{margin:7px 0}
 #releaseNotesDialog .releaseNotesActions{justify-content:flex-end;border-top:1px solid #414359;padding-top:12px;margin-top:16px}
+
+/* Nine-point placement and independent transitions. */
+.anchorGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+.anchorChoice{min-height:38px;padding:8px 4px;font-size:12px;line-height:1.2;text-align:center}
+.anchorChoice[aria-pressed="true"]{border-color:#ba9cff;background:#503775;color:#fff;box-shadow:inset 0 0 0 1px #ba9cff}
+.transitionSync{display:flex;align-items:center;gap:9px;margin:14px 0 10px}
+.transitionSync input{width:auto;margin:0}
+#position[hidden],#scrollDirectionRow[hidden],#exitControls[hidden]{display:none!important}
+
+/* Compact Design workspace: a single page scroll, no nested scrolling panes. */
+#edit{font-size:14px}
+#edit #work{gap:10px;margin-top:10px}
+#edit #work>section{padding:12px}
+#edit h2{font-size:17px;margin:0 0 8px}
+#edit input:not([type=checkbox]),#edit select{font-size:13px;padding:6px 8px;margin:3px 0 7px;min-height:30px}
+#edit input[type=color]{height:32px;padding:2px}
+#edit input[type=range]{min-height:22px;padding:0}
+#edit label{font-size:13px}
+#edit details{padding:8px 0;margin-top:6px}
+#edit details[open] summary{margin-bottom:8px}
+#edit .hint{font-size:12px;line-height:1.35;margin:4px 0}
+#edit #gallery{gap:5px}
+#edit .tile{padding:6px 8px;font-size:13px;gap:7px}
+#edit .tile span{width:22px;height:23px;border-radius:5px}
+#edit #live{padding:8px 12px 5px}
+#edit #lookTitle{font-size:16px}
+#edit #stage{width:100%;height:clamp(145px,23vh,260px);min-width:0;max-width:none;aspect-ratio:auto}
+#previewCanvas{position:absolute;width:1920px;height:1080px;left:50%;top:50%;overflow:hidden;transform-origin:center;pointer-events:none}
+#sample{line-height:1}
+@keyframes studioPreviewClock{from{--preview-clock:0}to{--preview-clock:1}}
+#edit .actions{margin-top:3px}
+#edit .actions button{font-size:12px;padding:5px 9px;margin:2px 0}
+#edit .designTest{margin-top:6px;padding:6px 0 1px}
+#edit .designTest .testGrid{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:5px;margin:6px 0}
+#edit .designTest .testGrid button{min-height:29px;padding:5px;font-size:12px}
+#edit .designTest .checkline{margin:5px 0}
+#edit #vars{gap:4px}
+#edit #vars button{font-size:12px;margin:2px 0;padding:4px 6px}
+#edit .placementControls{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:start}
+#edit .positionPad{text-align:center}
+#edit .anchorGrid{grid-template-columns:repeat(3,32px);gap:4px;margin:5px auto;justify-content:center}
+#edit .anchorChoice{height:32px;min-height:32px;width:32px;margin:0;padding:0;font-size:19px;line-height:1}
+#edit #anchor-center{font-size:15px}
+#edit #anchorLabel{font-size:11px;display:block;line-height:1.3}
+#edit .motionControls{min-width:0}
+#edit .mirrorControls{display:flex;gap:4px 10px;flex-wrap:wrap;margin:4px 0}
+#edit .mirrorControls label{white-space:nowrap;font-size:12px}
+#edit .mirrorControls input{margin:0 3px 0 0}
+#edit .transitionSync{margin:6px 0;gap:5px}
+#edit .transitionRows{display:flex;flex-wrap:wrap;gap:4px 8px}
+#edit .transitionRows>.grid{flex:1 1 160px;grid-template-columns:minmax(0,1fr) 73px;gap:6px}
+#edit .placementHint{margin:2px 0}
+#edit .paddingControls{gap:6px}
+@media(min-width:1000px){
+ #edit{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:auto 1fr;gap:10px;align-items:start}
+ #edit #live{grid-column:1;grid-row:1}
+ #edit #work{display:contents}
+ #edit #work>section:first-child{grid-column:1;grid-row:2;align-self:start}
+ #edit #work>section:last-child{grid-column:2;grid-row:1/span 2}
+}
+@media(max-width:550px){#edit .placementControls{grid-template-columns:100px minmax(0,1fr);gap:6px}#edit .transitionRows>.grid{flex-basis:100%}}
+
+/* Keep the running test distinct from the momentary Stop action. */
+#edit .designTest .testGrid button[aria-pressed=true]{background:#85f1d6;color:#10221d;border-color:#a5ffe6;box-shadow:inset 0 1px 0 #ffffff50,0 0 9px #85f1d644}
+#edit .designTest .stopTest:active,#edit .designTest .stopTest[data-flash=true]{background:#fa829a;color:#24101a;border-color:#ffbdca!important;box-shadow:0 0 10px #fa829a66}
+#obsState{font-variant-numeric:tabular-nums}
+
+/* Creative workspace: typography is contextual to the canvas; deeper
+   appearance controls are in the inspector. No duplicate inputs or state. */
+#edit{--panel-top:#232336;--panel-base:#191a29;--panel-edge:#41435a;--inset:#11121e;--accent:#85f1d6}
+#edit #live,#edit #work>section{background:linear-gradient(180deg,var(--panel-top) 0,var(--panel-base) 92px);border:1px solid var(--panel-edge);border-radius:12px;box-shadow:inset 0 1px 0 #ffffff12,0 5px 16px #0003}
+#edit #live,#edit #work>section{padding:14px}
+#edit .panelHeading{display:flex;flex-direction:column;gap:3px;min-width:0}
+#edit .panelKicker{font-size:10px;font-weight:700;letter-spacing:1.35px;color:#9b9bb7}
+#edit .panelHeading h2{font-size:17px;line-height:1.25;margin:0}
+#edit .canvasHeader{margin:0 0 12px;gap:10px}
+#edit .canvasHeader #lookTitle{font-size:18px;line-height:1.2;color:#e7e0ff}
+#edit .typeToolbar{display:grid;grid-template-columns:minmax(135px,2fr) minmax(83px,1fr) minmax(83px,1fr) minmax(72px,.9fr) minmax(54px,.55fr);gap:8px;align-items:end;border:1px solid #45465d;background:#151623;border-radius:8px;padding:9px 10px;box-shadow:inset 0 1px 3px #0003;margin-bottom:10px}
+#edit .typeToolbar label{font-size:11px;font-weight:600;color:#c9cadb;min-width:0}
+#edit .typeToolbar input,#edit .typeToolbar select{display:block;width:100%;height:33px;min-height:33px;margin:4px 0 0;background:#26283b;border-color:#4c4e67;padding:5px 7px}
+#edit .typeToolbar input[type=color]{padding:3px;cursor:pointer}
+#edit .canvasWell{padding:8px;background:#0b0c14;border-radius:9px;border:1px solid #38394e;box-shadow:inset 0 2px 10px #0007}
+#edit #stage{border-radius:5px;border-color:#383951;box-shadow:0 0 0 1px #0003}
+#edit .canvasActions{justify-content:flex-end;gap:8px;margin:8px 0 0}
+#edit .canvasActions button{min-height:29px;padding:5px 12px}
+#edit .propertyGroup{padding:12px 0 6px;border-bottom:1px solid #383a50}
+#edit .propertyGroup h3{font-size:12px;letter-spacing:.35px;margin:0 0 7px;color:#e0deee;font-weight:700}
+#edit .propertyGroup .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#edit .inspectorGroup{background:#15162366;border:1px solid #393b50;border-radius:7px;padding:9px 10px;margin:8px 0}
+#edit .inspectorGroup summary{color:#d9d1f8;font-size:13px;font-weight:650}
+#edit .inspectorGroup[open]{border-color:#50516a;background:#171827}
+#edit #work>section .panelHeading{margin-bottom:10px}
+#edit #gallery{gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr))}
+#edit #gallery .tile{min-height:36px;background:linear-gradient(#303145,#242536);border-color:#4a4b63;border-radius:7px;box-shadow:inset 0 1px 0 #ffffff16,0 2px 0 #08091280;font-weight:600;white-space:normal;text-align:left}
+#edit #gallery .tile[aria-pressed=true]{background:linear-gradient(#31504c,#253937);border-color:#8cebd3;color:#c7fff0;box-shadow:inset 0 0 0 1px #85f1d633}
+#edit #gallery .tile span{border-radius:4px;width:25px;height:25px;box-shadow:inset 0 0 0 1px #ffffff42,0 1px 2px #0006}
+#edit .designTest{margin-top:10px;border-top-color:#43445b;padding:10px 0 2px}
+#edit .designTest .testGrid button{min-height:32px}
+#edit :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #bba3ff;outline-offset:2px}
+@media(max-width:1100px){#edit .typeToolbar{grid-template-columns:repeat(6,minmax(0,1fr))}#edit .typeToolbar label:first-child{grid-column:span 3}#edit .typeToolbar label:nth-child(2){grid-column:span 3}#edit .typeToolbar label:nth-child(n+3){grid-column:span 2}}
+@media(max-width:440px){#edit #live,#edit #work>section{padding:10px}#edit .typeToolbar{padding:8px;gap:6px}#edit .typeToolbar label:first-child{grid-column:span 6}#edit .typeToolbar label:nth-child(2),#edit .typeToolbar label:nth-child(3){grid-column:span 3}#edit .typeToolbar label:nth-child(4),#edit .typeToolbar label:nth-child(5){grid-column:span 3}}
+
+/* Physical-feeling studio controls: a quiet metal face, defined lower edge,
+   and short press travel. State colors remain consistent across workspaces. */
+main :is(button:not(.inlineLink),a.action:not(#dragSource)){
+ border-radius:7px;background-image:linear-gradient(180deg,#ffffff13 0%,#ffffff03 42%,#0000001c 100%);
+ box-shadow:inset 0 1px 0 #ffffff26,inset 0 -1px 0 #0004,0 2px 0 #090a12,0 4px 7px #0003;
+ transition:filter 120ms ease,box-shadow 80ms ease,transform 80ms ease;
+}
+main :is(button:not(.inlineLink):not(:disabled),a.action:not(#dragSource):not([aria-disabled=true])):hover{filter:brightness(1.12)}
+main :is(button:not(.inlineLink):not(:disabled),a.action:not(#dragSource):not([aria-disabled=true])):active{transform:translateY(1px);box-shadow:inset 0 2px 5px #0005,0 1px 0 #080911;filter:brightness(.98)}
+main button:disabled{box-shadow:inset 0 1px 0 #ffffff0b;cursor:default}
+#studioToolbar #workspaceNav button{background-color:#292b3e;border-color:#53556c}
+#studioToolbar #workspaceNav button[aria-pressed=true]{background-color:#85f1d6;color:#10221d;border-color:#b0ffed;box-shadow:inset 0 1px 0 #ffffff65,inset 0 -2px 0 #163a2b35,0 2px 0 #102b25}
+#edit :is(.canvasActions,.designTest,#vars) button:not(.inlineLink){font-weight:650;min-height:32px;border-radius:6px;border-color:#585a75}
+#edit :is(.canvasActions,.designTest) button.alt:not(.stopTest){background-color:#303247}
+#edit :is(.canvasActions,.designTest) button[id^="localPreview-"][aria-pressed=true],
+#edit .designTest .testGrid button[aria-pressed=true]{
+ background:linear-gradient(180deg,#b3ffeb,#85f1d6 55%,#63d8bc);color:#10221d;border-color:#baffed;
+ box-shadow:inset 0 1px 0 #ffffff90,inset 0 -2px 0 #1f755347,0 2px 0 #285e51,0 0 10px #85f1d644;
+}
+#edit .designTest .stopTest:active,#edit .designTest .stopTest[data-flash=true]{background:#fa829a;color:#24101a;border-color:#ffbdca!important}
+#edit #previewState{font-variant-numeric:tabular-nums}
+#edit #previewState:empty{display:none}
+@media(prefers-reduced-motion:reduce){main :is(button,a.action){transition:none}main :is(button,a.action):active{transform:none}}
+
+/* Project actions are stateful, not permanently illuminated. */
+#studioToolbar #saveProject[data-ready=true]{background-color:#85f1d6;color:#10221d;border-color:#b0ffed;box-shadow:inset 0 1px 0 #ffffff60,0 2px 0 #295449,0 0 8px #85f1d62b}
+#studioToolbar #discardProject[data-ready=true]{background-color:#6a4570;color:#fff0fc;border-color:#b88ac2;box-shadow:inset 0 1px 0 #ffffff30,0 2px 0 #322339}
+#studioToolbar :is(#saveProject,#discardProject):disabled{background:#292a37;color:#9293a5;border-color:#414252;opacity:.7;box-shadow:inset 0 1px 0 #ffffff0a;transform:none}
+#finishDialog .finishActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#finishDialog .finishActions button{margin:0}
+#finishDialog #finishSave,#finishDialog #finishExit{background:#85f1d6;color:#10221d;border-color:#a5ffe6}
+#finishDialog #finishDiscard{background:#67434e;color:#ffe1e8;border-color:#b67788}

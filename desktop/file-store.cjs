@@ -4,7 +4,8 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
-const MAX=200000;
+// Keep aligned with MAX_MARQUEE_BYTES in js/core.js.
+const MAX=2*1024*1024;
 function assertName(name){
  if(typeof name!=='string'||!/^([^<>:"/\\|?*\x00-\x1f]+)\.html?$/i.test(name)||name==='.'||name==='..'||/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name))throw Error('Choose a valid HTML filename.');
  return name;
