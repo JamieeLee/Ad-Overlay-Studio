@@ -11,6 +11,9 @@
  function paint(s){
   current=s;
   panel.dataset.state=s.kind;
+  const shortcut=el("updateShortcut");
+  shortcut.hidden=false;shortcut.dataset.state=s.kind;
+  shortcut.textContent=s.kind==="available"?"Update available":s.kind==="downloading"?"Updating…":s.kind==="ready"?"Install update":s.kind==="error"?"Update issue":"Updates";
   if(s.channel){savedChannel=s.channel;channel.value=s.channel;}
   const blocked=['checking','downloading','ready','installing'].includes(s.kind);
   channel.disabled=busy||blocked;

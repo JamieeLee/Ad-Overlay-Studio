@@ -4,6 +4,9 @@ const call=(name,...args)=>ipcRenderer.invoke('studio:'+name,...args);
 contextBridge.exposeInMainWorld('studioDesktop',Object.freeze({
  version:()=>call('version'),
  fontFamilies:()=>call('font-families'),
+ preferences:()=>call('preferences-get'),
+ setPreferences:value=>call('preferences-set',value),
+ onCommand:fn=>{const h=(_e,v)=>fn(v);ipcRenderer.on('studio:command',h);return ()=>ipcRenderer.removeListener('studio:command',h)},
  confirmExit:()=>call('confirm-exit'),
  onCloseRequested:fn=>{const h=()=>fn();ipcRenderer.on('studio:close-requested',h);return ()=>ipcRenderer.removeListener('studio:close-requested',h)},
  pick:(kind,start,name)=>call('pick',kind,start,name),

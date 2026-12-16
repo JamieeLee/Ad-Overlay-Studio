@@ -9,7 +9,7 @@ for(const id of ['projectState','projectNote','saveProject','discardProject','fi
 }
 if(!ui.includes('class="propertyDock"')||!ui.includes('class="materialDock"')||!ui.includes('id="studioStatus"')||!ui.includes('css/workspace.css'))throw Error('Missing workspace layout');
 const workspaceCSS=fs.readFileSync(dir+'css/workspace.css','utf8');
-if(!workspaceCSS.includes('overflow:auto')||!workspaceCSS.includes('minmax(0,1fr) clamp(295px,30vw,365px)'))throw Error('Missing independent inspector scroll or flexible canvas');
+if(!workspaceCSS.includes('--studio-dock-width')||!ui.includes('id="propertyPage"')||!ui.includes('id="preferencesDialog"'))throw Error('Missing desktop workspace controls');
 const elements=new Map();function element(id){return {id,value:'',checked:false,style:{setProperty(){}},dataset:{},clientWidth:900,clientHeight:140,offsetWidth:400,offsetHeight:90,addEventListener(){},setAttribute(){},append(){},replaceChildren(...nodes){this.firstChild=nodes[0]},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},click(){this.onclick?.({preventDefault(){}})}}}
 const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)},createElement:()=>element(''),createTextNode:nodeValue=>({nodeValue}),addEventListener(){},querySelectorAll(){return []}};
 const m=new Map(),ls={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};

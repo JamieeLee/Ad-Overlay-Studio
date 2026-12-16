@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,ipcMain,dialog,shell,session}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,session,Menu,screen}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const {pathToFileURL}=require('node:url');
@@ -12,6 +12,10 @@ let nightlyCandidate=null,nightlyDownload=null;
 const {feedFor}=require('./update-channel.cjs');
 const {createUpdatePoll}=require('./update-poll.cjs');
 const {installZoom}=require('./zoom.cjs');
+const {buildStudioMenu}=require('./menu.cjs');
+const {normalizePreferences,restoreBounds,loadPreferences,savePreferences}=require('./preferences.cjs');
+let studioPrefs=normalizePreferences();
+const persistPrefs=()=>savePreferences(app.getPath('userData'),studioPrefs);
 const {installedFonts}=require('./font-catalog.cjs');
 const ROOT=path.join(__dirname,'..'),PAGE=pathToFileURL(path.join(ROOT,'Setup.html')).href;
 let win,store,checking=false,downloading=false,ready=false,installing=false,changingChannel=false;
@@ -40,6 +44,15 @@ const updatePoll=createUpdatePoll(checkForUpdates,{canCheck:()=>app.isPackaged&&
 function register(){
  handler('version',()=>app.getVersion());
  handler('font-families',installedFonts);
+ handler('preferences-get',()=>({scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow}));
+ handler('preferences-set',value=>{
+  const next=normalizePreferences({...studioPrefs,scale:value?.scale,rememberWindow:value?.rememberWindow});
+  if(!next.rememberWindow){next.bounds=null;next.maximized=false}
+  const previous=studioPrefs;studioPrefs=next;
+  try{persistPrefs()}catch(e){studioPrefs=previous;throw e}
+  win.webContents.setZoomFactor(studioPrefs.scale);
+  return {scale:studioPrefs.scale,rememberWindow:studioPrefs.rememberWindow};
+ });
  handler('confirm-exit',()=>{const target=win;setImmediate(()=>{if(target&&!target.isDestroyed())target.confirmStudioExit()});return true});
  handler('pick',async(kind,start,name)=>{
   if(!['open','save','directory'].includes(kind))throw Error('Invalid picker.');
@@ -104,8 +117,18 @@ function configureUpdater(){
 }
 const {installCloseGate}=require('./close-gate.cjs');
 function createWindow(){
- win=new BrowserWindow({width:1260,height:920,minWidth:770,minHeight:620,title:'Ad Overlay Studio',backgroundColor:'#161321',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
- installZoom(win.webContents);
+ win=new BrowserWindow({width:1260,height:920,...restoreBounds(studioPrefs,screen.getAllDisplays()),minWidth:770,minHeight:620,title:'Ad Overlay Studio',backgroundColor:'#161321',autoHideMenuBar:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+ const send=command=>{if(win&&!win.isDestroyed())win.webContents.send('studio:command',command)};
+ Menu.setApplicationMenu(Menu.buildFromTemplate(buildStudioMenu(send,()=>win?.close())));
+ installZoom(win.webContents,send);
+ win.webContents.setZoomFactor(studioPrefs.scale);
+ win.webContents.on('did-finish-load',()=>{if(win&&!win.isDestroyed())win.webContents.setZoomFactor(studioPrefs.scale)});
+ if(studioPrefs.rememberWindow&&studioPrefs.maximized)win.maximize();
+ win.on('close',()=>{
+  if(!studioPrefs.rememberWindow)return;
+  studioPrefs=normalizePreferences({...studioPrefs,bounds:win.getNormalBounds(),maximized:win.isMaximized()});
+  try{persistPrefs()}catch{}
+ });
  installCloseGate(win,()=>installing);
  win.webContents.on('will-navigate',(e,u)=>{if(u!==PAGE){e.preventDefault();if(allowedLink(u))void shell.openExternal(u)}});
  win.webContents.setWindowOpenHandler(({url})=>{if(url==='about:blank'||url===''){return {action:'allow',overrideBrowserWindowOptions:{autoHideMenuBar:true,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}}}}if(allowedLink(url))void shell.openExternal(url);return {action:'deny'}});
@@ -120,7 +143,7 @@ if(!app.requestSingleInstanceLock())app.quit();else{
  app.whenReady().then(async()=>{
   app.setAppUserModelId(isNightly?'io.github.jamieelee.adoverlaystudio.nightly':'io.github.jamieelee.adoverlaystudio');
   session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
-  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();register();if(!isNightly)configureUpdater();createWindow();
+  store=new FileStore(app.getPath('userData'));await store.init();await loadChannel();studioPrefs=loadPreferences(app.getPath('userData'));register();if(!isNightly)configureUpdater();createWindow();
  }).catch(()=>{dialog.showErrorBox('Ad Overlay Studio','Unable to start Studio.');app.quit()});
  app.on('window-all-closed',()=>{if(!installing)app.quit()});
 }

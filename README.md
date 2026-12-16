@@ -35,7 +35,7 @@ Keep the generated HTML private and in a permanent location.
 
 ## 3. Design your overlay
 
-Open **Design**, choose a preset from **Materials** (hover a swatch to see its name), and customize it using the live preview and right-hand Properties inspector. The canvas stays in view while the inspector scrolls independently. Use the top toolbar to save or discard edits, and the bottom status bar to check the linked file and save status.
+Open **Design**, choose a preset from the **Materials** tab, and customize it using the live preview and right-hand Properties inspector. The canvas stays in view. Switch property groups using the inspector selector, or open the Materials tab. Drag the divider to resize the inspector. Ctrl+/Ctrl− zoom only the canvas, Ctrl+0 fits it, and Preferences controls interface scaling. Use the top toolbar to save or discard edits, and the bottom status bar to check the linked file and save status.
 
 | Control | What you can do |
 | --- | --- |

@@ -145,6 +145,7 @@ for(const name of names){
  b.append(chip,document.createTextNode(title));el("gallery").append(b);
 }
 document.addEventListener("input",e=>{
+ if(e.target.closest?.("[data-ui-only]"))return;
  if(e.target.closest("#edit")){
   const id=e.target.id;
   if(id==="font")return;

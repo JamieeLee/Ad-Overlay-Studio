@@ -7,14 +7,12 @@ function zoomCommand(input){
  if(input.key==='0'||input.code==='Numpad0')return 0;
  return null;
 }
-function installZoom(webContents){
+function installZoom(webContents,send){
  webContents.on('before-input-event',(event,input)=>{
   const command=zoomCommand(input);
   if(command===null)return;
   event.preventDefault();
-  const current=webContents.getZoomFactor();
-  const next=command===0?1:Math.max(.5,Math.min(3,current*Math.pow(1.2,command)));
-  webContents.setZoomFactor(next);
+  send(command===0?'canvas-fit':command===1?'canvas-in':'canvas-out');
  });
 }
 module.exports={zoomCommand,installZoom};

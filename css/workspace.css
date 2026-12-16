@@ -121,3 +121,72 @@
  .studio-desktop #edit #work>.materialDock,.studio-desktop #edit #work>.propertyDock{flex:none;max-height:none;overflow:visible}
  .studio-desktop #edit .propertyDock>.panelHeading{position:static}
 }
+
+/* Desktop shell: work area belongs to the artboard, not the old webpage. */
+.studio-desktop main>header{display:none}
+.studio-desktop #studioToolbar{justify-content:flex-start;flex-wrap:wrap;gap:4px;padding:4px 6px}
+.studio-desktop #studioToolbar #project{order:0}
+.studio-desktop #studioToolbar #workspaceNav{order:1;margin-left:auto}
+.studio-desktop #openPreferences,.studio-desktop #updateShortcut{order:2;margin:0;font-size:12px;padding:4px 8px;min-height:28px}
+.studio-desktop #updateShortcut[data-state=available],.studio-desktop #updateShortcut[data-state=ready]{background:#85f1d6;color:#10221d}
+.studio-desktop #edit{grid-template-columns:minmax(0,1fr) 5px minmax(0,min(var(--studio-dock-width,350px),48%));grid-template-rows:minmax(0,1fr);gap:0;overflow:hidden}
+.studio-desktop #edit[data-dock-collapsed=true]{grid-template-columns:minmax(0,1fr)}
+.studio-desktop #edit[data-dock-collapsed=true] :is(#work,#dockHandle){display:none}
+.studio-desktop #edit #live{grid-column:1;grid-row:1;min-height:0;overflow:hidden;padding:5px;gap:4px}
+.studio-desktop #edit #dockHandle{grid-column:2;grid-row:1;cursor:col-resize;background:#49495a;touch-action:none}
+.studio-desktop #edit #dockHandle:hover,.studio-desktop #edit #dockHandle:focus-visible{background:#b49af9}
+.studio-desktop #edit #work{display:flex;flex-direction:column;grid-column:3;grid-row:1;min-height:0;min-width:0;overflow:hidden;background:#1d1e29}
+.studio-desktop #edit #work>section{flex:1;min-height:0;max-height:none;overflow:hidden;align-self:stretch;padding:7px 9px}
+.studio-desktop #edit .dockTabs,.studio-desktop .setupTabs,.studio-desktop .preferencesTabs{display:flex;gap:3px;flex-wrap:wrap;align-items:center;background:#292a37;padding:4px;border-bottom:1px solid #414254}
+.studio-desktop #edit .dockTabs button,.studio-desktop .setupTabs button,.studio-desktop .preferencesTabs button{margin:0;padding:4px 8px;min-height:27px;font-size:13px;border-radius:3px;background:#333443}
+.studio-desktop :is(.dockTabs,.setupTabs,.preferencesTabs) button[aria-pressed=true]{background:#85f1d6;color:#10221d;border-color:#85f1d6}
+.studio-desktop #hideDock{margin-left:auto!important}
+.studio-desktop #edit #work .panelHeading{display:none}
+.studio-desktop #edit .propertyPicker{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:6px;margin:0 0 9px}
+.studio-desktop #edit .propertyDock [data-prop-page]>summary{display:none}
+.studio-desktop #edit .propertyDock [data-prop-page]{border:0;padding:3px 0;margin:0}
+.studio-desktop #edit .propertyDock [data-prop-page] h3{font-size:14px;margin:0 0 6px}
+.studio-desktop #edit .propertyDock label,.studio-desktop #edit .propertyDock summary{font-size:13px}
+.studio-desktop #edit .propertyDock :is(input:not([type=checkbox]),select){font-size:13px;height:28px;min-height:28px}
+.studio-desktop #edit .propertyDock .grid{gap:5px}
+.studio-desktop #edit .propertyDock textarea{height:115px;min-height:0;resize:none}
+.studio-desktop #edit #gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-width:none}
+.studio-desktop #edit #gallery .tile{display:flex;justify-content:flex-start;align-items:center;gap:6px;height:auto;min-height:29px;padding:3px 5px;font-size:12px;line-height:1.15;text-align:left}
+.studio-desktop #edit #gallery .tile span{width:20px;height:20px;flex:none}
+.studio-desktop #edit .canvasWell{flex:1 1 0;position:relative;display:block;min-height:0;container-type:normal;touch-action:none;background:#0c0d13}
+.studio-desktop #edit .canvasWell[data-pannable=true]{cursor:grab}
+.studio-desktop #edit .canvasWell[data-pannable=true]:active{cursor:grabbing}
+.studio-desktop #edit #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:auto;max-width:none;max-height:none;aspect-ratio:16/9;border:0;border-radius:0}
+.studio-desktop #edit .canvasActions{justify-content:flex-start;align-items:center;gap:4px}
+.studio-desktop #edit .canvasZoom{display:flex;align-items:center;gap:3px;margin-right:auto}
+.studio-desktop #edit #canvasZoomReadout{font-size:12px;min-width:55px}
+.studio-desktop #edit .typeToolbar label{font-size:12px}
+.studio-desktop #edit .typeToolbar input,.studio-desktop #edit .typeToolbar select{font-size:13px;min-height:28px;height:28px}
+.studio-desktop #edit :is(.canvasActions,.designTest,#vars) button:not(.inlineLink){font-size:12px;min-height:27px}
+.studio-desktop #edit .designTest{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:3px 0}
+.studio-desktop #edit .designTest .bar{gap:6px}
+.studio-desktop #edit .designTest .testGrid{margin:0}
+.studio-desktop #edit .designTest #obsState,.studio-desktop #edit .designTest #obsTestConnection{flex:1 1 180px}
+.studio-desktop #edit .designTest details{margin:0;padding:0;border:0}
+.studio-desktop #studioStatus button{font-size:11px;margin:0;padding:2px 6px;white-space:nowrap}
+.studio-desktop main>[data-panel=connect]{display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:7px}
+.studio-desktop main>[data-panel=connect]>article{width:min(740px,100%);max-width:100%;padding:10px;margin:0;align-self:center;grid-column:auto;grid-row:auto}
+.studio-desktop main>[data-panel=connect] p,.studio-desktop main>[data-panel=source] p{font-size:13px;margin-bottom:5px}
+.studio-desktop main>[data-panel=connect] .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.studio-desktop main>[data-panel=connect] #code{font-size:23px}
+.studio-desktop main>[data-panel=connect] details{padding:5px 0;margin:5px 0}
+.studio-desktop main>[data-panel=source]{overflow:hidden;padding:7px}
+.studio-desktop main>[data-panel=source]>article{width:min(850px,100%);margin:auto;padding:10px}
+.studio-desktop #dragCard{padding:8px;margin:7px 0}
+.studio-desktop #dragSource{padding:12px;margin:5px 0;min-height:0}
+.studio-desktop #preferencesDialog{width:min(620px,94vw);max-width:none;padding:14px;border-radius:7px;font-size:13px}
+.studio-desktop #preferencesDialog h2{font-size:18px;margin:0}
+.studio-desktop #preferencesDialog button:not(.inlineLink){font-size:13px;padding:5px 8px}
+.studio-desktop #preferencesDialog .preferencesTabs{margin:7px 0}
+.studio-desktop #prefsInterface>label:first-child{display:flex;align-items:center;gap:10px}
+.studio-desktop #interfaceScale{width:200px;margin:0;font-size:13px;padding:5px}
+.studio-desktop #preferencesDialog #desktopUpdate{margin:0;padding:6px;border:0}
+.studio-desktop #preferencesDialog #desktopUpdate .updateRow{display:grid;grid-template-columns:1fr;gap:7px}
+.studio-desktop #preferencesDialog #desktopUpdate .updateActions{margin:0;justify-content:flex-start}
+.studio-desktop #preferencesDialog #desktopUpdate .updateStatus{font-size:13px}
+@media(max-width:650px){.studio-desktop #edit{display:grid;grid-template-columns:minmax(0,1fr) 5px minmax(0,48%)}.studio-desktop #edit #live{min-height:0}.studio-desktop #edit .canvasWell{height:auto;flex:1 1 0}.studio-desktop #edit #gallery{grid-template-columns:1fr}.studio-desktop #edit .propertyDock .grid>label{grid-template-columns:minmax(0,1fr) minmax(55px,48%)}}
