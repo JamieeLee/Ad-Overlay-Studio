@@ -15,6 +15,7 @@ for(const id of ['approvalStatus','approvalDetail','statusOBS','studioClock','sh
 if(ui.includes('id="updateShortcut"'))throw Error('Duplicate update toolbar shortcut');
 if(ui.includes('data-workspace="source"')||!ui.includes('id="setupSourcePage"')||!ui.includes('class="transportAnnouncements"')||ui.includes('id="obsConnectionButton"'))throw Error('Connection consolidation or transport layout missing');
 if(!ui.includes('class="transitionTime"')||!ui.includes('data-state="idle">Click to add or remove an extra.')||!toolbar.includes('id="restoreDock"'))throw Error('Inspector alignment, contextual feedback or restore control missing');
+if(!ui.includes('>Hide inspector</button>')||!ui.includes('>Show inspector</button>'))throw Error('Inspector visibility controls need explicit visible labels');
 const elements=new Map();function element(id){return {id,value:'',checked:false,style:{setProperty(){}},dataset:{},clientWidth:900,clientHeight:140,offsetWidth:400,offsetHeight:90,addEventListener(){},setAttribute(){},append(){},replaceChildren(...nodes){this.firstChild=nodes[0]},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},click(){this.onclick?.({preventDefault(){}})}}}
 const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id)},createElement:()=>element(''),createTextNode:nodeValue=>({nodeValue}),addEventListener(){},querySelectorAll(){return []}};
 const m=new Map(),ls={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
